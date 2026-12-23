@@ -16,7 +16,7 @@ A aplicação foi iniciada com React, TypeScript e Vite. O ponto de entrada é `
 1. Faça merge da branch de preparação para `main`.
 2. No Lovable, escolha importar/conectar um repositório GitHub existente.
 3. Autorize o acesso ao GitHub, se solicitado.
-4. Selecione `israelegp13-gif/ZORVIA) e a branch `main`.
+4. Selecione `israelegp13-gif/ZORVIA` e a branch `main`.
 5. Aguarde a importação e confirme que o preview abre.
 6. Faça uma alteração pequena de teste no Lovable e confirme que ela aparece como commit no GitHub.
 7. A partir daí, mantenha o fluxo de sincronização ativo e evite editar a mesma linha simultaneamente nos dois ambientes.
