@@ -28,6 +28,9 @@ Uma plataforma para ajudar negócios a fidelizar clientes, fortalecer relacionam
 ## Skills do agente
 
 - [SEO](.agents/skills/seo/SKILL.md) — auditoria técnica, conteúdo, dados estruturados, performance e GEO, adaptados ao contexto ZORVIA.
+- [Emil Design Engineering](.agents/skills/emil-design-eng/SKILL.md) — microinterações, animações, feedback e acabamento de componentes.
+- [Frontend Design](.agents/skills/frontend-design/SKILL.md) — direção visual distinta, tipografia, composição e crítica de interfaces.
+- [UI/UX Pro Max](.agents/skills/ui-ux-pro-max/SKILL.md) — heurísticas de UX, acessibilidade, responsividade, sistemas visuais e padrões de interface.
 
 ## Princípios
 
