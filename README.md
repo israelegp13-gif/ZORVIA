@@ -11,7 +11,7 @@ Uma plataforma para ajudar negócios a fidelizar clientes, fortalecer relacionam
 ## Identidade
 
 - Direção: tecnológica, futurista, sofisticada e minimalista.
-- Paleta: Obsidian `#171321`, Electric Violet `#8065E8`, Soft Violet `#B8A8F5`, Deep Purple `#29243A`, Cloud White `#F4F2F8`, Silver `#9B96A8`.
+- Paleta: Obsidian #171321, Electric Violet #8065E8, Soft Violet #B8A8F5, Deep Purple #29243A, Cloud White #F4F2F8, Silver #9B96A8.
 - Tipografia: Manrope (títulos) e Inter (interfaces e textos).
 - Personalidade: inteligente, confiável, humana e inovadora.
 
@@ -23,6 +23,11 @@ Uma plataforma para ajudar negócios a fidelizar clientes, fortalecer relacionam
 - [Roadmap](docs/PRODUCT-ROADMAP.md)
 - [Sistema de Design](docs/DESIGN-SYSTEM.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
+- [Integração da skill SEO](docs/SEO-SKILL-INTEGRATION.md)
+
+## Skills do agente
+
+- [SEO](.agents/skills/seo/SKILL.md) — auditoria técnica, conteúdo, dados estruturados, performance e GEO, adaptados ao contexto ZORVIA.
 
 ## Princípios
 
