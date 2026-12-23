@@ -1,0 +1,41 @@
+# ZORVIA
+
+**O futuro dos relacionamentos começa aqui.**
+
+ZORVIA é um projeto independente de tecnologia, com posicionamento BeautyTech/SaaS. Sua primeira especialização é o mercado de beleza e estética humana, com visão de expansão para outros negócios de serviços que dependem de relacionamento e recorrência.
+
+## Visão do produto
+
+Uma plataforma para ajudar negócios a fidelizar clientes, fortalecer relacionamentos, automatizar comunicações e transformar dados em inteligência comercial.
+
+## Identidade
+
+- Direção: tecnológica, futurista, sofisticada e minimalista.
+- Paleta: Obsidian `#171321`, Electric Violet `#8065E8`, Soft Violet `#B8A8F5`, Deep Purple `#29243A`, Cloud White `#F4F2F8`, Silver `#9B96A8`.
+- Tipografia: Manrope (títulos) e Inter (interfaces e textos).
+- Personalidade: inteligente, confiável, humana e inovadora.
+
+## Documentação
+
+- [Manual de Marca](docs/BRAND-BOOK.md)
+- [Visão do Produto](docs/PRODUCT-VISION.md)
+- [Estratégia de Negócio](docs/BUSINESS-STRATEGY.md)
+- [Roadmap](docs/PRODUCT-ROADMAP.md)
+- [Sistema de Design](docs/DESIGN-SYSTEM.md)
+- [Arquitetura](docs/ARCHITECTURE.md)
+
+## Princípios
+
+1. Começar com profundidade no mercado de beleza e estética.
+2. Projetar uma base que permita expansão para outros segmentos.
+3. Priorizar simplicidade para profissionais sem conhecimento técnico.
+4. Construir experiências úteis para negócios e agradáveis para seus clientes.
+5. Não prometer funcionalidades ou resultados que ainda não tenham sido implementados e validados.
+
+## Estado do repositório
+
+Este repositório inicia com a documentação de produto e marca. A aplicação, integrações, infraestrutura e funcionalidades devem ser adicionadas e versionadas conforme forem implementadas e validadas.
+
+---
+
+ZORVIA — projeto independente. Não compartilhar identidade, produto ou decisões com outros projetos.
