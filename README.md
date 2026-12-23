@@ -40,9 +40,23 @@ Uma plataforma para ajudar negócios a fidelizar clientes, fortalecer relacionam
 4. Construir experiências úteis para negócios e agradáveis para seus clientes.
 5. Não prometer funcionalidades ou resultados que ainda não tenham sido implementados e validados.
 
-## Estado do repositório
+## Aplicação
 
-Este repositório inicia com a documentação de produto e marca. A aplicação, integrações, infraestrutura e funcionalidades devem ser adicionadas e versionadas conforme forem implementadas e validadas.
+A fundação inicial da aplicação usa React, TypeScript e Vite. Para executar localmente:
+
+```bash
+npm install
+npm run dev
+npm run lint
+npm run build
+```
+
+- Entrada: `src/main.tsx`
+- Interface inicial: `src/App.tsx`
+- Estilos e tokens: `src/index.css`
+- Guia de conexão GitHub/Lovable: [docs/LOVABLE-SETUP.md](docs/LOVABLE-SETUP.md)
+
+Esta base prepara a importação e a evolução da aplicação, mas não representa módulos de produto já implementados. Autenticação, banco de dados, CRM, automações e integrações serão construídos e validados por etapas.
 
 ---
 
