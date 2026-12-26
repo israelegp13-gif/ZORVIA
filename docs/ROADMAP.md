@@ -36,7 +36,8 @@ Este é o quadro operacional do repositório. O status descreve o que foi implem
 - [x] Estados de vazio, erro, carregamento e sucesso no fluxo inicial.
 - [x] Perfil de cliente com edição de nome, contato, observações e consentimento de comunicação (isolado por estabelecimento no frontend e protegido por RLS).
 - [ ] Arquivamento, filtros avançados, paginação e histórico completo.
-- [ ] Histórico de atendimentos e serviços executados.
+- [x] Histórico manual de atendimentos concluídos por cliente (migration e interface em PR; depende de CI e validação funcional).
+- [ ] Histórico de atendimentos e serviços executados: validação de isolamento/RLS e fluxo real.
 - [ ] Preferências, origem do cadastro e trilha de consentimento.
 - [ ] Testes automatizados de RLS e isolamento por negócio.
 
