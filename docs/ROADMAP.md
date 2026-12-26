@@ -34,7 +34,8 @@ Este é o quadro operacional do repositório. O status descreve o que foi implem
 - [x] Cadastro de clientes com nome, contato, observações e consentimento explícito.
 - [x] Busca de clientes por nome, telefone e e-mail.
 - [x] Estados de vazio, erro, carregamento e sucesso no fluxo inicial.
-- [ ] Edição, arquivamento, filtros avançados, paginação e perfil completo.
+- [x] Perfil de cliente com edição de nome, contato, observações e consentimento de comunicação (isolado por estabelecimento no frontend e protegido por RLS).
+- [ ] Arquivamento, filtros avançados, paginação e histórico completo.
 - [ ] Histórico de atendimentos e serviços executados.
 - [ ] Preferências, origem do cadastro e trilha de consentimento.
 - [ ] Testes automatizados de RLS e isolamento por negócio.
