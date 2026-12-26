@@ -211,7 +211,8 @@ begin
   end if;
 
   if tg_op = 'DELETE' then
-    if exists (select 1 from public.businesses where id = old.business_id) then
+    perform 1 from public.businesses where id = old.business_id for update;
+    if found then
       select count(*) into remaining_owners
       from public.business_members
       where business_id = old.business_id
@@ -227,7 +228,8 @@ begin
 
   if new.role is distinct from 'owner'
      or new.business_id is distinct from old.business_id then
-    if exists (select 1 from public.businesses where id = old.business_id) then
+    perform 1 from public.businesses where id = old.business_id for update;
+    if found then
       select count(*) into remaining_owners
       from public.business_members
       where business_id = old.business_id
