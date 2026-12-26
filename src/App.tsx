@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
-type Business = { id: string; name: string; slug: string; segment: string | null };
+type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
 
 function getFriendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Não foi possível concluir a solicitação.";
@@ -189,16 +189,106 @@ function BusinessSetup({ session, onCreated, onSignOut }: { session: Session; on
   );
 }
 
-function Workspace({ session, business, onSignOut }: { session: Session; business: Business; onSignOut: () => void }) {
+type ServiceDraft = { name: string; duration_minutes: number; price: string };
+type ProfessionalDraft = { display_name: string; phone: string; email: string };
+type BusinessHourDraft = { day_of_week: number; opens_at: string | null; closes_at: string | null; is_closed: boolean };
+const weekDays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
+
+function Workspace({ session, business, onSignOut, onBusinessUpdated }: { session: Session; business: Business; onSignOut: () => void; onBusinessUpdated: (business: Business) => void }) {
+  const [step, setStep] = useState(Math.min(4, Math.max(2, business.onboarding_step ?? 2)));
+  const [services, setServices] = useState<ServiceDraft[]>([{ name: "", duration_minutes: 60, price: "" }]);
+  const [professionals, setProfessionals] = useState<ProfessionalDraft[]>([{ display_name: "", phone: "", email: "" }]);
+  const [hours, setHours] = useState<BusinessHourDraft[]>(weekDays.map((_, day) => ({ day_of_week: day, opens_at: day === 0 ? null : "09:00", closes_at: day === 0 ? null : "18:00", is_closed: day === 0 })));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    async function loadSetup() {
+      const supabase = getSupabaseClient();
+      const [serviceResult, professionalResult, hoursResult] = await Promise.all([
+        supabase.from("services").select("name,duration_minutes,price").eq("business_id", business.id).order("created_at"),
+        supabase.from("professionals").select("display_name,phone,email").eq("business_id", business.id).order("created_at"),
+        supabase.from("business_hours").select("day_of_week,opens_at,closes_at,is_closed").eq("business_id", business.id).order("day_of_week"),
+      ]);
+      if (!active) return;
+      if (serviceResult.error || professionalResult.error || hoursResult.error) {
+        setError(serviceResult.error?.message || professionalResult.error?.message || hoursResult.error?.message || "Não foi possível carregar a configuração.");
+        return;
+      }
+      if (serviceResult.data?.length) setServices(serviceResult.data.map((item) => ({ name: item.name, duration_minutes: item.duration_minutes, price: String(item.price ?? "") })));
+      if (professionalResult.data?.length) setProfessionals(professionalResult.data.map((item) => ({ display_name: item.display_name, phone: item.phone ?? "", email: item.email ?? "" })));
+      if (hoursResult.data?.length) setHours(weekDays.map((_, day) => hoursResult.data.find((item) => item.day_of_week === day) ?? { day_of_week: day, opens_at: "", closes_at: "", is_closed: true }));
+    }
+    void loadSetup();
+    return () => { active = false; };
+  }, [business.id]);
+
+  async function saveStep(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const supabase = getSupabaseClient();
+      if (step === 2) {
+        const valid = services.filter((item) => item.name.trim());
+        if (!valid.length) throw new Error("Cadastre pelo menos um serviço para continuar.");
+        const { error: deleteError } = await supabase.from("services").delete().eq("business_id", business.id);
+        if (deleteError) throw deleteError;
+        const { error: insertError } = await supabase.from("services").insert(valid.map((item) => ({ business_id: business.id, name: item.name.trim(), duration_minutes: Number(item.duration_minutes), price: Number(item.price || 0) })));
+        if (insertError) throw insertError;
+      } else if (step === 3) {
+        const valid = professionals.filter((item) => item.display_name.trim());
+        if (!valid.length) throw new Error("Cadastre pelo menos um profissional para continuar.");
+        const { error: deleteError } = await supabase.from("professionals").delete().eq("business_id", business.id);
+        if (deleteError) throw deleteError;
+        const { error: insertError } = await supabase.from("professionals").insert(valid.map((item) => ({ business_id: business.id, display_name: item.display_name.trim(), phone: item.phone.trim() || null, email: item.email.trim() || null })));
+        if (insertError) throw insertError;
+      } else if (step === 4) {
+        const invalid = hours.find((item) => !item.is_closed && (!item.opens_at || !item.closes_at || item.closes_at <= item.opens_at));
+        if (invalid) throw new Error("Confira os horários: o fechamento precisa ser posterior à abertura.");
+        const { error: hoursError } = await supabase.from("business_hours").upsert(hours.map((item) => ({ business_id: business.id, day_of_week: item.day_of_week, opens_at: item.is_closed ? null : item.opens_at, closes_at: item.is_closed ? null : item.closes_at, is_closed: item.is_closed })), { onConflict: "business_id,day_of_week" });
+        if (hoursError) throw hoursError;
+        const { data, error: updateError } = await supabase.from("businesses").update({ onboarding_step: 4, onboarding_completed_at: new Date().toISOString() }).eq("id", business.id).select("id,name,slug,segment,onboarding_step").single();
+        if (updateError) throw updateError;
+        onBusinessUpdated(data);
+        setSaved(true);
+        setNotice("Configuração inicial salva. Seu estabelecimento está pronto para a próxima etapa da plataforma.");
+        return;
+      }
+      const next = step + 1;
+      const { data, error: updateError } = await supabase.from("businesses").update({ onboarding_step: next }).eq("id", business.id).select("id,name,slug,segment,onboarding_step").single();
+      if (updateError) throw updateError;
+      onBusinessUpdated(data);
+      setStep(next);
+      setNotice("Etapa salva. Você pode continuar de onde parou.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Não foi possível salvar esta etapa.");
+    } finally { setBusy(false); }
+  }
+
+  const progress = saved ? 100 : step === 2 ? 50 : step === 3 ? 75 : 90;
   return (
     <main className="workspace-shell">
       <header className="workspace-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="workspace-user"><span>{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
-      <section className="setup-card workspace-welcome">
-        <div className="setup-icon"><Check size={23} /></div>
-        <div className="auth-kicker">ESTABELECIMENTO CONECTADO</div>
-        <h1>{business.name}</h1>
-        <p>Seu estabelecimento foi criado e está vinculado à sua conta.</p>
-        <div className="workspace-next"><strong>Próxima etapa</strong><span>O cadastro do estabelecimento foi concluído. A configuração de serviços, equipe e horários será liberada na próxima etapa do onboarding.</span></div>
+      <section className="setup-card onboarding-card">
+        <div className="setup-icon"><Sparkles size={23} /></div>
+        <div className="auth-kicker">CONFIGURAÇÃO INICIAL • {business.name}</div>
+        <h1>{saved ? "Seu espaço está preparado." : step === 2 ? "Quais serviços você oferece?" : step === 3 ? "Quem faz parte da equipe?" : "Quando seu espaço funciona?"}</h1>
+        <p>{saved ? "Serviços, equipe e horários foram registrados. A base da sua operação está pronta." : step === 2 ? "Adicione os principais serviços para organizar o catálogo do estabelecimento." : step === 3 ? "Cadastre os profissionais que atendem suas clientes. Você poderá ajustar a equipe depois." : "Defina os horários de funcionamento de cada dia. Marque como fechado quando não houver atendimento."}</p>
+        {!saved && <><div className="progress-track"><span style={{ width: progress + "%" }} /></div><div className="progress-label">Etapa {step - 1} de 3 • {progress}% concluído</div></>}
+        {saved ? <div className="workspace-next"><strong><Check size={16} /> Estabelecimento configurado</strong><span>{business.name} já possui seus dados iniciais salvos. Os próximos módulos serão liberados conforme a evolução da plataforma.</span></div> :
+        <form className="auth-form onboarding-form" onSubmit={saveStep}>
+          {step === 2 && <div className="repeat-list">{services.map((item, index) => <div className="repeat-card" key={index}><div className="repeat-heading"><strong>Serviço {index + 1}</strong>{services.length > 1 && <button type="button" className="text-action" onClick={() => setServices((items) => items.filter((_, i) => i !== index))}>Remover</button>}</div><label>Nome do serviço<input value={item.name} onChange={(e) => setServices((items) => items.map((v, i) => i === index ? { ...v, name: e.target.value } : v))} placeholder="Ex.: Manicure tradicional" /></label><div className="field-pair"><label>Duração<select value={item.duration_minutes} onChange={(e) => setServices((items) => items.map((v, i) => i === index ? { ...v, duration_minutes: Number(e.target.value) } : v))}>{[15,30,45,60,90,120,180].map((n) => <option key={n} value={n}>{n} minutos</option>)}</select></label><label>Preço (R$)<input inputMode="decimal" type="number" min="0" step="0.01" value={item.price} onChange={(e) => setServices((items) => items.map((v, i) => i === index ? { ...v, price: e.target.value } : v))} placeholder="0,00" /></label></div></div>)}</div>}
+          {step === 3 && <div className="repeat-list">{professionals.map((item, index) => <div className="repeat-card" key={index}><div className="repeat-heading"><strong>Profissional {index + 1}</strong>{professionals.length > 1 && <button type="button" className="text-action" onClick={() => setProfessionals((items) => items.filter((_, i) => i !== index))}>Remover</button>}</div><label>Nome<input value={item.display_name} onChange={(e) => setProfessionals((items) => items.map((v, i) => i === index ? { ...v, display_name: e.target.value } : v))} placeholder="Nome da profissional" /></label><div className="field-pair"><label>Telefone<input value={item.phone} onChange={(e) => setProfessionals((items) => items.map((v, i) => i === index ? { ...v, phone: e.target.value } : v))} placeholder="(00) 00000-0000" /></label><label>E-mail<input type="email" value={item.email} onChange={(e) => setProfessionals((items) => items.map((v, i) => i === index ? { ...v, email: e.target.value } : v))} placeholder="profissional@email.com" /></label></div></div>)}</div>}
+          {step === 4 && <div className="hours-list">{hours.map((item) => <div className="hours-row" key={item.day_of_week}><strong>{weekDays[item.day_of_week]}</strong><label className="closed-toggle"><input type="checkbox" checked={item.is_closed} onChange={(e) => setHours((items) => items.map((v) => v.day_of_week === item.day_of_week ? { ...v, is_closed: e.target.checked } : v))} /> Fechado</label><div className="hours-times"><input aria-label="Abertura" type="time" value={item.opens_at ?? ""} disabled={item.is_closed} onChange={(e) => setHours((items) => items.map((v) => v.day_of_week === item.day_of_week ? { ...v, opens_at: e.target.value } : v))} /><span>às</span><input aria-label="Fechamento" type="time" value={item.closes_at ?? ""} disabled={item.is_closed} onChange={(e) => setHours((items) => items.map((v) => v.day_of_week === item.day_of_week ? { ...v, closes_at: e.target.value } : v))} /></div></div>)}</div>}
+          {error && <div className="form-alert error" role="alert">{error}</div>}
+          {notice && <div className="form-alert success" role="status">{notice}</div>}
+          <button className="secondary-add" type="button" onClick={() => step === 2 ? setServices((items) => [...items, { name: "", duration_minutes: 60, price: "" }]) : step === 3 ? setProfessionals((items) => [...items, { display_name: "", phone: "", email: "" }]) : setHours((items) => items)}>{step === 2 ? "+ Adicionar outro serviço" : step === 3 ? "+ Adicionar profissional" : "Horários aplicados por dia"}</button>
+          <button className="auth-submit" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={17} /> Salvando...</> : <>{step === 4 ? "Concluir configuração" : "Salvar e continuar"} <ArrowRight size={17} /></>}</button>
+        </form>}
+        <p className="setup-email">Conta conectada: {session.user.email}</p>
       </section>
     </main>
   );
@@ -320,7 +410,7 @@ function App() {
   if (!session || isPasswordRecovery) return <AuthScreen onAuthenticated={setSession} />;
   if (workspaceError) return <main className="auth-loading"><p>{workspaceError}</p><button className="logout-button" onClick={signOut}>Sair e tentar novamente</button></main>;
   if (!business) return <BusinessSetup session={session} onCreated={setBusiness} onSignOut={signOut} />;
-  return <Workspace session={session} business={business} onSignOut={signOut} />;
+  return <Workspace session={session} business={business} onBusinessUpdated={setBusiness} onSignOut={signOut} />;
 }
 
 export default App;

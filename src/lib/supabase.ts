@@ -4,9 +4,9 @@ export interface Database {
   public: {
     Tables: {
       businesses: {
-        Row: { id: string; name: string; slug: string; created_by: string; segment: string | null; onboarding_step: number; created_at: string; updated_at: string };
-        Insert: { id?: string; name: string; slug: string; created_by: string; segment?: string | null; onboarding_step?: number; created_at?: string; updated_at?: string };
-        Update: { id?: string; name?: string; slug?: string; created_by?: string; segment?: string | null; onboarding_step?: number; created_at?: string; updated_at?: string };
+        Row: { id: string; name: string; slug: string; created_by: string; segment: string | null; onboarding_step: number; onboarding_completed_at: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; name: string; slug: string; created_by: string; segment?: string | null; onboarding_step?: number; onboarding_completed_at?: string | null; created_at?: string; updated_at?: string };
+        Update: { id?: string; name?: string; slug?: string; created_by?: string; segment?: string | null; onboarding_step?: number; onboarding_completed_at?: string | null; created_at?: string; updated_at?: string };
         Relationships: [];
       };
       profiles: {
@@ -19,6 +19,24 @@ export interface Database {
         Row: { id: string; business_id: string; user_id: string; role: "owner" | "admin" | "manager" | "professional" | "attendant" | "member"; created_at: string; updated_at: string };
         Insert: { id?: string; business_id: string; user_id: string; role?: "owner" | "admin" | "manager" | "professional" | "attendant" | "member"; created_at?: string; updated_at?: string };
         Update: { id?: string; business_id?: string; user_id?: string; role?: "owner" | "admin" | "manager" | "professional" | "attendant" | "member"; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      services: {
+        Row: { id: string; business_id: string; name: string; description: string | null; duration_minutes: number; price: number; is_active: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; name: string; description?: string | null; duration_minutes?: number; price?: number; is_active?: boolean; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; name?: string; description?: string | null; duration_minutes?: number; price?: number; is_active?: boolean; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      professionals: {
+        Row: { id: string; business_id: string; user_id: string | null; display_name: string; email: string | null; phone: string | null; is_active: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; user_id?: string | null; display_name: string; email?: string | null; phone?: string | null; is_active?: boolean; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; user_id?: string | null; display_name?: string; email?: string | null; phone?: string | null; is_active?: boolean; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      business_hours: {
+        Row: { id: string; business_id: string; day_of_week: number; opens_at: string | null; closes_at: string | null; is_closed: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; day_of_week: number; opens_at?: string | null; closes_at?: string | null; is_closed?: boolean; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; day_of_week?: number; opens_at?: string | null; closes_at?: string | null; is_closed?: boolean; created_at?: string; updated_at?: string };
         Relationships: [];
       };
     };
