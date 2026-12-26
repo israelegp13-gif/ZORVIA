@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 
@@ -196,11 +196,28 @@ const weekDays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Q
 
 
 type CustomerRecord = { id: string; full_name: string; email: string | null; phone: string | null; notes: string | null; communication_consent: boolean; created_at: string };
+type VisitRecord = { id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | string | null; notes: string | null };
+type ServiceOption = { id: string; name: string; price: number | string };
+type ProfessionalOption = { id: string; display_name: string };
 
 function CustomerDashboard({ session, business, onSignOut }: { session: Session; business: Business; onSignOut: () => void }) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [serviceCount, setServiceCount] = useState(0);
   const [professionalCount, setProfessionalCount] = useState(0);
+  const [services, setServices] = useState<ServiceOption[]>([]);
+  const [professionals, setProfessionals] = useState<ProfessionalOption[]>([]);
+  const [visits, setVisits] = useState<VisitRecord[]>([]);
+  const [visitsLoading, setVisitsLoading] = useState(false);
+  const [visitBusy, setVisitBusy] = useState(false);
+  const [visitServiceId, setVisitServiceId] = useState("");
+  const [visitProfessionalId, setVisitProfessionalId] = useState("");
+  const [visitOccurredAt, setVisitOccurredAt] = useState(() => {
+    const now = new Date();
+    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
+  });
+  const [visitAmount, setVisitAmount] = useState("");
+  const [visitNotes, setVisitNotes] = useState("");
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
@@ -223,18 +240,24 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     let active = true;
     async function loadDashboard() {
       const supabase = getSupabaseClient();
-      const [customerResult, serviceResult, professionalResult] = await Promise.all([
+      const [customerResult, serviceResult, professionalResult, serviceOptionsResult, professionalOptionsResult] = await Promise.all([
         supabase.from("customers").select("id,full_name,email,phone,notes,communication_consent,created_at").eq("business_id", business.id).order("created_at", { ascending: false }),
         supabase.from("services").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_active", true),
         supabase.from("professionals").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_active", true),
+        supabase.from("services").select("id,name,price").eq("business_id", business.id).eq("is_active", true).order("name"),
+        supabase.from("professionals").select("id,display_name").eq("business_id", business.id).eq("is_active", true).order("display_name"),
       ]);
       if (customerResult.error) throw customerResult.error;
       if (serviceResult.error) throw serviceResult.error;
       if (professionalResult.error) throw professionalResult.error;
+      if (serviceOptionsResult.error) throw serviceOptionsResult.error;
+      if (professionalOptionsResult.error) throw professionalOptionsResult.error;
       if (!active) return;
       setCustomers(customerResult.data ?? []);
       setServiceCount(serviceResult.count ?? 0);
       setProfessionalCount(professionalResult.count ?? 0);
+      setServices(serviceOptionsResult.data ?? []);
+      setProfessionals(professionalOptionsResult.data ?? []);
     }
     void loadDashboard().catch((loadError: unknown) => {
       if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar o painel.");
@@ -267,6 +290,64 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     setEditConsent(customer.communication_consent);
     setError("");
     setNotice("");
+    setVisits([]);
+    setVisitServiceId("");
+    setVisitProfessionalId("");
+    setVisitAmount("");
+    setVisitNotes("");
+    const now = new Date();
+    setVisitOccurredAt(new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
+  }
+
+  useEffect(() => {
+    if (!selectedCustomer) return;
+    let active = true;
+    setVisitsLoading(true);
+    getSupabaseClient()
+      .from("customer_visits")
+      .select("id,service_name,professional_name,occurred_at,amount,notes")
+      .eq("business_id", business.id)
+      .eq("customer_id", selectedCustomer.id)
+      .order("occurred_at", { ascending: false })
+      .then(({ data, error: visitsError }) => {
+        if (visitsError) throw visitsError;
+        if (active) setVisits(data ?? []);
+      })
+      .catch((loadError: unknown) => {
+        if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar o histórico.");
+      })
+      .finally(() => { if (active) setVisitsLoading(false); });
+    return () => { active = false; };
+  }, [business.id, selectedCustomer?.id]);
+
+  async function createVisit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedCustomer) return;
+    setVisitBusy(true); setError(""); setNotice("");
+    try {
+      const service = services.find((item) => item.id === visitServiceId);
+      const professional = professionals.find((item) => item.id === visitProfessionalId);
+      const { data, error: visitError } = await getSupabaseClient()
+        .from("customer_visits")
+        .insert({
+          business_id: business.id,
+          customer_id: selectedCustomer.id,
+          service_name: service?.name ?? "Serviço não especificado",
+          professional_name: professional?.display_name ?? null,
+          occurred_at: new Date(visitOccurredAt).toISOString(),
+          amount: visitAmount.trim() ? Number(visitAmount.replace(",", ".")) : null,
+          notes: visitNotes.trim() || null,
+          created_by: session.user.id,
+        })
+        .select("id,service_name,professional_name,occurred_at,amount,notes")
+        .single();
+      if (visitError) throw visitError;
+      setVisits((items) => [data, ...items].sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()));
+      setVisitServiceId(""); setVisitProfessionalId(""); setVisitAmount(""); setVisitNotes("");
+      setNotice("Atendimento registrado no histórico.");
+    } catch (visitError) {
+      setError(visitError instanceof Error ? visitError.message : "Não foi possível registrar o atendimento.");
+    } finally { setVisitBusy(false); }
   }
 
   async function updateCustomer(event: FormEvent<HTMLFormElement>) {
@@ -345,6 +426,23 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                 {error && <div className="form-alert error" role="alert">{error}</div>}
                 <div className="customer-edit-actions"><button type="button" className="dashboard-secondary" onClick={() => setSelectedCustomer(null)}>Cancelar</button><button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Check size={16} /> Salvar alterações</>}</button></div>
               </form>
+              <section className="visit-history">
+                <div className="visit-section-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h3><History size={17} /> Histórico de atendimentos</h3><p>Registre os serviços realizados e mantenha a trajetória desta cliente organizada.</p></div><span className="visit-count">{visits.length} {visits.length === 1 ? "registro" : "registros"}</span></div>
+                <form className="visit-form" onSubmit={createVisit}>
+                  <div className="visit-form-grid">
+                    <label>Serviço realizado<select value={visitServiceId} onChange={(event) => { const next = event.target.value; setVisitServiceId(next); const option = services.find((item) => item.id === next); if (option && (!visitAmount || Number(visitAmount.replace(",", ".")) === 0)) setVisitAmount(String(option.price)); }}><option value="">Não especificado</option>{services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                    <label>Profissional<select value={visitProfessionalId} onChange={(event) => setVisitProfessionalId(event.target.value)}><option value="">Não especificada</option>{professionals.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
+                    <label>Data e horário<input type="datetime-local" value={visitOccurredAt} onChange={(event) => setVisitOccurredAt(event.target.value)} required /></label>
+                    <label>Valor cobrado (R$)<input inputMode="decimal" value={visitAmount} onChange={(event) => setVisitAmount(event.target.value)} placeholder="0,00" /></label>
+                    <label className="visit-notes">Observações<textarea value={visitNotes} onChange={(event) => setVisitNotes(event.target.value)} maxLength={1000} placeholder="Detalhes relevantes deste atendimento" /></label>
+                  </div>
+                  {error && <div className="form-alert error" role="alert">{error}</div>}
+                  <button className="dashboard-primary" type="submit" disabled={visitBusy}>{visitBusy ? <><LoaderCircle className="spin" size={16} /> Registrando...</> : <><Plus size={16} /> Registrar atendimento</>}</button>
+                </form>
+                <div className="visit-list">
+                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className="visit-row" key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong></article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
+                </div>
+              </section>
             </section>
           </div>}
           <p className="dashboard-disclaimer">Os indicadores mostram apenas dados registrados neste estabelecimento. O histórico de atendimentos será habilitado em uma próxima etapa.</p>
