@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
+import SolutionDemo from "./SolutionDemo";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -578,6 +579,7 @@ function LandingPage() {
       <nav className="topbar" aria-label="Navegação principal">
         <a className="wordmark" href="/" aria-label="ZORVIA início">ZORVIA<span>.</span></a>
         <div className="nav-links">
+          <a href="#demonstracao">Demonstração</a>
           <a href="#plataforma">A plataforma</a>
           <a href="#visao">Nossa visão</a>
         </div>
@@ -599,6 +601,7 @@ function LandingPage() {
         </div>
         <div className="hero-index">01 <span>/</span> 03</div>
       </section>
+      <SolutionDemo />
       <section className="intro section-wrap" id="visao">
         <div className="section-kicker">RELACIONAMENTO NO CENTRO</div>
         <div className="intro-grid">
