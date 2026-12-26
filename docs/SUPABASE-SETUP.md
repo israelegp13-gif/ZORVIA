@@ -1,117 +1,80 @@
 # ZORVIA — Configuração do Supabase
 
-Passo a passo para ligar a aplicação ao Supabase. A decisão e o porquê
-estão em `docs/adr/0001-supabase-como-backend.md`. Para publicar o
-front-end, veja `docs/CLOUDFLARE-SETUP.md`.
+A ZORVIA usa Supabase para Postgres, Auth e API. O projeto já criado para este repositório está na região **US West (Oregon) — us-west-2**. Para detalhes da arquitetura, consulte `docs/adr/0001-supabase-como-backend.md`.
 
-> **Avisos importantes**
->
-> - Nunca commite o arquivo `.env` no Git (ele já está no `.gitignore`).
-> - Nunca use a chave **`service_role`** (secret key) no front-end. Ela
->   ignora todas as políticas de segurança (RLS). No navegador só entram a
->   URL do projeto e a chave pública **`anon`** (publishable).
+## Segurança
 
-## 1. Criar o projeto no Supabase
+- Use somente a Project URL e a chave **publishable** no frontend.
+- Nunca use `service_role`, secret key ou senha do banco em variáveis `VITE_*`.
+- Não versione `.env.local`.
+- As tabelas expostas devem ter RLS habilitado e políticas revisadas.
 
-1. Acesse [supabase.com](https://supabase.com) e entre na sua conta.
-2. Clique em **New project** (se for a primeira vez, crie antes uma
-   organização).
-3. Preencha:
-   - **Name:** `zorvia` (ou o nome que preferir).
-   - **Database Password:** gere uma senha forte e guarde num gerenciador
-     de senhas. Ela não vai para o código nem para o `.env` do front-end.
-   - **Region:** **South America (São Paulo)** — `sa-east-1`.
-4. Clique em **Create new project** e aguarde a criação terminar.
+## Variáveis locais
 
-O plano gratuito basta para desenvolver. Lembre que ele pausa o projeto
-após cerca de 1 semana sem atividade e não faz backup automático; com
-clientes reais, considere o plano Pro.
-
-## 2. Pegar a URL e a chave pública
-
-1. No projeto criado, abra **Settings > API** (em algumas versões do
-   painel: **Project Settings > API Keys**).
-2. Copie:
-   - **Project URL** — algo como `https://xxxxxxxxxxxx.supabase.co`.
-   - **anon public** (publishable key) — a chave pública.
-3. Não copie a `service_role` para nenhum arquivo deste repositório.
-
-## 3. Criar o `.env` local
-
-Na raiz do projeto, copie o exemplo e preencha com os valores do passo 2:
-
-```bash
-cp .env.example .env
-```
+Na raiz do repositório, crie `.env.local` (Vite carrega este arquivo automaticamente):
 
 ```dotenv
-VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=sua-chave-anon-aqui
+VITE_SUPABASE_URL=https://cudbpbtuxpsplfbxnnku.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_sua_chave_publica
 ```
 
-Depois rode a aplicação normalmente:
+Use o valor da chave publishable no painel do Supabase em **Project Settings → API Keys**. Não copie a chave secreta.
+
+Depois execute:
 
 ```bash
 npm install
 npm run dev
 ```
 
-Sem o `.env`, a landing page continua abrindo; só o código que tentar
-usar o Supabase vai mostrar um erro pedindo a configuração.
+Reinicie o servidor Vite sempre que alterar as variáveis de ambiente.
 
-## 4. Criar as tabelas (migration inicial)
+## Schema inicial
 
-O schema inicial está em
-`supabase/migrations/20261226000000_initial_schema.sql`: tabelas
-`businesses`, `profiles`, `business_members` e `customers`, todas com
-Row Level Security e isolamento por negócio.
+A migration versionada em `supabase/migrations/20261226000000_initial_schema.sql` cria:
 
-### Opção A — SQL Editor (mais simples)
+- `businesses`: estabelecimentos (tenants).
+- `profiles`: perfis associados a usuários do Supabase Auth.
+- `business_members`: vínculo e papel de cada membro no estabelecimento.
+- `customers`: clientes finais do estabelecimento.
 
-1. No painel do Supabase, abra **SQL Editor**.
-2. Clique em **New query**, cole o conteúdo inteiro do arquivo da
-   migration e clique em **Run**.
-3. Confira em **Table Editor** se as quatro tabelas apareceram e, em
-   **Authentication > Policies**, se o RLS está habilitado com as
-   políticas criadas.
+Todas as tabelas têm RLS habilitado. As políticas limitam o acesso aos estabelecimentos dos quais o usuário autenticado é membro.
 
-### Opção B — Supabase CLI
+A migration deve ser aplicada uma única vez ao projeto de desenvolvimento e mantida no GitHub. Não execute novamente manualmente se ela já constar no histórico de migrations.
 
-Com a [Supabase CLI](https://supabase.com/docs/guides/cli) instalada e
-logada (`supabase login`), na raiz do repositório:
+## Configuração no Cloudflare
 
-```bash
-supabase link --project-ref <ref-do-projeto>
-supabase db push
+No painel Cloudflare, abra o projeto que publica a ZORVIA e configure as variáveis para **Production** e **Preview**, conforme os ambientes utilizados:
+
+- `VITE_SUPABASE_URL` = Project URL do projeto ZORVIA.
+- `VITE_SUPABASE_PUBLISHABLE_KEY` = chave publishable ativa.
+
+Como Vite incorpora variáveis `VITE_*` durante o build, salve as variáveis e faça um novo deploy/build. Não basta adicioná-las depois que o bundle já foi gerado.
+
+Nunca configure a chave secret/service_role no frontend.
+
+## Verificação da conexão
+
+Com a aplicação iniciada e as variáveis configuradas, o código pode obter o cliente por:
+
+```ts
+import { getSupabaseClient } from "./lib/supabase";
+
+const supabase = getSupabaseClient();
+const { data, error } = await supabase
+  .from("businesses")
+  .select("id")
+  .limit(1);
+
+if (error) throw error;
+console.log("Supabase respondeu à consulta", data);
 ```
 
-O `<ref-do-projeto>` é o trecho da Project URL antes de `.supabase.co`.
+Uma resposta sem erro, mesmo com uma lista vazia, confirma que URL, chave, API e tabela estão acessíveis. A ausência de linhas para um visitante não autenticado é esperada por causa do RLS.
 
-## 5. Testar a conexão
+## Próximas etapas
 
-Com o `.env` preenchido e a migration rodada, um teste rápido no console
-do navegador (com a aplicação aberta via `npm run dev`):
-
-```js
-// Temporário, só para testar: cole no console do navegador.
-const { createClient } = await import(
-  "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm"
-);
-const supabase = createClient(
-  import.meta.env?.VITE_SUPABASE_URL ?? prompt("Project URL"),
-  prompt("anon key"),
-);
-console.log(await supabase.from("businesses").select("id").limit(1));
-```
-
-O esperado, sem usuário logado, é uma resposta **sem erro de conexão** e
-sem linhas (o RLS não deixa visitante anônimo enxergar negócio nenhum).
-Se voltar erro de rede ou `Invalid API key`, confira a URL e a chave no
-`.env` e reinicie o `npm run dev` (variável nova só entra ao reiniciar).
-
-## Próximos passos depois da configuração
-
-- Fluxo de cadastro/login usando o Supabase Auth.
-- Criação do primeiro negócio e do vínculo `owner` em `business_members`.
-- Cadastro de clientes (`customers`) já isolado por negócio via RLS.
-- Loyalty (fidelização) só depois de validar o MVP, em migration própria.
+1. Implementar cadastro/login pelo Supabase Auth.
+2. Criar o primeiro estabelecimento e o vínculo `owner` em `business_members`.
+3. Implementar o CRM usando `customers`, sempre respeitando RLS.
+4. Criar migrations específicas para módulos futuros.
