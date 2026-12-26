@@ -21,6 +21,12 @@ export interface Database {
         Update: { id?: string; business_id?: string; user_id?: string; role?: "owner" | "admin" | "manager" | "professional" | "attendant" | "member"; created_at?: string; updated_at?: string };
         Relationships: [];
       };
+      customers: {
+        Row: { id: string; business_id: string; full_name: string; email: string | null; phone: string | null; notes: string | null; communication_consent: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; full_name: string; email?: string | null; phone?: string | null; notes?: string | null; communication_consent?: boolean; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; full_name?: string; email?: string | null; phone?: string | null; notes?: string | null; communication_consent?: boolean; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
       services: {
         Row: { id: string; business_id: string; name: string; description: string | null; duration_minutes: number; price: number; is_active: boolean; created_at: string; updated_at: string };
         Insert: { id?: string; business_id: string; name: string; description?: string | null; duration_minutes?: number; price?: number; is_active?: boolean; created_at?: string; updated_at?: string };
