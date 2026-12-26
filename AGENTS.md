@@ -9,6 +9,7 @@
 
 ## Required skill routing
 Read and apply the relevant project skill before starting the task:
+- Product strategy, roadmap, acquisition, activation, retention, loyalty, recurrence, reactivation, referrals, WhatsApp/customer relationship automation, product metrics and SaaS growth: `.agents/skills/manual-zorvia/SKILL.md`
 - SEO, public pages, metadata, indexing, content acquisition: `.agents/skills/seo/SKILL.md`
 - New page, landing page, visual redesign, or broad visual direction: `.agents/skills/frontend-design/SKILL.md`
 - UI/UX structure, accessibility, responsive behavior, component design, forms, navigation, charts: `.agents/skills/ui-ux-pro-max/SKILL.md`
