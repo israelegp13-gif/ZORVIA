@@ -54,7 +54,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
           password,
           options: {
             data: { full_name: name.trim() },
-            emailRedirectTo: window.location.origin,
+            emailRedirectTo: `${window.location.origin}/app`,
           },
         });
         if (authError) throw authError;
@@ -66,7 +66,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
         if (data.session) onAuthenticated(data.session);
       } else if (mode === "forgot") {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: window.location.origin,
+          redirectTo: `${window.location.origin}/app`,
         });
         if (authError) throw authError;
         setMessage("Se houver uma conta para este e-mail, enviaremos um link para redefinir a senha.");
