@@ -301,6 +301,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
 
   useEffect(() => {
     if (!selectedCustomer) return;
+    const customerId = selectedCustomer.id;
     let active = true;
     async function loadVisits() {
       setVisitsLoading(true);
@@ -309,7 +310,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
           .from("customer_visits")
           .select("id,service_name,professional_name,occurred_at,amount,notes")
           .eq("business_id", business.id)
-          .eq("customer_id", selectedCustomer.id)
+          .eq("customer_id", customerId)
           .order("occurred_at", { ascending: false });
         if (visitsError) throw visitsError;
         if (active) setVisits(data ?? []);
