@@ -325,6 +325,11 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     if (!selectedCustomer) return;
     setVisitBusy(true); setError(""); setNotice("");
     try {
+      const normalizedAmount = visitAmount.trim().replace(",", ".");
+      const parsedAmount = normalizedAmount ? Number(normalizedAmount) : null;
+      if (parsedAmount !== null && (!Number.isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 99999999.99 || !/^\\d+(\\.\\d{1,2})?$/.test(normalizedAmount))) {
+        throw new Error("Informe um valor válido, sem sinal negativo e com até duas casas decimais.");
+      }
       const service = services.find((item) => item.id === visitServiceId);
       const professional = professionals.find((item) => item.id === visitProfessionalId);
       const { data, error: visitError } = await getSupabaseClient()
@@ -335,7 +340,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
           service_name: service?.name ?? "Serviço não especificado",
           professional_name: professional?.display_name ?? null,
           occurred_at: new Date(visitOccurredAt).toISOString(),
-          amount: visitAmount.trim() ? Number(visitAmount.replace(",", ".")) : null,
+          amount: parsedAmount,
           notes: visitNotes.trim() || null,
           created_by: session.user.id,
         })
@@ -433,7 +438,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                     <label>Serviço realizado<select value={visitServiceId} onChange={(event) => { const next = event.target.value; setVisitServiceId(next); const option = services.find((item) => item.id === next); if (option && (!visitAmount || Number(visitAmount.replace(",", ".")) === 0)) setVisitAmount(String(option.price)); }}><option value="">Não especificado</option>{services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
                     <label>Profissional<select value={visitProfessionalId} onChange={(event) => setVisitProfessionalId(event.target.value)}><option value="">Não especificada</option>{professionals.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
                     <label>Data e horário<input type="datetime-local" value={visitOccurredAt} onChange={(event) => setVisitOccurredAt(event.target.value)} required /></label>
-                    <label>Valor cobrado (R$)<input inputMode="decimal" value={visitAmount} onChange={(event) => setVisitAmount(event.target.value)} placeholder="0,00" /></label>
+                    <label>Valor cobrado (R$)<input inputMode="decimal" value={visitAmount} onChange={(event) => setVisitAmount(event.target.value)} placeholder="0,00" maxLength={12} /><small>Use vírgula ou ponto e até duas casas decimais.</small></label>
                     <label className="visit-notes">Observações<textarea value={visitNotes} onChange={(event) => setVisitNotes(event.target.value)} maxLength={1000} placeholder="Detalhes relevantes deste atendimento" /></label>
                   </div>
                   {error && <div className="form-alert error" role="alert">{error}</div>}
@@ -445,7 +450,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
               </section>
             </section>
           </div>}
-          <p className="dashboard-disclaimer">Os indicadores mostram apenas dados registrados neste estabelecimento. O histórico de atendimentos será habilitado em uma próxima etapa.</p>
+          <p className="dashboard-disclaimer">Os indicadores e o histórico mostram apenas informações registradas neste estabelecimento. Cada atendimento é salvo com a data, o serviço e os detalhes informados.</p>
         </section>
       </div>
     </main>
