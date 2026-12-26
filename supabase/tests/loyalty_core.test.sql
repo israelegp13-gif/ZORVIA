@@ -88,12 +88,12 @@ select throws_ok(
 );
 
 select lives_ok(
-  $select public.join_loyalty_program(
+  $$select public.join_loyalty_program(
     (select id from public.loyalty_programs where business_id = 'a0000000-0000-4000-8000-000000000001'),
     'a1000000-0000-4000-8000-000000000001',
     true,
     'digital'
-  )$,
+  )$$,
   'adesão com ciência explícita é criada'
 );
 
@@ -191,10 +191,10 @@ select is(
 );
 
 select lives_ok(
-  $select public.redeem_loyalty_reward(
+  $$select public.redeem_loyalty_reward(
     (select id from public.loyalty_rewards where business_id = 'a0000000-0000-4000-8000-000000000001'),
     'Resgate de teste'
-  )$,
+  )$$,
   'recompensa disponível pode ser resgatada'
 );
 select is(
@@ -203,11 +203,11 @@ select is(
   'resgate altera o estado da recompensa'
 );
 select throws_ok(
-  $select public.reverse_loyalty_stamp(
+  $$select public.reverse_loyalty_stamp(
     (select id from public.loyalty_ledger where source_visit_id = 'a2000000-0000-4000-8000-000000000002' and event_type = 'stamp'),
     'Tentativa de estornar recompensa já resgatada',
     'test-reversal-blocked-redeemed'
-  )$,
+  )$$,
   'P0001',
   'loyalty_reversal_blocked_reward_already_redeemed',
   'estorno que afetaria recompensa resgatada é bloqueado'
