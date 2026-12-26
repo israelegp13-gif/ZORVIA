@@ -34,6 +34,8 @@ create table public.loyalty_memberships (
   customer_id uuid not null,
   status text not null default 'active' check (status in ('active','withdrawn')),
   joined_at timestamptz not null default now(),
+  consented_at timestamptz not null default now(),
+  consent_method text not null check (consent_method in ('in_person','digital','verbal')),
   withdrawn_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -75,7 +77,7 @@ create table public.loyalty_ledger (
   membership_id uuid not null,
   customer_id uuid not null,
   event_type text not null check (event_type in
-    ('stamp','reversal','reward_issued','reward_redeemed','reward_expired','adjustment')),
+    ('stamp','reversal','reward_issued','reward_redeemed','reward_expired','reward_revoked','adjustment')),
   quantity integer not null default 1 check (quantity > 0),
   source_visit_id uuid,
   reverses_entry_id uuid,
@@ -177,7 +179,7 @@ grant select on table public.loyalty_programs, public.loyalty_memberships,
   to authenticated;
 
 comment on table public.loyalty_programs is 'Configuração do programa de carimbos; um programa aberto por estabelecimento.';
-comment on table public.loyalty_memberships is 'Adesão explícita da cliente ao programa; não representa consentimento de marketing.';
+comment on table public.loyalty_memberships is 'Adesão explícita e consentida da cliente ao programa; não representa consentimento de marketing.';
 comment on table public.loyalty_ledger is 'Livro-razão append-only de fidelização; fonte canônica para progresso e auditoria.';
 comment on table public.loyalty_rewards is 'Recompensas emitidas com snapshot das condições no momento da concessão.';
 comment on table public.loyalty_redemptions is 'Registro único de resgate por recompensa; operações serão atômicas via RPC.';
