@@ -23,7 +23,7 @@ A ZORVIA não deve ser posicionada apenas como:
 
 Esses elementos podem ser recursos do produto. O valor maior é oferecer um sistema contínuo de relacionamento que ajude o estabelecimento a entender sua carteira, reconhecer oportunidades e estimular o próximo atendimento.
 
-Slogan oficial: **“O futuro dos relacionamentos começa aqui.”**
+Slogan oficial: **“Inteligência que impulsiona negócios.”**
 
 ## 2. O problema econômico que orienta o produto
 
