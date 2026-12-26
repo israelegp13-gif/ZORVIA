@@ -32,6 +32,11 @@ Este documento registra princípios e domínios conceituais. Não representa uma
 - Proteger segredos em variáveis de ambiente; nunca versionar credenciais.
 - Planejar backup, monitoramento e resposta a incidentes.
 
-## Decisões técnicas pendentes
+## Decisões técnicas
 
-Framework, hospedagem, banco de dados, provedor de autenticação, fila de tarefas, integrações de mensagens, estratégia de observabilidade e política de backup devem ser escolhidos antes da implementação. Registrar decisões relevantes em ADRs.
+Decididas, registradas em ADRs:
+
+- **Banco de dados e autenticação:** Supabase (Postgres + Auth + RLS), região São Paulo — ver [ADR 0001](adr/0001-supabase-como-backend.md) e o passo a passo em [SUPABASE-SETUP.md](SUPABASE-SETUP.md).
+- **Hospedagem do front-end e domínio:** Cloudflare (Pages + DNS) — ver [ADR 0002](adr/0002-cloudflare-hospedagem-e-dominio.md) e o passo a passo em [CLOUDFLARE-SETUP.md](CLOUDFLARE-SETUP.md).
+
+Continuam pendentes: fila de tarefas, integrações de mensagens, estratégia de observabilidade e política de backup. Registrar decisões relevantes em ADRs.
