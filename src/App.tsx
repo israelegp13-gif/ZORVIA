@@ -6,6 +6,16 @@ import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
 
+function formatMoneyInput(raw: string): string {
+  const digits = raw.replace(/\\D/g, "").slice(0, 12);
+  if (!digits) return "";
+  return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(digits) / 100);
+}
+
+function formatMoneyValue(value: number): string {
+  return new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+}
+
 function getFriendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Não foi possível concluir a solicitação.";
   if (/invalid login credentials/i.test(message)) return "E-mail ou senha incorretos.";
@@ -329,7 +339,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     if (!selectedCustomer) return;
     setVisitBusy(true); setError(""); setNotice("");
     try {
-      const normalizedAmount = visitAmount.trim().replace(",", ".");
+      const normalizedAmount = visitAmount.trim().replace(/\\./g, "").replace(",", ".");
       const parsedAmount = normalizedAmount ? Number(normalizedAmount) : null;
       if (parsedAmount !== null && (!Number.isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 99999999.99 || !/^\d+(\.\d{1,2})?$/.test(normalizedAmount))) {
         throw new Error("Informe um valor válido, sem sinal negativo e com até duas casas decimais.");
@@ -439,10 +449,10 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                 <div className="visit-section-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h3><History size={17} /> Histórico de atendimentos</h3><p>Registre os serviços realizados e mantenha a trajetória desta cliente organizada.</p></div><span className="visit-count">{visits.length} {visits.length === 1 ? "registro" : "registros"}</span></div>
                 <form className="visit-form" onSubmit={createVisit}>
                   <div className="visit-form-grid">
-                    <label>Serviço realizado<select value={visitServiceId} onChange={(event) => { const next = event.target.value; setVisitServiceId(next); const option = services.find((item) => item.id === next); if (option && (!visitAmount || Number(visitAmount.replace(",", ".")) === 0)) setVisitAmount(String(option.price)); }}><option value="">Não especificado</option>{services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+                    <label>Serviço realizado<select value={visitServiceId} onChange={(event) => { const next = event.target.value; setVisitServiceId(next); const option = services.find((item) => item.id === next); if (option && (!visitAmount || Number(visitAmount.replace(/\\./g, "").replace(",", ".")) === 0)) setVisitAmount(formatMoneyValue(Number(option.price))); }}><option value="">Não especificado</option>{services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
                     <label>Profissional<select value={visitProfessionalId} onChange={(event) => setVisitProfessionalId(event.target.value)}><option value="">Não especificada</option>{professionals.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
                     <label>Data e horário<input type="datetime-local" value={visitOccurredAt} onChange={(event) => setVisitOccurredAt(event.target.value)} required /></label>
-                    <label>Valor cobrado (R$)<input inputMode="decimal" value={visitAmount} onChange={(event) => setVisitAmount(event.target.value)} placeholder="0,00" maxLength={12} /><small>Use vírgula ou ponto e até duas casas decimais.</small></label>
+                    <label>Valor cobrado (R$)<input inputMode="numeric" value={visitAmount} onChange={(event) => setVisitAmount(formatMoneyInput(event.target.value))} placeholder="0,00" maxLength={15} /><small>As casas decimais são preenchidas automaticamente.</small></label>
                     <label className="visit-notes">Observações<textarea value={visitNotes} onChange={(event) => setVisitNotes(event.target.value)} maxLength={1000} placeholder="Detalhes relevantes deste atendimento" /></label>
                   </div>
                   {error && <div className="form-alert error" role="alert">{error}</div>}
