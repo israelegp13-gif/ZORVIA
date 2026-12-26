@@ -113,6 +113,13 @@ begin
   v_max_earned_cycle := floor(v_net_after::numeric / v_program.stamps_required)::integer;
 
   -- Uma recompensa já resgatada não pode ser retirada automaticamente.
+  perform 1
+  from public.loyalty_rewards
+  where business_id = v_membership.business_id
+    and membership_id = v_membership.id
+    and cycle_number > v_max_earned_cycle
+  for update;
+
   if exists (
     select 1
     from public.loyalty_rewards
@@ -120,7 +127,6 @@ begin
       and membership_id = v_membership.id
       and cycle_number > v_max_earned_cycle
       and status = 'redeemed'
-    for update
   ) then
     raise exception 'loyalty_reversal_blocked_reward_already_redeemed';
   end if;
