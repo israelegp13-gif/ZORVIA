@@ -36,7 +36,7 @@ A ZORVIA pretende reunir relacionamento, fidelização, reativação e acompanha
 
 **Subheadline:** “A ZORVIA ajuda negócios de beleza a organizar o relacionamento com suas clientes, acompanhar visitas e criar oportunidades de retorno e fidelização.”
 
-Esta mensagem é uma hipótese de copy. Validar com empreendedores antes de adotá-la como posicionamento definitivo. O slogan institucional permanece: **“O futuro dos relacionamentos começa aqui.”**
+Esta mensagem é uma hipótese de copy. Validar com empreendedores antes de adotá-la como posicionamento definitivo. O slogan institucional permanece: **“Inteligência que impulsiona negócios.”**
 
 ## Pilares do produto
 1. **Relacionamento:** cadastro, contexto e histórico para compreender a jornada da cliente.

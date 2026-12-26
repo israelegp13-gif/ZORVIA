@@ -14,7 +14,7 @@ Atuar como especialista de SEO do ZORVIA, identificando oportunidades e problema
 - Entrada no mercado: salões, manicures, nail designers, estúdios de unhas, clínicas de estética, cabeleireiros e profissionais independentes.
 - Posicionamento: tecnologia premium, futurista, sofisticada, minimalista e humana.
 - Promessa central: fortalecer relacionamento, fidelização, reativação e inteligência comercial para negócios de beleza e estética.
-- Assinatura: “O futuro dos relacionamentos começa aqui.”
+- Assinatura: “Inteligência que impulsiona negócios.”
 - Idioma prioritário: português brasileiro (pt-BR); considerar termos de busca reais do mercado brasileiro.
 - Não inventar funcionalidades, integrações, depoimentos, números, clientes, certificações, resultados ou provas sociais. Confirmar no produto antes de publicar qualquer alegação.
 
