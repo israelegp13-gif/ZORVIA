@@ -331,7 +331,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     try {
       const normalizedAmount = visitAmount.trim().replace(",", ".");
       const parsedAmount = normalizedAmount ? Number(normalizedAmount) : null;
-      if (parsedAmount !== null && (!Number.isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 99999999.99 || !/^\\d+(\\.\\d{1,2})?$/.test(normalizedAmount))) {
+      if (parsedAmount !== null && (!Number.isFinite(parsedAmount) || parsedAmount < 0 || parsedAmount > 99999999.99 || !/^\d+(\.\d{1,2})?$/.test(normalizedAmount))) {
         throw new Error("Informe um valor válido, sem sinal negativo e com até duas casas decimais.");
       }
       const service = services.find((item) => item.id === visitServiceId);
