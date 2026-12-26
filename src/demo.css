@@ -1,0 +1,18 @@
+.demo h2 { margin: 12px 0 24px; }
+.demo button { font: inherit; cursor: pointer; color: var(--cloud-white); background: transparent; border: 1px solid #3b3450; border-radius: 8px; padding: 10px 14px; }
+.demo button:focus-visible { outline: 2px solid var(--soft-violet); outline-offset: 2px; }
+.demo button[aria-pressed="true"] { background: var(--electric-violet); border-color: var(--electric-violet); }
+.demo button:disabled { opacity: .6; cursor: default; }
+.demo-tabs, .demo-views { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-pain { color: var(--silver); line-height: 1.6; }
+.demo-app { max-width: 620px; background: var(--deep-purple); border-radius: 18px; padding: 20px; }
+.demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.demo-bar img { width: 28px; height: 28px; }
+.demo-bar span, .demo small { font-size: 11px; color: var(--soft-violet); }
+.demo-bar span { margin-left: auto; }
+.demo small { margin-left: 6px; }
+.demo [aria-pressed="true"] small { color: inherit; }
+.demo .demo-row { display: flex; justify-content: space-between; gap: 12px; width: 100%; margin-top: 10px; padding: 14px; text-align: left; border: 1px solid #3b3450; border-radius: 8px; }
+.demo-row span { color: var(--silver); font-size: 13px; }
+.demo .demo-action { margin-top: 14px; background: var(--electric-violet); }
+.demo-art { display: block; width: 100%; max-width: 100%; margin-top: 48px; border-radius: 18px; }
