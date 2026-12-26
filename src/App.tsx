@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 
@@ -194,6 +194,105 @@ type ProfessionalDraft = { display_name: string; phone: string; email: string };
 type BusinessHourDraft = { day_of_week: number; opens_at: string | null; closes_at: string | null; is_closed: boolean };
 const weekDays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
+
+type CustomerRecord = { id: string; full_name: string; email: string | null; phone: string | null; notes: string | null; communication_consent: boolean; created_at: string };
+
+function CustomerDashboard({ session, business, onSignOut }: { session: Session; business: Business; onSignOut: () => void }) {
+  const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [serviceCount, setServiceCount] = useState(0);
+  const [professionalCount, setProfessionalCount] = useState(0);
+  const [query, setQuery] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function loadDashboard() {
+      const supabase = getSupabaseClient();
+      const [customerResult, serviceResult, professionalResult] = await Promise.all([
+        supabase.from("customers").select("id,full_name,email,phone,notes,communication_consent,created_at").eq("business_id", business.id).order("created_at", { ascending: false }),
+        supabase.from("services").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_active", true),
+        supabase.from("professionals").select("id", { count: "exact", head: true }).eq("business_id", business.id).eq("is_active", true),
+      ]);
+      if (customerResult.error) throw customerResult.error;
+      if (serviceResult.error) throw serviceResult.error;
+      if (professionalResult.error) throw professionalResult.error;
+      if (!active) return;
+      setCustomers(customerResult.data ?? []);
+      setServiceCount(serviceResult.count ?? 0);
+      setProfessionalCount(professionalResult.count ?? 0);
+    }
+    void loadDashboard().catch((loadError: unknown) => {
+      if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar o painel.");
+    }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [business.id]);
+
+  async function createCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: insertError } = await getSupabaseClient().from("customers").insert({
+        business_id: business.id, full_name: name.trim(), email: email.trim() || null,
+        phone: phone.trim() || null, notes: notes.trim() || null, communication_consent: consent,
+      }).select("id,full_name,email,phone,notes,communication_consent,created_at").single();
+      if (insertError) throw insertError;
+      setCustomers((items) => [data, ...items]);
+      setName(""); setEmail(""); setPhone(""); setNotes(""); setConsent(false); setShowForm(false);
+      setNotice("Cliente cadastrada com sucesso.");
+    } catch (insertError) {
+      setError(insertError instanceof Error ? insertError.message : "Não foi possível cadastrar a cliente.");
+    } finally { setBusy(false); }
+  }
+
+  const term = query.trim().toLocaleLowerCase("pt-BR");
+  const filtered = customers.filter((item) => item.full_name.toLocaleLowerCase("pt-BR").includes(term) || (item.phone ?? "").toLowerCase().includes(term) || (item.email ?? "").toLocaleLowerCase("pt-BR").includes(term));
+
+  return (
+    <main className="dashboard-shell">
+      <header className="dashboard-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="dashboard-account"><span className="business-chip">{business.name}</span><span className="account-email">{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
+      <div className="dashboard-layout">
+        <aside className="dashboard-sidebar">
+          <div className="sidebar-label">ESPAÇO DE TRABALHO</div><a className="sidebar-link active" href="#visao-geral"><Sparkles size={17} /> Visão geral</a><a className="sidebar-link" href="#clientes"><Users size={17} /> Clientes <span>{customers.length}</span></a>
+          <div className="sidebar-divider" /><div className="sidebar-label">SUA OPERAÇÃO</div><div className="sidebar-static"><Scissors size={17} /> Serviços <span>{serviceCount}</span></div><div className="sidebar-static"><Users size={17} /> Equipe <span>{professionalCount}</span></div><div className="sidebar-static muted"><Clock3 size={17} /> Agenda <small>Em breve</small></div><div className="sidebar-foot"><span className="sidebar-status" /> Ambiente conectado</div>
+        </aside>
+        <section className="dashboard-content" id="visao-geral">
+          <div className="dashboard-heading"><div><div className="auth-kicker">PAINEL PRINCIPAL</div><h1>Bom trabalho. Vamos cuidar das suas clientes.</h1><p>Acompanhe sua base e mantenha o relacionamento organizado.</p></div><button className="dashboard-primary" onClick={() => { setShowForm((value) => !value); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
+          {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
+          <div className="dashboard-stats">
+            <article className="stat-card"><span className="stat-icon"><Users size={18} /></span><div className="stat-value">{loading ? "—" : customers.length}</div><div className="stat-label">Clientes cadastradas</div><small>Na base deste estabelecimento</small></article>
+            <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
+            <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
+          </div>
+          {showForm && <form className="customer-form" onSubmit={createCustomer}>
+            <div className="customer-form-heading"><div><h2>Adicionar cliente</h2><p>Cadastre apenas as informações necessárias para o relacionamento.</p></div><button type="button" className="form-close" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
+            <div className="customer-fields">
+              <label>Nome completo<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nome da cliente" required maxLength={120} /></label>
+              <label>Telefone<input value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="(00) 00000-0000" maxLength={30} /></label>
+              <label>E-mail<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="cliente@email.com" maxLength={255} /></label>
+              <label className="customer-notes">Observações<textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Informações úteis para o atendimento" maxLength={1000} /></label>
+            </div>
+            <label className="consent-check"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> A cliente autorizou receber comunicações deste estabelecimento.</label>
+            <p className="consent-hint">O consentimento começa desativado. Marque somente após obter autorização explícita; cadastro não significa autorização para marketing.</p>
+            <button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Plus size={17} /> Salvar cliente</>}</button>
+          </form>}
+          <section className="customers-panel" id="clientes"><div className="customers-heading"><div><h2>Suas clientes</h2><p>Uma base organizada é o primeiro passo para um relacionamento contínuo.</p></div><div className="customer-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome, telefone ou e-mail" aria-label="Buscar clientes" /></div></div>
+            {loading ? <div className="dashboard-empty">Carregando sua base de clientes...</div> : filtered.length ? <div className="customer-list">{filtered.map((customer) => <article className="customer-row" key={customer.id}><div className="customer-avatar">{customer.full_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div className="customer-main"><strong>{customer.full_name}</strong><span>{[customer.phone, customer.email].filter(Boolean).join(" • ") || "Sem contato informado"}</span>{customer.notes && <small>{customer.notes}</small>}</div><span className={customer.communication_consent ? "consent-status allowed" : "consent-status"}>{customer.communication_consent ? "Comunicação autorizada" : "Sem autorização"}</span></article>)}</div> : <div className="dashboard-empty"><div className="empty-icon"><Users size={22} /></div><strong>{term ? "Nenhuma cliente encontrada" : "Sua base começa aqui."}</strong><p>{term ? "Tente buscar por outro nome ou contato." : "Cadastre sua primeira cliente para começar a construir o histórico de relacionamento."}</p>{!term && <button className="dashboard-secondary" onClick={() => setShowForm(true)}><UserPlus size={16} /> Cadastrar primeira cliente</button>}</div>}
+          </section>
+          <p className="dashboard-disclaimer">Os indicadores mostram apenas dados registrados neste estabelecimento. O histórico de atendimentos será habilitado em uma próxima etapa.</p>
+        </section>
+      </div>
+    </main>
+  );
+}
+
 function Workspace({ session, business, onSignOut, onBusinessUpdated }: { session: Session; business: Business; onSignOut: () => void; onBusinessUpdated: (business: Business) => void }) {
   const [step, setStep] = useState(Math.min(4, Math.max(2, business.onboarding_step ?? 2)));
   const [services, setServices] = useState<ServiceDraft[]>([{ name: "", duration_minutes: 60, price: "" }]);
@@ -202,7 +301,7 @@ function Workspace({ session, business, onSignOut, onBusinessUpdated }: { sessio
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState((business.onboarding_step ?? 0) >= 4);
 
   useEffect(() => {
     let active = true;
@@ -269,6 +368,7 @@ function Workspace({ session, business, onSignOut, onBusinessUpdated }: { sessio
   }
 
   const progress = saved ? 100 : step === 2 ? 50 : step === 3 ? 75 : 90;
+  if (saved) return <CustomerDashboard session={session} business={business} onSignOut={onSignOut} />;
   return (
     <main className="workspace-shell">
       <header className="workspace-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="workspace-user"><span>{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
