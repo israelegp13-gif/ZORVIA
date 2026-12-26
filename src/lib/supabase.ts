@@ -39,6 +39,12 @@ export interface Database {
         Update: { id?: string; business_id?: string; user_id?: string | null; display_name?: string; email?: string | null; phone?: string | null; is_active?: boolean; created_at?: string; updated_at?: string };
         Relationships: [];
       };
+      customer_visits: {
+        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; customer_id?: string; service_name?: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by?: string; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
       business_hours: {
         Row: { id: string; business_id: string; day_of_week: number; opens_at: string | null; closes_at: string | null; is_closed: boolean; created_at: string; updated_at: string };
         Insert: { id?: string; business_id: string; day_of_week: number; opens_at?: string | null; closes_at?: string | null; is_closed?: boolean; created_at?: string; updated_at?: string };
