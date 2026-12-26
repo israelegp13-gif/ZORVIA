@@ -31,7 +31,6 @@ alter table public.business_members
 comment on column public.business_members.role is
   'Papel do membro no estabelecimento: owner, admin, manager, professional, attendant ou member.';
 
--- Serviços oferecidos pelo estabelecimento.
 create table public.services (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
@@ -47,7 +46,6 @@ create index services_business_active_idx on public.services (business_id, is_ac
 create trigger services_set_updated_at before update on public.services
   for each row execute function private.set_updated_at();
 alter table public.services enable row level security;
-
 create policy services_select_member on public.services
   for select to authenticated using (private.is_business_member(business_id));
 create policy services_insert_manager on public.services
@@ -62,39 +60,53 @@ create policy services_delete_manager on public.services
   using (private.has_business_role(business_id, array['owner','admin','manager']));
 grant select, insert, update, delete on public.services to authenticated;
 
--- Profissionais cadastrados no estabelecimento. O vínculo com usuário da
--- plataforma é opcional e será usado quando o módulo de equipe for ativado.
 create table public.professionals (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
-  user_id uuid references public.profiles(id) on delete set null,
+  user_id uuid,
   display_name text not null check (char_length(trim(display_name)) > 0),
   email text,
   phone text,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint professionals_business_user_member_fk
+    foreign key (business_id, user_id)
+    references public.business_members (business_id, user_id)
+    on delete set null (user_id)
 );
 create index professionals_business_active_idx on public.professionals (business_id, is_active);
 create trigger professionals_set_updated_at before update on public.professionals
   for each row execute function private.set_updated_at();
 alter table public.professionals enable row level security;
-
 create policy professionals_select_member on public.professionals
   for select to authenticated using (private.is_business_member(business_id));
 create policy professionals_insert_manager on public.professionals
   for insert to authenticated
-  with check (private.has_business_role(business_id, array['owner','admin','manager']));
+  with check (
+    private.has_business_role(business_id, array['owner','admin','manager'])
+    and (user_id is null or exists (
+      select 1 from public.business_members member
+      where member.business_id = professionals.business_id
+        and member.user_id = professionals.user_id
+    ))
+  );
 create policy professionals_update_manager on public.professionals
   for update to authenticated
   using (private.has_business_role(business_id, array['owner','admin','manager']))
-  with check (private.has_business_role(business_id, array['owner','admin','manager']));
+  with check (
+    private.has_business_role(business_id, array['owner','admin','manager'])
+    and (user_id is null or exists (
+      select 1 from public.business_members member
+      where member.business_id = professionals.business_id
+        and member.user_id = professionals.user_id
+    ))
+  );
 create policy professionals_delete_manager on public.professionals
   for delete to authenticated
   using (private.has_business_role(business_id, array['owner','admin','manager']));
 grant select, insert, update, delete on public.professionals to authenticated;
 
--- Horários de funcionamento: um registro por dia da semana (0=domingo).
 create table public.business_hours (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
@@ -115,7 +127,6 @@ create index business_hours_business_idx on public.business_hours (business_id);
 create trigger business_hours_set_updated_at before update on public.business_hours
   for each row execute function private.set_updated_at();
 alter table public.business_hours enable row level security;
-
 create policy business_hours_select_member on public.business_hours
   for select to authenticated using (private.is_business_member(business_id));
 create policy business_hours_insert_manager on public.business_hours
@@ -130,7 +141,6 @@ create policy business_hours_delete_manager on public.business_hours
   using (private.has_business_role(business_id, array['owner','admin','manager']));
 grant select, insert, update, delete on public.business_hours to authenticated;
 
--- Auditoria append-only para operações sensíveis.
 create table public.audit_events (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
@@ -141,31 +151,23 @@ create table public.audit_events (
   metadata jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now()
 );
-create index audit_events_business_created_idx
-  on public.audit_events (business_id, created_at desc);
+create index audit_events_business_created_idx on public.audit_events (business_id, created_at desc);
 alter table public.audit_events enable row level security;
-
 create policy audit_events_select_admin on public.audit_events
   for select to authenticated
   using (private.has_business_role(business_id, array['owner','admin']));
 create policy audit_events_insert_member on public.audit_events
   for insert to authenticated
-  with check (
-    actor_user_id = (select auth.uid())
-    and private.is_business_member(business_id)
-  );
+  with check (actor_user_id = (select auth.uid()) and private.is_business_member(business_id));
+revoke all on public.audit_events from anon, authenticated;
 grant select, insert on public.audit_events to authenticated;
 
--- Atualiza a permissão de edição dos dados do estabelecimento:
--- gerente pode manter a operação, mas somente owner controla papéis.
 drop policy if exists businesses_update_owner_admin on public.businesses;
-create policy businesses_update_manager
-  on public.businesses for update to authenticated
+create policy businesses_update_manager on public.businesses
+  for update to authenticated
   using (private.has_business_role(id, array['owner','admin','manager']))
   with check (private.has_business_role(id, array['owner','admin','manager']));
 
--- Bootstrap atômico: cria o estabelecimento e seu primeiro proprietário
--- dentro da mesma transação. SECURITY INVOKER preserva as políticas RLS.
 create or replace function public.create_business_with_owner(
   p_name text,
   p_slug text,
@@ -180,15 +182,9 @@ declare
   new_business_id uuid;
   current_user_id uuid := (select auth.uid());
 begin
-  if current_user_id is null then
-    raise exception 'authentication_required';
-  end if;
-  if p_name is null or char_length(trim(p_name)) = 0 then
-    raise exception 'business_name_required';
-  end if;
-  if p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then
-    raise exception 'invalid_business_slug';
-  end if;
+  if current_user_id is null then raise exception 'authentication_required'; end if;
+  if p_name is null or char_length(trim(p_name)) = 0 then raise exception 'business_name_required'; end if;
+  if p_slug is null or p_slug !~ '^[a-z0-9]+(-[a-z0-9]+)*$' then raise exception 'invalid_business_slug'; end if;
 
   insert into public.businesses (name, slug, created_by, segment)
   values (trim(p_name), p_slug, current_user_id, nullif(trim(p_segment), ''))
@@ -200,9 +196,7 @@ begin
   return new_business_id;
 end;
 $$;
-
 revoke all on function public.create_business_with_owner(text, text, text) from public, anon;
 grant execute on function public.create_business_with_owner(text, text, text) to authenticated;
-
 comment on function public.create_business_with_owner(text, text, text) is
   'Cria um estabelecimento e associa o usuário autenticado como owner em uma única transação.';
