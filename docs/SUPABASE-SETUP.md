@@ -31,7 +31,7 @@ Reinicie o servidor Vite sempre que alterar as variáveis de ambiente.
 
 ## Schema inicial
 
-A migration versionada em `supabase/migrations/20261226000000_initial_schema.sql` cria:
+A migration versionada em `supabase/migrations/20261226025354_zorvia_initial_multi_tenant_schema.sql` cria:
 
 - `businesses`: estabelecimentos (tenants).
 - `profiles`: perfis associados a usuários do Supabase Auth.
@@ -40,7 +40,9 @@ A migration versionada em `supabase/migrations/20261226000000_initial_schema.sql
 
 Todas as tabelas têm RLS habilitado. As políticas limitam o acesso aos estabelecimentos dos quais o usuário autenticado é membro.
 
-A migration deve ser aplicada uma única vez ao projeto de desenvolvimento e mantida no GitHub. Não execute novamente manualmente se ela já constar no histórico de migrations.
+A migration inicial já consta no histórico remoto como `20261226025354_zorvia_initial_multi_tenant_schema`; não a execute novamente. A migration `20261226030000_foundation_onboarding.sql` está em revisão no PR #5 e ainda não foi aplicada.
+
+**Importante:** RLS e privilégios SQL são camadas diferentes. RLS limita as linhas que o usuário pode acessar; `GRANT` permite que a API chame as operações. A migration de fundação concede DML somente a `authenticated` e mantém as políticas RLS como controle de acesso.
 
 ## Configuração no Cloudflare
 
@@ -52,6 +54,20 @@ No painel Cloudflare, abra o projeto que publica a ZORVIA e configure as variáv
 Como Vite incorpora variáveis `VITE_*` durante o build, salve as variáveis e faça um novo deploy/build. Não basta adicioná-las depois que o bundle já foi gerado.
 
 Nunca configure a chave secret/service_role no frontend.
+
+## URLs de autenticação (Auth)
+
+No Supabase, abra **Authentication → URL Configuration** e configure:
+
+- **Site URL:** `https://zorvia.israel-egp13.workers.dev`
+- **Redirect URLs:**
+  - `https://zorvia.israel-egp13.workers.dev/**` (ambiente principal)
+  - `https://*-zorvia.israel-egp13.workers.dev/**` (previews temporários da Cloudflare)
+  - `http://localhost:5173/**` (desenvolvimento local)
+
+O cadastro e a recuperação de senha redirecionam para a origem atual da aplicação. O Supabase só aceita destinos que estejam na lista de Redirect URLs; a Site URL é o fallback para e-mails de confirmação e recuperação. Ao comprar e configurar um domínio próprio, atualize a Site URL para o domínio oficial e inclua os caminhos permitidos correspondentes.
+
+Referência: https://supabase.com/docs/guides/auth/redirect-urls
 
 ## Verificação da conexão
 
@@ -74,7 +90,7 @@ Uma resposta sem erro, mesmo com uma lista vazia, confirma que URL, chave, API e
 
 ## Próximas etapas
 
-1. Implementar cadastro/login pelo Supabase Auth.
-2. Criar o primeiro estabelecimento e o vínculo `owner` em `business_members`.
+1. Validar em Preview cadastro, confirmação, login, recuperação e persistência de sessão (implementação no PR #5).
+2. Revisar e aplicar a migration de fundação; testar a criação do primeiro estabelecimento e o vínculo `owner`.
 3. Implementar o CRM usando `customers`, sempre respeitando RLS.
 4. Criar migrations específicas para módulos futuros.
