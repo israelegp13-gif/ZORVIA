@@ -195,6 +195,52 @@ create trigger businesses_prevent_creator_change
   before update of created_by on public.businesses
   for each row execute function private.prevent_business_creator_change();
 
+-- Impede que um estabelecimento fique sem nenhum proprietário ativo.
+create or replace function private.prevent_last_business_owner_removal()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  remaining_owners integer;
+begin
+  if old.role = 'owner' then
+    if tg_op = 'DELETE' or new.role is distinct from 'owner'
+       or new.business_id is distinct from old.business_id then
+      -- Durante a exclusão do próprio estabelecimento, o cascade pode
+      -- remover os membros; nesse caso não há tenant remanescente a proteger.
+      if exists (select 1 from public.businesses where id = old.business_id) then
+        select count(*) into remaining_owners
+        from public.business_members
+        where business_id = old.business_id
+          and role = 'owner'
+          and id <> old.id;
+
+        if remaining_owners = 0 then
+          raise exception 'cannot_remove_last_business_owner';
+        end if;
+      end if;
+    end if;
+  end if;
+
+  if tg_op = 'DELETE' then
+    return old;
+  end if;
+  return new;
+end;
+$;
+
+revoke all on function private.prevent_last_business_owner_removal() from public, anon, authenticated;
+
+create trigger business_members_prevent_last_owner_delete
+  before delete on public.business_members
+  for each row execute function private.prevent_last_business_owner_removal();
+
+create trigger business_members_prevent_last_owner_change
+  before update of role, business_id on public.business_members
+  for each row execute function private.prevent_last_business_owner_removal();
+
 drop policy if exists businesses_update_owner_admin on public.businesses;
 create policy businesses_update_manager on public.businesses
   for update to authenticated
