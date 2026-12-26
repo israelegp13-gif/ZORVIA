@@ -11,7 +11,7 @@ Use this skill for website and marketing copy: homepage, landing pages, pricing,
 - Project: ZORVIA, an independent BeautyTech SaaS for beauty and aesthetics businesses.
 - Audience: beauty professionals and service businesses such as salons, nail designers, studios and aesthetics clinics.
 - Product direction: customer loyalty, relationship management, automation, reactivation and commercial intelligence, helping businesses build repeat customer relationships.
-- Positioning: premium, sophisticated, human and technology-led. Brand promise/slogan: “O futuro dos relacionamentos começa aqui.”
+- Positioning: premium, sophisticated, human and technology-led. Brand promise/slogan: “Inteligência que impulsiona negócios.”
 - Voice: clear, intelligent, modern, confident, accessible and human. Avoid generic SaaS jargon, exaggerated urgency and empty superlatives.
 - Never invent capabilities, integrations, metrics, testimonials, customers, certifications, guarantees, prices or outcomes. If proof is missing, flag it explicitly rather than fabricate it.
 - Preserve approved product strategy and brand language. Do not borrow DUVORA messaging or identity.

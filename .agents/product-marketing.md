@@ -13,7 +13,7 @@ Use this file together with the MANUAL ZORVIA and the copywriting skill before w
 - Category hypothesis: relationship and loyalty platform for beauty businesses.
 - Core problem hypothesis: customer information and follow-up can become fragmented between conversations, memory, spreadsheets and disconnected tools.
 - Value hypothesis: help businesses organize customer relationships, follow visits and create opportunities for return and loyalty.
-- Institutional slogan: “O futuro dos relacionamentos começa aqui.”
+- Institutional slogan: “Inteligência que impulsiona negócios.”
 - Message hypothesis to test: “Suas clientes têm motivos para voltar.”
 - Supporting hypothesis: “A ZORVIA ajuda negócios de beleza a organizar o relacionamento com suas clientes, acompanhar visitas e criar oportunidades de retorno e fidelização.”
 - The headline and supporting message are hypotheses, not validated market positioning.
