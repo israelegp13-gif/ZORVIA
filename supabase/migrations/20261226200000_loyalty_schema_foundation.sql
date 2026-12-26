@@ -2,6 +2,9 @@
 -- Somente estrutura: concessão de carimbos e resgates permanecem desabilitados
 -- até que as RPCs transacionais e os testes de concorrência sejam entregues.
 
+create unique index if not exists customer_visits_business_id_id_uidx
+  on public.customer_visits (business_id, id);
+
 create table public.loyalty_programs (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null references public.businesses(id) on delete cascade,
@@ -82,6 +85,7 @@ create table public.loyalty_ledger (
     check (jsonb_typeof(metadata) = 'object' and pg_column_size(metadata) <= 4096),
   created_by uuid not null references auth.users(id) on delete restrict,
   created_at timestamptz not null default now(),
+  unique (business_id, id),
   foreign key (business_id, program_id)
     references public.loyalty_programs (business_id, id) on delete restrict,
   foreign key (business_id, membership_id)
