@@ -620,7 +620,7 @@ function LandingPage() {
       </section>
       <footer className="footer">
         <a className="wordmark" href="#inicio">ZORVIA<span>.</span></a>
-        <p>O futuro dos relacionamentos começa aqui.</p>
+        <p>Inteligência que impulsiona negócios.</p>
         <span>© {new Date().getFullYear()} ZORVIA. Todos os direitos reservados.</span>
       </footer>
     </main>

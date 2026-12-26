@@ -23,7 +23,7 @@ A ZORVIA não deve ser posicionada apenas como:
 
 Esses elementos podem ser recursos do produto. O valor maior é oferecer um sistema contínuo de relacionamento que ajude o estabelecimento a entender sua carteira, reconhecer oportunidades e estimular o próximo atendimento.
 
-Slogan oficial: **“O futuro dos relacionamentos começa aqui.”**
+Slogan oficial: **“Inteligência que impulsiona negócios.”**
 
 ## 2. O problema econômico que orienta o produto
 
@@ -368,7 +368,7 @@ Use esta hierarquia como ponto de partida, ajustando-a após pesquisa com o merc
 - **Proposta de valor:** a ZORVIA ajuda a organizar informações e interações com clientes para acompanhar visitas e criar oportunidades de retorno.
 - **Benefício desejado:** mais clareza e consistência na gestão do relacionamento com a carteira de clientes.
 - **Mecanismos:** histórico, segmentação, fidelidade, lembretes, reativação, comunicação e indicadores, somente quando implementados e disponíveis.
-- **Slogan institucional:** “O futuro dos relacionamentos começa aqui.”
+- **Slogan institucional:** “Inteligência que impulsiona negócios.”
 
 ### Mensagem de posicionamento para testar
 

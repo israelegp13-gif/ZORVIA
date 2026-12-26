@@ -1,6 +1,6 @@
 # ZORVIA
 
-**O futuro dos relacionamentos começa aqui.**
+**Inteligência que impulsiona negócios.**
 
 ZORVIA é um projeto independente de tecnologia, com posicionamento BeautyTech/SaaS. Seu mercado inicial é beleza e estética humana: salões, manicures, nail designers, estúdios de unhas, cabeleireiros e clínicas de estética.
 
