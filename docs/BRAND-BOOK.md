@@ -4,7 +4,7 @@
 
 **Nome:** ZORVIA  
 **Categoria:** BeautyTech / SaaS  
-**Assinatura:** O futuro dos relacionamentos começa aqui.
+**Slogan oficial:** Inteligência que impulsiona negócios.
 
 ZORVIA é uma empresa de tecnologia que desenvolve soluções para relacionamento, fidelização e inteligência comercial. A marca não é um salão, uma clínica ou uma marca de cosméticos: é uma plataforma tecnológica que entende profundamente os negócios de beleza.
 
