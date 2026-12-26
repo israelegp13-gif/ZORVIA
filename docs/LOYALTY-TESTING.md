@@ -2,11 +2,12 @@
 
 ## Como executar
 
-A suíte usa pgTAP e o stack local do Supabase. Ela não se conecta ao projeto remoto.
+A suíte usa pgTAP e um harness multi-conexão com PostgreSQL. Ela não se conecta ao projeto remoto.
 
 ```bash
 supabase start
 supabase test db
+bash scripts/test-loyalty-concurrency.sh
 supabase stop --no-backup
 ```
 
@@ -30,7 +31,8 @@ O GitHub Actions executa os mesmos comandos no job `database-tests`. O stack loc
 ## Limitações que permanecem
 
 - O cenário de estorno quando a recompensa já foi resgatada está coberto por pgTAP, incluindo verificação de rollback sem lançamento parcial.
-- Concorrência real entre sessões independentes (duplo resgate, duas concessões simultâneas e corrida entre estorno e resgate) ainda exige harness multi-conexão; os testes pgTAP em uma sessão não provam esse comportamento.
+- O script `scripts/test-loyalty-concurrency.sh` abre conexões PostgreSQL independentes para testar duplo resgate, concessão simultânea da mesma visita e corrida entre estorno e resgate.
+- O harness de concorrência usa fixtures isolados e descartáveis, criados apenas no banco local do Supabase. Ele verifica tanto o número de lançamentos quanto o estado final da recompensa.
 - O pipeline local deve confirmar que todas as migrations históricas são reproduzíveis do zero. Uma falha nessa etapa deve ser corrigida antes de considerar a suíte aprovada.
 
 Nenhum teste usa dados do Supabase remoto. Nenhuma migration foi aplicada ao projeto remoto.
