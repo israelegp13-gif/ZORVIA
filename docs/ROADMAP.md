@@ -1,76 +1,68 @@
-# ZORVIA — Roadmap de Produto e Engenharia
+# ZORVIA — Roadmap de Engenharia e Entrega
 
-Este roadmap organiza a entrega em fatias verticais testáveis. Nenhuma etapa é considerada concluída apenas por existir uma tela ou uma tabela.
+Este é o quadro operacional do repositório. O status descreve o que foi implementado no código, não o que está disponível em produção. A estratégia está em [PRODUCT-ROADMAP.md](PRODUCT-ROADMAP.md) e no [MANUAL ZORVIA](../.agents/skills/manual-zorvia/SKILL.md).
 
-## Etapa 0 — Infraestrutura e identidade
-- [x] React, TypeScript e Vite
-- [x] Identidade visual ZORVIA e landing institucional inicial
-- [x] Projeto Supabase e cliente frontend configurado
-- [x] Cloudflare Workers com publicação por GitHub
-- [x] Fundação multi-tenant inicial: negócios, perfis, membros e clientes
-- [ ] Reconciliação e validação automatizada de migrations
-- [ ] CI obrigatório para build, lint e testes
+## Etapa 0 — Identidade e infraestrutura
+- [x] React, TypeScript e Vite.
+- [x] Identidade visual e tokens ZORVIA.
+- [x] Landing institucional na rota raiz da main.
+- [x] Projeto Supabase e cliente frontend com publishable key.
+- [x] Cloudflare Workers com integração GitHub.
+- [x] Schema multi-tenant inicial aplicado: businesses, profiles, business_members e customers.
+- [ ] Verificar build de produção após o último merge.
+- [ ] Testar navegação pública e fallback SPA no workers.dev.
 
-## Etapa 1 — Fundação de negócio e acesso
-- [x] Modelo inicial multi-tenant e RLS
-- [ ] Validar em ambiente de preview: cadastro, confirmação de e-mail, login, recuperação/troca de senha e persistência da sessão (implementação adicionada ao PR #5)
-- [ ] Validar proteção da área autenticada e retomada do onboarding (implementação inicial adicionada ao PR #5)
-- [ ] Aplicar migration aprovada e testar criação do estabelecimento com owner
-- [ ] Perfil do negócio, serviços, profissionais e horários
-- [ ] Gestão inicial de papéis e convites
-- [ ] Testes de isolamento entre dois estabelecimentos
+## Etapa 1 — Fundação de negócio e acesso (PR #5)
+- [x] Implementação de cadastro, login, confirmação de e-mail e recuperação/troca de senha no código da branch.
+- [x] Implementação inicial de proteção de rota e persistência de sessão no código da branch.
+- [x] Implementação de criação de estabelecimento via RPC transacional no código da branch.
+- [x] Landing pública preservada na raiz e área de acesso separada em /app.
+- [x] Migration de fundação com negócios, serviços, profissionais, horários e auditoria versionada.
+- [x] Verificação estática de nomes e delimitadores de migrations no CI.
+- [ ] CI verde no commit mais recente.
+- [ ] Confirmar Redirect URLs do Supabase para produção, preview e localhost.
+- [ ] Aplicar migration em ambiente de teste após revisão SQL.
+- [ ] Testar signup, confirmação, login, logout, recuperação e sessão em Preview.
+- [ ] Testar criação do estabelecimento e papel owner.
+- [ ] Testar isolamento com dois usuários e dois estabelecimentos.
+- [ ] Validar permissões, último owner, papéis e operações entre tenants.
+- [ ] Validar onboarding completo com serviços, equipe e horários.
+- [ ] Só então solicitar aprovação para merge e aplicação em produção.
 
-## Etapa 2 — Operação e CRM
-- [ ] Dashboard com dados reais e estados vazios
-- [ ] CRM: cadastro, pesquisa, filtros, paginação e perfil do cliente
-- [ ] Serviços e equipe integrados ao fluxo de operação
-- [ ] Histórico de atendimentos e compras
-- [ ] Segmentações automáticas baseadas em regras explícitas
+## Etapa 2 — CRM e histórico
+- [ ] Cadastro, busca, filtros, paginação e perfil de clientes.
+- [ ] Histórico de atendimentos e serviços executados.
+- [ ] Consentimento, preferências e origem do cadastro.
+- [ ] Estados de vazio, erro, carregamento e sucesso.
+- [ ] Testes de RLS e isolamento por negócio.
 
 ## Etapa 3 — Fidelização
-- [ ] Programas por visitas, valor gasto, pontos e metas
-- [ ] Carteira/cartão digital individual
-- [ ] Ledger imutável de pontos e selos
-- [ ] Recompensas, validade e resgates transacionais
-- [ ] Estornos, idempotência e trilha de auditoria
-- [ ] Portal mobile-first do cliente e QR/link seguro
+- [ ] Definir regras do MVP com profissionais de beleza.
+- [ ] Programas por visitas, valor ou pontos.
+- [ ] Ledger imutável, idempotência, estornos e resgates.
+- [ ] Cartão digital e portal mobile-first da cliente.
+- [ ] Testes de concorrência e auditoria.
 
-## Etapa 4 — Agenda e atendimento
-- [ ] Agenda diária, semanal e mensal
-- [ ] Página pública de agendamento
-- [ ] Bloqueio transacional de conflitos de horário
-- [ ] Atendimento integrado ao serviço, profissional e cliente
-- [ ] Concessão de fidelidade apenas após atendimento elegível
+## Etapa 4 — RECALL e relacionamento
+- [ ] Regras configuráveis de intervalo de retorno.
+- [ ] Segmentação explicável e listas de clientes para atenção.
+- [ ] Campanhas e modelos de mensagem.
+- [ ] Consentimento, frequência, opt-out e registro de tentativas.
+- [ ] Integrações oficiais somente após credenciais e testes reais.
 
-## Etapa 5 — Relacionamento e recorrência
-- [ ] Campanhas segmentadas e modelos de mensagem
-- [ ] Preferências, consentimento e opt-out
-- [ ] RECALL com períodos configuráveis e métricas reais
-- [ ] Integrações WhatsApp Business/e-mail, sem simular envios
-- [ ] AUTOMATIONS com histórico, retentativas e falhas
-- [ ] Central de notificações
+## Etapa 5 — Automação e INSIGHTS
+- [ ] Filas, retentativas, logs, idempotência e central de notificações.
+- [ ] Métricas de frequência, retorno, fidelização e reativação.
+- [ ] Relatórios baseados em dados reais.
+- [ ] Recomendações explicáveis.
 
-## Etapa 6 — Inteligência comercial
-- [ ] INSIGHTS baseados exclusivamente em dados reais
-- [ ] Indicadores de frequência, retorno e recuperação
-- [ ] Recomendações explicáveis e sem promessas preditivas
-- [ ] Exportações e relatórios
-
-## Etapa 7 — Monetização e administração
-- [ ] Planos e limites configuráveis
-- [ ] Assinaturas, pagamentos, histórico e cancelamento
-- [ ] Gateway recorrente adequado ao Brasil
-- [ ] Webhooks idempotentes e reconciliação de pagamentos
-- [ ] Painel administrativo da ZORVIA com autorização no backend
-
-## Etapa 8 — Prontidão comercial
-- [ ] Segurança, LGPD, retenção e exclusão/anonimização
-- [ ] Testes unitários, integração e ponta a ponta
-- [ ] Acessibilidade e responsividade desktop/mobile
-- [ ] Observabilidade, backup e resposta a incidentes
-- [ ] Documentação de operação e suporte
-- [ ] Validação com estabelecimentos-piloto
+## Etapa 6 — Monetização e prontidão comercial
+- [ ] Planos, limites, cobrança recorrente e cancelamento.
+- [ ] Webhooks idempotentes e reconciliação.
+- [ ] Segurança, LGPD, retenção e exclusão/anonimização.
+- [ ] Testes unitários, integração e ponta a ponta.
+- [ ] Acessibilidade, responsividade, observabilidade e backups.
+- [ ] Pilotos, suporte e documentação operacional.
 
 ## Critério de conclusão
-
-Cada módulo exige: modelo de dados, regras no backend, RLS, interface com estados de carregamento/vazio/erro, testes e verificação de persistência. Integrações externas só serão marcadas como concluídas após credenciais, configuração e teste real.
+Cada módulo exige modelo de dados, regras de backend, RLS, interface com estados completos, testes, persistência verificada e evidência de uso. Integrações externas só são concluídas após configuração e teste real. Marcar [x] significa código presente e revisado; não significa deploy ou validação de produção.
