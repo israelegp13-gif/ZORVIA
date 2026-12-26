@@ -338,3 +338,248 @@ Em decisões de produto, apresente trade-offs e recomende a opção que fecha o 
 Aquisição traz a primeira visita. Uma boa experiência inicia a relação. Dados e conveniência dão continuidade. Fidelidade e comunicação estimulam o retorno. Satisfação pode gerar indicação. Métricas mostram o que realmente funciona.
 
 Esse ciclo — e não uma funcionalidade isolada — é o núcleo estratégico da ZORVIA.
+
+
+---
+
+# 16. Sistema de mensagem e conversão — Copywriting ZORVIA
+
+Esta seção complementa a estratégia de produto com uma camada de comunicação comercial. Deve ser usada em páginas públicas, landing pages, anúncios, e-mails, roteiros de demonstração, materiais comerciais e mensagens de onboarding.
+
+A skill operacional de copywriting do projeto é `.agents/skills/copywriting/SKILL.md`. Consulte-a antes de escrever ou revisar copy. Este capítulo contém o contexto específico da ZORVIA e não substitui as regras, o diagnóstico e os controles de qualidade daquela skill.
+
+## 16.1 Objetivo da comunicação
+
+A comunicação deve ajudar o empreendedor de beleza a:
+1. Reconhecer um problema real na continuidade do relacionamento com clientes.
+2. Entender como a ZORVIA pode ajudar a organizar esse relacionamento.
+3. Visualizar o funcionamento em situações concretas da rotina.
+4. Avaliar se a solução faz sentido para seu estabelecimento.
+5. Dar um próximo passo claro, sem pressão artificial.
+
+A comunicação deve vender o valor operacional e comercial do relacionamento contínuo. Não deve despejar uma lista de funcionalidades nem prometer resultados financeiros sem evidência.
+
+## 16.2 Hierarquia de mensagem
+
+Use esta hierarquia como ponto de partida, ajustando-a após pesquisa com o mercado:
+
+- **Categoria:** plataforma de relacionamento e fidelização para negócios de beleza.
+- **Problema:** o estabelecimento atende clientes, mas pode perder a continuidade do contato e depender constantemente de novas aquisições.
+- **Proposta de valor:** a ZORVIA ajuda a organizar informações e interações com clientes para acompanhar visitas e criar oportunidades de retorno.
+- **Benefício desejado:** mais clareza e consistência na gestão do relacionamento com a carteira de clientes.
+- **Mecanismos:** histórico, segmentação, fidelidade, lembretes, reativação, comunicação e indicadores, somente quando implementados e disponíveis.
+- **Slogan institucional:** “O futuro dos relacionamentos começa aqui.”
+
+### Mensagem de posicionamento para testar
+
+**Headline de trabalho:** “Suas clientes têm motivos para voltar.”
+
+**Subheadline de trabalho:** “A ZORVIA ajuda negócios de beleza a organizar o relacionamento com suas clientes, acompanhar visitas e criar oportunidades de retorno e fidelização.”
+
+**CTA de trabalho:** “Conheça a ZORVIA”.
+
+Esta é uma hipótese de mensagem, não copy aprovada nem promessa de resultado. Testar compreensão, relevância e conversão com empreendedores antes de fixá-la como posicionamento definitivo.
+
+## 16.3 Públicos e separação das mensagens
+
+A ZORVIA tem dois públicos com papéis diferentes. Não misture suas necessidades na mesma mensagem principal.
+
+### Comprador: empreendedor ou gestor
+Exemplos: manicure, nail designer, salão, estúdio de beleza, cabeleireiro e clínica de estética.
+
+- **Papel:** decide e paga pela assinatura SaaS.
+- **Interesses:** organizar a carteira, acompanhar histórico, facilitar o retorno, entender a atividade comercial e reduzir trabalho manual.
+- **Mensagem:** mostrar como a ZORVIA ajuda a cuidar da continuidade do relacionamento e da rotina do estabelecimento.
+- **CTA:** conhecer, experimentar ou solicitar demonstração, conforme a oferta realmente disponível.
+
+### Usuária final: cliente do estabelecimento
+- **Papel:** participa do programa ou da experiência de relacionamento oferecida pelo negócio.
+- **Interesses:** conveniência, clareza dos benefícios, histórico ou progresso quando disponível, comunicação respeitosa e facilidade para retornar.
+- **Mensagem:** explicar o benefício concreto e as regras do estabelecimento, com linguagem simples.
+- **CTA:** acessar cartão/programa, consultar benefício, agendar ou responder, conforme a funcionalidade real.
+
+A comunicação de aquisição da ZORVIA deve priorizar o comprador B2B. A comunicação dentro da experiência do estabelecimento deve priorizar a cliente final.
+
+## 16.4 Segmentação de linguagem por tipo de negócio
+
+Não presumir que todos os segmentos usam as mesmas palavras, têm os mesmos intervalos de retorno ou respondem aos mesmos incentivos.
+
+Criar variações de mensagem para:
+- manicures e nail designers;
+- estúdios de unhas;
+- salões de beleza e cabeleireiros;
+- clínicas e centros de estética;
+- outros serviços recorrentes, somente quando a expansão for priorizada.
+
+Para cada segmento, pesquisar:
+1. Como descrevem o problema com suas próprias palavras?
+2. Como chamam seus serviços e clientes?
+3. Que situações provocam perda de retorno?
+4. Como controlam hoje os contatos e os próximos atendimentos?
+5. Que ferramentas já utilizam?
+6. O que gera desconfiança em sistemas SaaS?
+7. Que resultado considerariam valioso e como o reconheceriam?
+
+Não inventar frases de clientes. Exemplos hipotéticos podem orientar entrevistas, mas nunca devem ser apresentados como depoimentos ou citações reais.
+
+## 16.5 Voz do cliente e pesquisa de linguagem
+
+Manter uma biblioteca de Voice of Customer (VoC) baseada em evidências, com:
+- frase original, preservando o sentido;
+- fonte e data da coleta;
+- segmento e contexto;
+- problema ou desejo associado;
+- frequência com que o tema apareceu;
+- autorização e anonimização quando necessário.
+
+Fontes possíveis: entrevistas, pesquisas, avaliações públicas, conversas de suporte autorizadas e feedback de usuários. Não copiar dados pessoais desnecessários.
+
+Separar claramente:
+- **Evidência real:** fala ou comportamento observado e documentado.
+- **Hipótese:** interpretação que precisa ser testada.
+- **Exemplo ilustrativo:** frase criada para explicar uma ideia, nunca atribuída a uma pessoa real.
+
+Não usar uma frase isolada como prova de que todo o mercado pensa igual.
+
+## 16.6 Argumentos e níveis de consciência
+
+Organize o argumento comercial em progressão:
+
+1. **Reconhecimento do problema:** mostrar uma situação cotidiana de perda de continuidade após um atendimento.
+2. **Custo da situação:** explicar, sem números inventados, o esforço de depender apenas de novas clientes e controles manuais.
+3. **Nova possibilidade:** apresentar a importância de organizar histórico, relacionamento e oportunidades de retorno.
+4. **Mecanismo:** demonstrar o fluxo real da ZORVIA que ajuda nessa tarefa.
+5. **Prova:** apresentar evidências verificáveis, como demonstração funcional, dados de uso ou depoimentos autorizados.
+6. **Ação:** convidar para o próximo passo que realmente existe.
+
+Ajustar profundidade ao nível de consciência. Conteúdo educativo pode começar pelo problema; visitantes que já conhecem a ZORVIA precisam de demonstração, diferenças verificáveis, condições e CTA.
+
+## 16.7 Objeções a investigar e responder
+
+Tratar estas objeções como hipóteses para pesquisa, não como fatos já comprovados:
+- “Já controlo minhas clientes pelo WhatsApp.”
+- “Tenho poucos clientes; preciso disso agora?”
+- “Não tenho tempo para alimentar outro sistema.”
+- “Minhas clientes não vão usar um aplicativo.”
+- “Já pago por uma agenda ou sistema de gestão.”
+- “Não quero mandar mensagens demais.”
+- “Quanto trabalho dá para configurar?”
+- “Como ficam os dados das minhas clientes?”
+- “O sistema funciona no celular?”
+- “Quanto custa e o que está incluído?”
+
+Responder com fatos específicos: mostrar fluxo, tempo medido quando houver, compatibilidade real, políticas de dados, funcionalidades disponíveis e preço vigente. Se não houver resposta comprovada, registrar `[NEED: evidência ou decisão do produto]` em vez de inventar.
+
+## 16.8 Biblioteca de mensagens por canal
+
+### Site e landing page
+- Uma headline que expresse um benefício compreensível.
+- Subheadline que explique público, tarefa e mecanismo.
+- Demonstração visual de fluxos reais.
+- Seções orientadas a problemas e casos de uso.
+- Prova verificável, quando disponível.
+- FAQ para objeções reais.
+- CTA principal consistente e oferta transparente.
+
+### Anúncios e redes sociais
+- Abrir com situação específica do empreendedor.
+- Desenvolver uma única ideia por peça.
+- Demonstrar um recurso real ou ensinar algo útil.
+- Diferenciar conteúdo educativo de anúncio de conversão.
+- Não simular depoimentos, resultados, telas ou notificações reais.
+- Não anunciar funcionalidades planejadas como disponíveis.
+
+### Demonstração comercial
+- Começar pelo fluxo de trabalho do estabelecimento.
+- Demonstrar uma jornada completa, não apenas telas isoladas.
+- Relacionar cada recurso a uma tarefa concreta.
+- Explicar limites e etapas manuais com transparência.
+- Terminar com o próximo passo comercial disponível.
+
+### Comunicação com a cliente final
+- Identificar claramente o estabelecimento que está falando.
+- Explicar por que a mensagem foi enviada.
+- Informar benefício, regra ou ação com clareza.
+- Respeitar consentimento, preferências, frequência e opt-out.
+- Evitar pressão, culpa, falsa urgência e promessas enganosas.
+
+## 16.9 Headlines e CTAs: regras de criação
+
+Ao criar alternativas:
+- Priorizar clareza e especificidade sobre frases engenhosas.
+- Uma headline deve transmitir uma ideia principal.
+- Preferir linguagem concreta, reconhecível pelo empreendedor.
+- Não usar “aumente seu faturamento”, “garanta clientes”, “nunca mais perca clientes” ou percentuais de resultado sem evidência adequada.
+- Não chamar a ZORVIA de “a melhor”, “líder” ou “número 1” sem comprovação.
+- Não afirmar automação, integração, disponibilidade ou compatibilidade que ainda não tenha sido testada.
+- O CTA deve corresponder à ação realmente disponível: conhecer, entrar na lista, criar conta, testar ou solicitar demonstração. Não usar “comece grátis” sem oferta gratuita ativa e condições claras.
+
+Exemplos de direções para explorar, não aprovadas:
+- “Saiba quem está voltando e quem precisa de atenção.”
+- “Organize o relacionamento com as clientes do seu espaço.”
+- “Cada atendimento pode abrir caminho para o próximo.”
+- “Acompanhe visitas e oportunidades de retorno em um só lugar.”
+
+Antes de publicar, verificar se cada frase é compreensível, demonstrável e distinta de uma promessa genérica de concorrente.
+
+## 16.10 Provas e disciplina de claims
+
+Toda afirmação comercial deve ter uma fonte interna verificável.
+
+Classificar cada claim:
+- **Funcional:** recurso existe e foi testado.
+- **Operacional:** fluxo foi observado em uso real.
+- **Resultado:** impacto medido com método, período, amostra e contexto.
+- **Social:** depoimento ou avaliação real, com autorização.
+- **Comparativo:** comparação justa, atual e documentada.
+
+Para claims de resultado, registrar definição da métrica, período, base de comparação, tamanho e perfil da amostra, método de atribuição e limitações. Não transformar um resultado individual em promessa universal.
+
+Quando uma afirmação não tiver suporte:
+1. Nomear a afirmação que não pode ser usada.
+2. Explicar qual evidência está faltando.
+3. Oferecer a alternativa mais próxima que seja verdadeira.
+4. Registrar exatamente o que permitiria aprovar a afirmação futuramente.
+
+Nunca preencher lacunas com estatísticas, depoimentos, clientes, certificações, garantias ou cases fictícios.
+
+## 16.11 Experimentos de mensagem
+
+Tratar posicionamento e copy como hipóteses testáveis.
+
+Para cada experimento, registrar:
+- público e segmento;
+- canal e origem do tráfego;
+- hipótese;
+- versão A e versão B;
+- variável alterada;
+- métrica primária;
+- período e volume;
+- resultado observado;
+- limitações e decisão.
+
+Métricas possíveis: taxa de clique, conversão em cadastro, início e conclusão de onboarding, pedido de demonstração ou ativação. Escolher a métrica de acordo com o objetivo da peça. Não declarar vencedor com amostra insuficiente ou sem considerar diferenças de tráfego.
+
+Manter uma seção de aprendizados de marketing com hipóteses testadas, resultados, data e decisão. Não reapresentar como novidade um ângulo já testado sem incorporar o aprendizado anterior.
+
+## 16.12 Checklist obrigatório antes de publicar
+
+- A mensagem fala com o público correto: comprador ou cliente final?
+- O problema é específico e reconhecível?
+- O benefício está explicado em linguagem simples?
+- A funcionalidade citada existe e foi validada?
+- Cada afirmação pode ser sustentada por evidência?
+- A frase diferencia a ZORVIA ou poderia pertencer a qualquer SaaS?
+- O CTA corresponde a uma ação disponível?
+- A mensagem respeita a identidade verbal e visual da ZORVIA?
+- Há consentimento e contexto adequado para comunicações diretas?
+- A peça evita urgência falsa, manipulação e promessas financeiras?
+- O resultado poderá ser medido?
+
+Se algum ponto crítico falhar, revisar antes da publicação.
+
+## 16.13 Princípio de copywriting
+
+**A comunicação da ZORVIA deve tornar visível o valor do relacionamento contínuo: mostrar ao empreendedor quem são suas clientes, o que acontece entre os atendimentos e quais próximos passos podem fortalecer essa relação.**
+
+A marca deve soar inteligente, moderna, confiável e humana. Manter frases claras, específicas e naturais; evitar jargão de SaaS, exageros, fórmulas artificiais e linguagem genérica.
