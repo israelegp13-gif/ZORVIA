@@ -183,14 +183,14 @@ create or replace function private.prevent_business_creator_change()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.created_by is distinct from old.created_by then
     raise exception 'business_creator_is_immutable';
   end if;
   return new;
 end;
-$;
+$$;
 create trigger businesses_prevent_creator_change
   before update of created_by on public.businesses
   for each row execute function private.prevent_business_creator_change();
