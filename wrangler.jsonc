@@ -1,0 +1,13 @@
+{
+  // Configuração do Worker "zorvia" na Cloudflare (somente ativos estáticos).
+  // Produção: build `npm run build` + deploy `npx wrangler deploy`.
+  // O bloco "previews" é exigido pelo comando `npx wrangler preview`,
+  // usado nos builds de pré-visualização das branches.
+  "name": "zorvia",
+  "compatibility_date": "2026-12-25",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  },
+  "previews": {}
+}
