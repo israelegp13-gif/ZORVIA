@@ -46,6 +46,12 @@ jobs:
         run: supabase start
       - name: Run pgTAP database suite
         run: supabase test db
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+      - name: Run multi-session concurrency checks
+        run: bash scripts/test-loyalty-concurrency.sh
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop --no-backup
