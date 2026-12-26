@@ -22,6 +22,8 @@ comment on column public.businesses.onboarding_step is
 comment on column public.businesses.onboarding_completed_at is
   'Preenchido somente quando o onboarding obrigatório for concluído.';
 
+create index businesses_created_by_idx on public.businesses (created_by);
+
 alter table public.business_members
   drop constraint if exists business_members_role_check;
 alter table public.business_members
@@ -77,6 +79,7 @@ create table public.professionals (
     on delete set null (user_id)
 );
 create index professionals_business_active_idx on public.professionals (business_id, is_active);
+create index professionals_business_user_idx on public.professionals (business_id, user_id);
 create trigger professionals_set_updated_at before update on public.professionals
   for each row execute function private.set_updated_at();
 alter table public.professionals enable row level security;
