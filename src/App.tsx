@@ -203,6 +203,12 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
   const [professionalCount, setProfessionalCount] = useState(0);
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] = useState<CustomerRecord | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editEmail, setEditEmail] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editNotes, setEditNotes] = useState("");
+  const [editConsent, setEditConsent] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -252,6 +258,44 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     } finally { setBusy(false); }
   }
 
+  function openCustomerProfile(customer: CustomerRecord) {
+    setSelectedCustomer(customer);
+    setEditName(customer.full_name);
+    setEditEmail(customer.email ?? "");
+    setEditPhone(customer.phone ?? "");
+    setEditNotes(customer.notes ?? "");
+    setEditConsent(customer.communication_consent);
+    setError("");
+    setNotice("");
+  }
+
+  async function updateCustomer(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedCustomer) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: updateError } = await getSupabaseClient()
+        .from("customers")
+        .update({
+          full_name: editName.trim(),
+          email: editEmail.trim() || null,
+          phone: editPhone.trim() || null,
+          notes: editNotes.trim() || null,
+          communication_consent: editConsent,
+        })
+        .eq("id", selectedCustomer.id)
+        .eq("business_id", business.id)
+        .select("id,full_name,email,phone,notes,communication_consent,created_at")
+        .single();
+      if (updateError) throw updateError;
+      setCustomers((items) => items.map((item) => item.id === data.id ? data : item));
+      setSelectedCustomer(null);
+      setNotice("Dados da cliente atualizados com sucesso.");
+    } catch (updateError) {
+      setError(updateError instanceof Error ? updateError.message : "Não foi possível atualizar a cliente.");
+    } finally { setBusy(false); }
+  }
+
   const term = query.trim().toLocaleLowerCase("pt-BR");
   const filtered = customers.filter((item) => item.full_name.toLocaleLowerCase("pt-BR").includes(term) || (item.phone ?? "").toLowerCase().includes(term) || (item.email ?? "").toLocaleLowerCase("pt-BR").includes(term));
 
@@ -284,8 +328,25 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
             <button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Plus size={17} /> Salvar cliente</>}</button>
           </form>}
           <section className="customers-panel" id="clientes"><div className="customers-heading"><div><h2>Suas clientes</h2><p>Uma base organizada é o primeiro passo para um relacionamento contínuo.</p></div><div className="customer-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome, telefone ou e-mail" aria-label="Buscar clientes" /></div></div>
-            {loading ? <div className="dashboard-empty">Carregando sua base de clientes...</div> : filtered.length ? <div className="customer-list">{filtered.map((customer) => <article className="customer-row" key={customer.id}><div className="customer-avatar">{customer.full_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div className="customer-main"><strong>{customer.full_name}</strong><span>{[customer.phone, customer.email].filter(Boolean).join(" • ") || "Sem contato informado"}</span>{customer.notes && <small>{customer.notes}</small>}</div><span className={customer.communication_consent ? "consent-status allowed" : "consent-status"}>{customer.communication_consent ? "Comunicação autorizada" : "Sem autorização"}</span></article>)}</div> : <div className="dashboard-empty"><div className="empty-icon"><Users size={22} /></div><strong>{term ? "Nenhuma cliente encontrada" : "Sua base começa aqui."}</strong><p>{term ? "Tente buscar por outro nome ou contato." : "Cadastre sua primeira cliente para começar a construir o histórico de relacionamento."}</p>{!term && <button className="dashboard-secondary" onClick={() => setShowForm(true)}><UserPlus size={16} /> Cadastrar primeira cliente</button>}</div>}
+            {loading ? <div className="dashboard-empty">Carregando sua base de clientes...</div> : filtered.length ? <div className="customer-list">{filtered.map((customer) => <article className="customer-row" key={customer.id}><div className="customer-avatar">{customer.full_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div className="customer-main"><strong>{customer.full_name}</strong><span>{[customer.phone, customer.email].filter(Boolean).join(" • ") || "Sem contato informado"}</span>{customer.notes && <small>{customer.notes}</small>}</div><span className={customer.communication_consent ? "consent-status allowed" : "consent-status"}>{customer.communication_consent ? "Comunicação autorizada" : "Sem autorização"}</span><button type="button" className="customer-open" onClick={() => openCustomerProfile(customer)}>Ver perfil <ArrowRight size={13} /></button></article>)}</div> : <div className="dashboard-empty"><div className="empty-icon"><Users size={22} /></div><strong>{term ? "Nenhuma cliente encontrada" : "Sua base começa aqui."}</strong><p>{term ? "Tente buscar por outro nome ou contato." : "Cadastre sua primeira cliente para começar a construir o histórico de relacionamento."}</p>{!term && <button className="dashboard-secondary" onClick={() => setShowForm(true)}><UserPlus size={16} /> Cadastrar primeira cliente</button>}</div>}
           </section>
+          {selectedCustomer && <div className="customer-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCustomer(null); }}>
+            <section className="customer-modal" role="dialog" aria-modal="true" aria-labelledby="customer-profile-title">
+              <div className="customer-form-heading"><div><div className="auth-kicker">PERFIL DA CLIENTE</div><h2 id="customer-profile-title">Editar informações</h2><p>Atualize os dados e as preferências de comunicação desta cliente.</p></div><button type="button" className="form-close" onClick={() => setSelectedCustomer(null)} aria-label="Fechar">×</button></div>
+              <form className="customer-edit-form" onSubmit={updateCustomer}>
+                <div className="customer-fields">
+                  <label>Nome completo<input value={editName} onChange={(event) => setEditName(event.target.value)} required maxLength={120} /></label>
+                  <label>Telefone<input value={editPhone} onChange={(event) => setEditPhone(event.target.value)} placeholder="(00) 00000-0000" maxLength={30} /></label>
+                  <label>E-mail<input type="email" value={editEmail} onChange={(event) => setEditEmail(event.target.value)} maxLength={255} /></label>
+                  <label className="customer-notes">Observações<textarea value={editNotes} onChange={(event) => setEditNotes(event.target.value)} maxLength={1000} /></label>
+                </div>
+                <label className="consent-check"><input type="checkbox" checked={editConsent} onChange={(event) => setEditConsent(event.target.checked)} /> A cliente autorizou receber comunicações deste estabelecimento.</label>
+                <p className="consent-hint">Altere esta opção somente conforme a autorização efetivamente concedida pela cliente.</p>
+                {error && <div className="form-alert error" role="alert">{error}</div>}
+                <div className="customer-edit-actions"><button type="button" className="dashboard-secondary" onClick={() => setSelectedCustomer(null)}>Cancelar</button><button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Check size={16} /> Salvar alterações</>}</button></div>
+              </form>
+            </section>
+          </div>}
           <p className="dashboard-disclaimer">Os indicadores mostram apenas dados registrados neste estabelecimento. O histórico de atendimentos será habilitado em uma próxima etapa.</p>
         </section>
       </div>
