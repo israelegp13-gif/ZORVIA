@@ -20,7 +20,7 @@ O GitHub Actions executa os mesmos comandos no job `database-tests`. O stack loc
 - Adesão exige ciência explícita.
 - Concessão por visita e retry sem duplicidade.
 - Emissão de recompensa ao atingir a meta.
-- Estorno compensatório, referência ao lançamento original e revogação de recompensa não resgatada.
+- Estorno compensatório, referência ao lançamento original, revogação de recompensa não resgatada e bloqueio integral quando a recompensa afetada já foi resgatada.
 - Idempotência do estorno.
 - Reaquisição de ciclo e nova emissão no ledger.
 - Retirada idempotente, preservação de recompensa e trilha de auditoria.
@@ -29,7 +29,7 @@ O GitHub Actions executa os mesmos comandos no job `database-tests`. O stack loc
 
 ## Limitações que permanecem
 
-- O cenário de estorno quando a recompensa já foi resgatada precisa de um teste de integração adicional com uma recompensa resgatada e seu resgate registrado.
+- O cenário de estorno quando a recompensa já foi resgatada está coberto por pgTAP, incluindo verificação de rollback sem lançamento parcial.
 - Concorrência real entre sessões independentes (duplo resgate, duas concessões simultâneas e corrida entre estorno e resgate) ainda exige harness multi-conexão; os testes pgTAP em uma sessão não provam esse comportamento.
 - O pipeline local deve confirmar que todas as migrations históricas são reproduzíveis do zero. Uma falha nessa etapa deve ser corrigida antes de considerar a suíte aprovada.
 
