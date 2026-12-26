@@ -62,7 +62,7 @@ select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-0000000
 select lives_ok(
   $$select public.create_loyalty_program(
     'a0000000-0000-4000-8000-000000000001',
-    'Programa Teste', null, 2, 'Esmaltação grátis', 'Benefício de teste', 30
+    'Programa Teste', null, 2::smallint, 'Esmaltação grátis', 'Benefício de teste', 30
   )$$,
   'owner cria programa'
 );
