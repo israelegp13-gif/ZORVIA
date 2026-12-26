@@ -191,13 +191,14 @@ function BusinessSetup({ session, onCreated, onSignOut }: { session: Session; on
 
 type ServiceDraft = { name: string; duration_minutes: number; price: string };
 type ProfessionalDraft = { display_name: string; phone: string; email: string };
+type BusinessHourDraft = { day_of_week: number; opens_at: string | null; closes_at: string | null; is_closed: boolean };
 const weekDays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 
 function Workspace({ session, business, onSignOut, onBusinessUpdated }: { session: Session; business: Business; onSignOut: () => void; onBusinessUpdated: (business: Business) => void }) {
   const [step, setStep] = useState(Math.min(4, Math.max(2, business.onboarding_step ?? 2)));
   const [services, setServices] = useState<ServiceDraft[]>([{ name: "", duration_minutes: 60, price: "" }]);
   const [professionals, setProfessionals] = useState<ProfessionalDraft[]>([{ display_name: "", phone: "", email: "" }]);
-  const [hours, setHours] = useState(weekDays.map((_, day) => ({ day_of_week: day, opens_at: day === 0 ? "" : "09:00", closes_at: day === 0 ? "" : "18:00", is_closed: day === 0 })));
+  const [hours, setHours] = useState<BusinessHourDraft[]>(weekDays.map((_, day) => ({ day_of_week: day, opens_at: day === 0 ? null : "09:00", closes_at: day === 0 ? null : "18:00", is_closed: day === 0 })));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
