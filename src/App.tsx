@@ -18,7 +18,8 @@ function getFriendlyError(error: unknown): string {
 }
 
 function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) => void }) {
-  const [mode, setMode] = useState<AuthMode>("login");
+  const requestedMode = new URLSearchParams(window.location.search).get("mode");
+  const [mode, setMode] = useState<AuthMode>(requestedMode === "signup" ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -86,7 +87,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
   }
 
   const title = mode === "signup" ? "Seu próximo capítulo começa aqui." : mode === "forgot" ? "Vamos recuperar seu acesso." : mode === "update-password" ? "Crie uma nova senha." : "Bem-vindo de volta.";
-  const subtitle = mode === "signup" ? "Crie sua conta e prepare seu negócio para crescer com relacionamentos mais inteligentes." : mode === "forgot" ? "Informe seu e-mail para receber um link seguro de recuperação." : mode === "update-password" ? "Escolha uma senha segura para continuar." : "Entre na sua plataforma de relacionamento inteligente.";
+  const subtitle = mode === "signup" ? "Crie sua conta para começar a configurar o perfil do seu negócio na ZORVIA." : mode === "forgot" ? "Informe seu e-mail para receber um link seguro de recuperação." : mode === "update-password" ? "Escolha uma senha segura para continuar." : "Acesse sua área de negócio e continue de onde parou.";
 
   return (
     <main className="auth-shell">
@@ -95,7 +96,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
         <div className="auth-brand-copy">
           <div className="eyebrow"><Sparkles size={14} /> BEAUTYTECH • RELACIONAMENTO INTELIGENTE</div>
           <h1>Transforme conexões em <span>recorrência.</span></h1>
-          <p>A tecnologia que ajuda negócios de beleza a cultivar relacionamentos duradouros com cada cliente.</p>
+          <p>A ZORVIA está sendo construída para ajudar negócios de beleza a acompanhar clientes e criar oportunidades de retorno.</p>
         </div>
         <div className="auth-trust"><ShieldCheck size={16} /> Seus dados protegidos por acesso seguro e isolamento por negócio.</div>
         <div className="auth-orb" aria-hidden="true"><i /><i /><i /><b>Z</b></div>
@@ -205,7 +206,63 @@ function Workspace({ session, business, onSignOut }: { session: Session; busines
   );
 }
 
+function LandingPage() {
+  return (
+    <main>
+      <nav className="topbar" aria-label="Navegação principal">
+        <a className="wordmark" href="/" aria-label="ZORVIA início">ZORVIA<span>.</span></a>
+        <div className="nav-links">
+          <a href="#plataforma">A plataforma</a>
+          <a href="#visao">Nossa visão</a>
+        </div>
+        <a className="nav-cta" href="/app">Acessar plataforma <ArrowRight size={16} /></a>
+      </nav>
+      <section className="hero" id="inicio">
+        <div className="hero-glow" aria-hidden="true" />
+        <div className="hero-content">
+          <div className="eyebrow"><Sparkles size={14} /> BEAUTYTECH • RELACIONAMENTO COM CLIENTES</div>
+          <h1>Suas clientes têm<br /><span>motivos para voltar.</span></h1>
+          <p className="hero-copy">A ZORVIA está sendo construída para ajudar negócios de beleza a organizar o relacionamento com suas clientes, acompanhar visitas e criar oportunidades de retorno.</p>
+          <a className="primary-cta" href="#plataforma">Conheça a proposta <ArrowRight size={18} /></a>
+          <div className="hero-note"><span className="status-dot" /> Plataforma em desenvolvimento para negócios de beleza.</div>
+        </div>
+        <div className="orbital-art" aria-hidden="true">
+          <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
+          <div className="core"><span>Z</span></div>
+          <i className="spark spark-a" /><i className="spark spark-b" /><i className="spark spark-c" />
+        </div>
+        <div className="hero-index">01 <span>/</span> 03</div>
+      </section>
+      <section className="intro section-wrap" id="visao">
+        <div className="section-kicker">RELACIONAMENTO NO CENTRO</div>
+        <div className="intro-grid">
+          <h2>O próximo atendimento começa<br /><em>no relacionamento de hoje.</em></h2>
+          <p>Negócios de beleza são feitos de confiança, cuidado e continuidade. A ZORVIA nasce para ajudar profissionais a acompanhar melhor suas clientes e construir uma rotina de relacionamento mais organizada.</p>
+        </div>
+      </section>
+      <section className="platform section-wrap" id="plataforma">
+        <div className="section-kicker">A VISÃO DA PLATAFORMA</div>
+        <div className="platform-heading">
+          <h2>Uma visão mais clara<br /><span>da relação com suas clientes.</span></h2>
+          <p>O produto está em construção. Estes são os pilares que orientam seu desenvolvimento.</p>
+        </div>
+        <div className="pillar-grid">
+          <article className="pillar-card"><div className="pillar-top"><span>01</span><Sparkles size={21} strokeWidth={1.6} /></div><h3>Relacionamento organizado</h3><p>Uma base para reunir informações e acompanhar a jornada de cada cliente.</p></article>
+          <article className="pillar-card"><div className="pillar-top"><span>02</span><ShieldCheck size={21} strokeWidth={1.6} /></div><h3>Fidelização com propósito</h3><p>Uma experiência pensada para reconhecer a continuidade e incentivar novas visitas.</p></article>
+          <article className="pillar-card"><div className="pillar-top"><span>03</span><ArrowRight size={21} strokeWidth={1.6} /></div><h3>Oportunidades de retorno</h3><p>Uma visão para identificar quando uma cliente pode precisar de atenção.</p></article>
+        </div>
+      </section>
+      <footer className="footer">
+        <a className="wordmark" href="#inicio">ZORVIA<span>.</span></a>
+        <p>O futuro dos relacionamentos começa aqui.</p>
+        <span>© {new Date().getFullYear()} ZORVIA. Todos os direitos reservados.</span>
+      </footer>
+    </main>
+  );
+}
+
 function App() {
+  const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
   const [loading, setLoading] = useState(true);
@@ -259,6 +316,7 @@ function App() {
     setBusiness(null);
   }
 
+  if (!isPlatformRoute) return <LandingPage />;
   if (loading) return <main className="auth-loading"><LoaderCircle className="spin" size={24} /><span>Preparando seu espaço...</span></main>;
   const isPasswordRecovery = window.location.hash.includes("type=recovery");
   if (!session || isPasswordRecovery) return <AuthScreen onAuthenticated={setSession} />;
