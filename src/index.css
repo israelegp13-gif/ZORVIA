@@ -217,3 +217,6 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
 .visit-amount{font-size:11px;color:#D8CEFA;white-space:nowrap}
 .visit-empty{padding:20px 10px;text-align:center;color:var(--silver);font-size:10px;border-bottom:1px solid rgba(244,242,248,.07)}
 @media(max-width:650px){.visit-form-grid{grid-template-columns:1fr}.visit-notes{grid-column:auto}.visit-row{align-items:flex-start}.visit-amount{margin-left:auto}.visit-section-heading{align-items:center}}
+
+/* Símbolo oficial da ZORVIA ao lado do nome */
+.wordmark::before { content: ""; display: inline-block; width: 1.5em; height: 1.5em; margin-right: .4em; vertical-align: -.45em; background: url("/brand/zorvia-symbol.png") center / contain no-repeat; }
