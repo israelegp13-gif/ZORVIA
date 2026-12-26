@@ -12,6 +12,7 @@ function getFriendlyError(error: unknown): string {
   if (/email not confirmed/i.test(message)) return "Confirme seu e-mail pelo link enviado antes de entrar.";
   if (/user already registered/i.test(message)) return "Este e-mail já possui uma conta. Entre ou recupere sua senha.";
   if (/password should be at least/i.test(message)) return "Use uma senha com pelo menos 6 caracteres.";
+  if (/permission denied for (table|schema)|not have permission/i.test(message)) return "Sua conta foi autenticada, mas a estrutura de acesso ao estabelecimento ainda aguarda a publicação da migration da Etapa 1. Seus dados de acesso foram preservados.";
   if (/rate limit/i.test(message)) return "Muitas tentativas em pouco tempo. Aguarde alguns minutos.";
   return message;
 }
