@@ -30,11 +30,16 @@ Este é o quadro operacional do repositório. O status descreve o que foi implem
 - [ ] Só então solicitar aprovação para merge e aplicação em produção.
 
 ## Etapa 2 — CRM e histórico
-- [ ] Cadastro, busca, filtros, paginação e perfil de clientes.
+- [x] Painel inicial com indicadores reais de clientes, serviços e profissionais.
+- [x] Cadastro de clientes com nome, contato, observações e consentimento explícito.
+- [x] Busca de clientes por nome, telefone e e-mail.
+- [x] Estados de vazio, erro, carregamento e sucesso no fluxo inicial.
+- [ ] Edição, arquivamento, filtros avançados, paginação e perfil completo.
 - [ ] Histórico de atendimentos e serviços executados.
-- [ ] Consentimento, preferências e origem do cadastro.
-- [ ] Estados de vazio, erro, carregamento e sucesso.
-- [ ] Testes de RLS e isolamento por negócio.
+- [ ] Preferências, origem do cadastro e trilha de consentimento.
+- [ ] Testes automatizados de RLS e isolamento por negócio.
+
+**Nota:** interface e integração inicial no código; ainda exigem CI, validação funcional e teste de isolamento antes de serem consideradas prontas para produção.
 
 ## Etapa 3 — Fidelização
 - [ ] Definir regras do MVP com profissionais de beleza.
