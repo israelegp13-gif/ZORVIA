@@ -44,7 +44,7 @@ Papéis previstos: owner, admin, manager, professional, attendant e member. A po
 ## Limitações conhecidas da fundação
 - business_hours aceita apenas períodos em que closes_at > opens_at; horários que atravessam a meia-noite não são suportados nesta versão.
 - O progresso onboarding_step tem quatro etapas, mas a interface ainda não conclui nem persiste o fluxo completo de serviços, profissionais e horários.
-- A proteção contra remoção ou rebaixamento do último owner precisa de teste e, se necessário, regra explícita antes de produção.
+- A migration agora inclui trigger para impedir remoção, rebaixamento ou transferência do último owner. A regra ainda precisa de teste real de exclusão, alteração de papel e cascade de exclusão do estabelecimento antes de produção.
 - As permissões e policies precisam ser testadas com pelo menos dois usuários e dois estabelecimentos.
 
 ## Entidades previstas
