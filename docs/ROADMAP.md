@@ -13,9 +13,9 @@ Este roadmap organiza a entrega em fatias verticais testáveis. Nenhuma etapa é
 
 ## Etapa 1 — Fundação de negócio e acesso
 - [x] Modelo inicial multi-tenant e RLS
-- [ ] Autenticação por e-mail/senha, recuperação e confirmação
-- [ ] Proteção de rotas e persistência de sessão
-- [ ] Onboarding retomável do estabelecimento
+- [ ] Validar em ambiente de preview: cadastro, confirmação de e-mail, login, recuperação/troca de senha e persistência da sessão (implementação adicionada ao PR #5)
+- [ ] Validar proteção da área autenticada e retomada do onboarding (implementação inicial adicionada ao PR #5)
+- [ ] Aplicar migration aprovada e testar criação do estabelecimento com owner
 - [ ] Perfil do negócio, serviços, profissionais e horários
 - [ ] Gestão inicial de papéis e convites
 - [ ] Testes de isolamento entre dois estabelecimentos

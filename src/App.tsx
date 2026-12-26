@@ -259,7 +259,8 @@ function App() {
   }
 
   if (loading) return <main className="auth-loading"><LoaderCircle className="spin" size={24} /><span>Preparando seu espaço...</span></main>;
-  if (!session) return <AuthScreen onAuthenticated={setSession} />;
+  const isPasswordRecovery = window.location.hash.includes("type=recovery");
+  if (!session || isPasswordRecovery) return <AuthScreen onAuthenticated={setSession} />;
   if (workspaceError) return <main className="auth-loading"><p>{workspaceError}</p><button className="logout-button" onClick={signOut}>Sair e tentar novamente</button></main>;
   if (!business) return <BusinessSetup session={session} onCreated={setBusiness} onSignOut={signOut} />;
   return <Workspace session={session} business={business} onSignOut={signOut} />;

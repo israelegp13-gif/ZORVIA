@@ -58,6 +58,7 @@ create policy services_update_manager on public.services
 create policy services_delete_manager on public.services
   for delete to authenticated
   using (private.has_business_role(business_id, array['owner','admin','manager']));
+revoke all on public.services from anon, authenticated;
 grant select, insert, update, delete on public.services to authenticated;
 
 create table public.professionals (
@@ -105,6 +106,7 @@ create policy professionals_update_manager on public.professionals
 create policy professionals_delete_manager on public.professionals
   for delete to authenticated
   using (private.has_business_role(business_id, array['owner','admin','manager']));
+revoke all on public.professionals from anon, authenticated;
 grant select, insert, update, delete on public.professionals to authenticated;
 
 create table public.business_hours (
@@ -139,6 +141,7 @@ create policy business_hours_update_manager on public.business_hours
 create policy business_hours_delete_manager on public.business_hours
   for delete to authenticated
   using (private.has_business_role(business_id, array['owner','admin','manager']));
+revoke all on public.business_hours from anon, authenticated;
 grant select, insert, update, delete on public.business_hours to authenticated;
 
 create table public.audit_events (
@@ -161,6 +164,23 @@ create policy audit_events_insert_member on public.audit_events
   with check (actor_user_id = (select auth.uid()) and private.is_business_member(business_id));
 revoke all on public.audit_events from anon, authenticated;
 grant select, insert on public.audit_events to authenticated;
+
+-- O identificador de quem criou o estabelecimento é imutável.
+create or replace function private.prevent_business_creator_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $
+begin
+  if new.created_by is distinct from old.created_by then
+    raise exception 'business_creator_is_immutable';
+  end if;
+  return new;
+end;
+$;
+create trigger businesses_prevent_creator_change
+  before update of created_by on public.businesses
+  for each row execute function private.prevent_business_creator_change();
 
 drop policy if exists businesses_update_owner_admin on public.businesses;
 create policy businesses_update_manager on public.businesses
