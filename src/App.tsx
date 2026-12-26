@@ -197,10 +197,8 @@ function Workspace({ session, business, onSignOut }: { session: Session; busines
         <div className="setup-icon"><Check size={23} /></div>
         <div className="auth-kicker">ESTABELECIMENTO CONECTADO</div>
         <h1>{business.name}</h1>
-        <p>Seu espaço foi criado. Esta é a base da sua operação ZORVIA.</p>
-        <div className="progress-track"><span style={{ width: `${Math.min(100, Math.max(0, business.onboarding_step) * 25)}%` }} /></div>
-        <div className="progress-label">Configuração inicial • etapa {business.onboarding_step} de 4</div>
-        <div className="workspace-next"><strong>Próxima etapa</strong><span>Vamos organizar seus serviços, equipe e horários de atendimento.</span></div>
+        <p>Seu estabelecimento foi criado e está vinculado à sua conta.</p>
+        <div className="workspace-next"><strong>Próxima etapa</strong><span>O cadastro do estabelecimento foi concluído. A configuração de serviços, equipe e horários será liberada na próxima etapa do onboarding.</span></div>
       </section>
     </main>
   );
