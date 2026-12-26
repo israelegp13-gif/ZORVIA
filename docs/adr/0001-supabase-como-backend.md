@@ -5,54 +5,34 @@
 
 ## Contexto
 
-A fundação da ZORVIA (React + TypeScript + Vite) ainda não tinha banco de
-dados nem autenticação. A arquitetura pede isolamento de dados por negócio
-(multi-tenant), autorização no servidor, segredos em variáveis de ambiente
-e coleta mínima de dados pessoais. O projeto é mantido por uma pessoa, então
-operar infraestrutura própria agora custaria tempo sem retorno.
+A fundação da ZORVIA usa React + TypeScript + Vite e precisa de banco de dados, autenticação e isolamento de dados por estabelecimento (multi-tenant). A arquitetura prioriza autorização no servidor, RLS e coleta mínima de dados pessoais.
 
 ## Decisão
 
 Usar o **Supabase** como backend:
 
-- **Postgres** como banco de dados, com **Row Level Security (RLS)**
-  habilitado em todas as tabelas e políticas de isolamento por negócio.
-- **Supabase Auth** para autenticação de usuários.
-- Cliente oficial `@supabase/supabase-js` no front-end, usando apenas a
-  URL do projeto e a chave pública `anon` (publishable). A chave
-  `service_role` nunca vai para o front-end.
-- Projeto criado na região **São Paulo (`sa-east-1`)**, para menor
-  latência para usuários no Brasil.
-- Schema versionado em `supabase/migrations/`, começando por `businesses`,
-  `profiles`, `business_members` e `customers`.
+- **Postgres** com Row Level Security (RLS) em todas as tabelas expostas.
+- **Supabase Auth** para autenticação.
+- Cliente oficial `@supabase/supabase-js` no frontend, usando Project URL e chave pública **publishable**.
+- A chave `service_role`/secret nunca será enviada ao frontend.
+- Projeto ZORVIA atual: região **US West (Oregon) — us-west-2**.
+- Schema versionado em `supabase/migrations/`, começando por `businesses`, `profiles`, `business_members` e `customers`.
 
 ## Alternativas consideradas
 
-- **Backend próprio (API + Postgres gerenciado):** mais controle, mas exige
-  construir e operar autenticação, autorização e infraestrutura desde já.
-  Adiado; o Postgres do Supabase mantém a porta aberta para migrar depois.
-- **Firebase:** ecossistema maduro, mas banco NoSQL combina menos com o
-  modelo relacional multi-tenant (negócios, membros, clientes) e com
-  relatórios futuros.
-- **Sem backend por enquanto:** bloquearia o núcleo de relacionamento
-  (cadastro de clientes) previsto na Fase 2 do roadmap.
+- **Backend próprio (API + Postgres gerenciado):** mais controle, mas exige construir e operar autenticação e infraestrutura.
+- **Firebase:** ecossistema maduro, mas o modelo relacional do Postgres combina melhor com estabelecimentos, membros e clientes.
+- **Sem backend:** bloquearia o núcleo de relacionamento previsto no MVP.
 
 ## Consequências
 
-- O **plano gratuito** serve para desenvolver: ele **pausa o projeto após
-  cerca de 1 semana sem atividade** e **não tem backup automático**. Para
-  uso com clientes reais, o plano **Pro (US$ 25/mês)** passa a ser
-  necessário — projeto sempre ativo e backups diários.
-- A autorização mora no banco (RLS), não no front-end: mesmo com a chave
-  pública exposta no navegador, um negócio não acessa dados de outro.
-- Dependência de um fornecedor para Auth e APIs geradas; o dado em si fica
-  em Postgres padrão, exportável.
+- O plano gratuito pode pausar projetos após períodos de inatividade e tem limites de uso; revisar o plano antes de operar com clientes reais.
+- A autorização mora no banco (RLS), não apenas no frontend.
+- Os dados permanecem em Postgres e podem ser exportados.
 
-## Pendente
+## Pendências
 
-- Criar o projeto no Supabase e configurar as variáveis locais
-  (passo a passo em `docs/SUPABASE-SETUP.md`).
-- Rodar a migration inicial no projeto criado.
-- **Loyalty (fidelização)** fica para depois da validação do MVP; entra em
-  migration própria, com regras de pontos/selos definidas.
-- Política de backup e observabilidade seguem em aberto até o uso real.
+- Configurar as variáveis locais e de build do Cloudflare conforme `docs/SUPABASE-SETUP.md`.
+- Aplicar e verificar a migration inicial no projeto Supabase.
+- Implementar Auth e onboarding do primeiro estabelecimento.
+- Criar migrations próprias para fidelização e demais módulos após validar suas regras.
