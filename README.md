@@ -26,6 +26,7 @@ CRM operacional, histórico de atendimentos, programas de fidelidade, RECALL, au
 
 ## Documentação estratégica e técnica
 - [MANUAL ZORVIA — estratégia de produto e crescimento](.agents/skills/manual-zorvia/SKILL.md)
+- [Contexto de Product Marketing](.agents/product-marketing.md) — fatos do produto, público, mensagens em teste e limites de claims.
 - [Visão do Produto](docs/PRODUCT-VISION.md)
 - [Estratégia de Negócio](docs/BUSINESS-STRATEGY.md)
 - [Roadmap Estratégico](docs/PRODUCT-ROADMAP.md)
