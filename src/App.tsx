@@ -302,21 +302,24 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
   useEffect(() => {
     if (!selectedCustomer) return;
     let active = true;
-    setVisitsLoading(true);
-    getSupabaseClient()
-      .from("customer_visits")
-      .select("id,service_name,professional_name,occurred_at,amount,notes")
-      .eq("business_id", business.id)
-      .eq("customer_id", selectedCustomer.id)
-      .order("occurred_at", { ascending: false })
-      .then(({ data, error: visitsError }) => {
+    async function loadVisits() {
+      setVisitsLoading(true);
+      try {
+        const { data, error: visitsError } = await getSupabaseClient()
+          .from("customer_visits")
+          .select("id,service_name,professional_name,occurred_at,amount,notes")
+          .eq("business_id", business.id)
+          .eq("customer_id", selectedCustomer.id)
+          .order("occurred_at", { ascending: false });
         if (visitsError) throw visitsError;
         if (active) setVisits(data ?? []);
-      })
-      .catch((loadError: unknown) => {
+      } catch (loadError) {
         if (active) setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar o histórico.");
-      })
-      .finally(() => { if (active) setVisitsLoading(false); });
+      } finally {
+        if (active) setVisitsLoading(false);
+      }
+    }
+    void loadVisits();
     return () => { active = false; };
   }, [business.id, selectedCustomer?.id]);
 
