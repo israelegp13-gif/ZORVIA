@@ -168,6 +168,16 @@ create policy audit_events_insert_member on public.audit_events
 revoke all on public.audit_events from anon, authenticated;
 grant select, insert on public.audit_events to authenticated;
 
+-- As tabelas da fundação inicial tinham RLS, mas não tinham privilégios
+-- DML para authenticated. RLS só filtra linhas; GRANT libera a chamada da API.
+-- Revoga privilégios implícitos/desnecessários e concede somente DML autenticado.
+revoke all on table public.businesses, public.business_members, public.profiles, public.customers
+  from anon, authenticated;
+grant select, insert, update, delete on table public.businesses to authenticated;
+grant select, insert, update, delete on table public.business_members to authenticated;
+grant select, insert, update on table public.profiles to authenticated;
+grant select, insert, update, delete on table public.customers to authenticated;
+
 -- O identificador de quem criou o estabelecimento é imutável.
 create or replace function private.prevent_business_creator_change()
 returns trigger
