@@ -2,61 +2,76 @@
 
 **O futuro dos relacionamentos começa aqui.**
 
-ZORVIA é um projeto independente de tecnologia, com posicionamento BeautyTech/SaaS. Sua primeira especialização é o mercado de beleza e estética humana, com visão de expansão para outros negócios de serviços que dependem de relacionamento e recorrência.
+ZORVIA é um projeto independente de tecnologia, com posicionamento BeautyTech/SaaS. Seu mercado inicial é beleza e estética humana: salões, manicures, nail designers, estúdios de unhas, cabeleireiros e clínicas de estética.
 
-## Visão do produto
+A proposta é ajudar negócios de beleza a organizar o relacionamento com suas clientes, acompanhar visitas e criar oportunidades de retorno e fidelização.
 
-Uma plataforma para ajudar negócios a fidelizar clientes, fortalecer relacionamentos, automatizar comunicações e transformar dados em inteligência comercial.
+## Estado atual
+A branch de desenvolvimento prepara autenticação, criação do estabelecimento e a fundação multi-tenant. A migration de onboarding ainda aguarda revisão, teste e aprovação antes de ser aplicada no Supabase.
+
+CRM operacional, histórico de atendimentos, programas de fidelidade, RECALL, automações, WhatsApp e INSIGHTS são etapas planejadas. Não anunciar como recursos disponíveis até implementação e validação.
+
+- Site institucional: rota /
+- Área de acesso à plataforma: rota /app
+- Repositório: GitHub como fonte oficial do código.
+- Backend: Supabase (Postgres, Auth e RLS).
+- Deploy: Cloudflare Workers.
+- Domínio próprio: ainda não configurado; usar a URL workers.dev enquanto isso.
 
 ## Identidade
-
-- Direção: tecnológica, futurista, sofisticada e minimalista.
+- Direção: tecnológica, futurista, sofisticada, minimalista e humana.
 - Paleta: Obsidian #171321, Electric Violet #8065E8, Soft Violet #B8A8F5, Deep Purple #29243A, Cloud White #F4F2F8, Silver #9B96A8.
 - Tipografia: Manrope (títulos) e Inter (interfaces e textos).
-- Personalidade: inteligente, confiável, humana e inovadora.
+- Personalidade: inteligente, confiável, humana e moderna.
 
-## Documentação
-
-- [Manual de Marca](docs/BRAND-BOOK.md)
+## Documentação estratégica e técnica
+- [MANUAL ZORVIA — estratégia de produto e crescimento](.agents/skills/manual-zorvia/SKILL.md)
 - [Visão do Produto](docs/PRODUCT-VISION.md)
 - [Estratégia de Negócio](docs/BUSINESS-STRATEGY.md)
-- [Roadmap](docs/PRODUCT-ROADMAP.md)
-- [Sistema de Design](docs/DESIGN-SYSTEM.md)
+- [Roadmap Estratégico](docs/PRODUCT-ROADMAP.md)
+- [Roadmap de Engenharia](docs/ROADMAP.md)
+- [Checklist de alinhamento e critérios de avanço](docs/ALIGNMENT-CHECKLIST.md)
+- [Modelo de Dados](docs/DATABASE.md)
 - [Arquitetura](docs/ARCHITECTURE.md)
-- [Integração da skill SEO](docs/SEO-SKILL-INTEGRATION.md)
+- [Manual de Marca](docs/BRAND-BOOK.md)
+- [Sistema de Design](docs/DESIGN-SYSTEM.md)
+- [Configuração do Supabase](docs/SUPABASE-SETUP.md)
 
 ## Skills do agente
+- [Manual ZORVIA](.agents/skills/manual-zorvia/SKILL.md) — estratégia, aquisição, ativação, retenção, fidelização, recorrência, reativação e métricas.
+- [Copywriting](.agents/skills/copywriting/SKILL.md) — copy comercial, mensagens, páginas e conversão, com claims verificáveis.
+- [Frontend Design](.agents/skills/frontend-design/SKILL.md) — direção visual.
+- [UI/UX Pro Max](.agents/skills/ui-ux-pro-max/SKILL.md) — usabilidade, acessibilidade e responsividade.
+- [Emil Design Engineering](.agents/skills/emil-design-eng/SKILL.md) — microinterações e acabamento.
+- [SEO](.agents/skills/seo/SKILL.md) — páginas públicas, indexação e aquisição orgânica.
 
-- [SEO](.agents/skills/seo/SKILL.md) — auditoria técnica, conteúdo, dados estruturados, performance e GEO, adaptados ao contexto ZORVIA.
-- [Emil Design Engineering](.agents/skills/emil-design-eng/SKILL.md) — microinterações, animações, feedback e acabamento de componentes.
-- [Frontend Design](.agents/skills/frontend-design/SKILL.md) — direção visual distinta, tipografia, composição e crítica de interfaces.
-- [UI/UX Pro Max](.agents/skills/ui-ux-pro-max/SKILL.md) — heurísticas de UX, acessibilidade, responsividade, sistemas visuais e padrões de interface.
-
-## Princípios
-
+## Princípios de produto
 1. Começar com profundidade no mercado de beleza e estética.
-2. Projetar uma base que permita expansão para outros segmentos.
-3. Priorizar simplicidade para profissionais sem conhecimento técnico.
-4. Construir experiências úteis para negócios e agradáveis para seus clientes.
-5. Não prometer funcionalidades ou resultados que ainda não tenham sido implementados e validados.
+2. Projetar uma base expansível sem diluir a especialização inicial.
+3. Priorizar a rotina real de profissionais sem conhecimento técnico.
+4. Construir uma experiência útil para o negócio e simples para a cliente final.
+5. Não prometer funcionalidades, integrações ou resultados ainda não implementados e validados.
+6. Fechar jornadas completas antes de ampliar módulos.
 
-## Aplicação
-
-A fundação inicial da aplicação usa React, TypeScript e Vite. Para executar localmente:
+## Desenvolvimento local
+Requisitos: Node.js 22 e npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
+npm run check:migrations
 npm run lint
 npm run build
 ```
 
-- Entrada: `src/main.tsx`
-- Interface inicial: `src/App.tsx`
-- Estilos e tokens: `src/index.css`
-- Guia de conexão GitHub/Lovable: [docs/LOVABLE-SETUP.md](docs/LOVABLE-SETUP.md)
+Variáveis locais: veja [docs/SUPABASE-SETUP.md](docs/SUPABASE-SETUP.md). Use somente a publishable key no frontend. Nunca exponha service_role ou secret keys.
 
-Esta base prepara a importação e a evolução da aplicação, mas não representa módulos de produto já implementados. Autenticação, banco de dados, CRM, automações e integrações serão construídos e validados por etapas.
+## Fluxo de contribuição
+- Trabalhar em branches de funcionalidade.
+- Abrir PR para revisão.
+- CI deve passar em validação de migrations, build e lint.
+- Migrations remotas exigem revisão e aprovação explícita.
+- Não fazer merge ou alterar produção sem autorização.
 
 ---
 
