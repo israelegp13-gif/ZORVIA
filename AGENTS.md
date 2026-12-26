@@ -13,6 +13,7 @@ Read and apply the relevant project skill before starting the task:
 - New page, landing page, visual redesign, or broad visual direction: `.agents/skills/frontend-design/SKILL.md`
 - UI/UX structure, accessibility, responsive behavior, component design, forms, navigation, charts: `.agents/skills/ui-ux-pro-max/SKILL.md`
 - Component polish, microinteractions, animation timing, transitions, hover/press states, drag/gesture behavior: `.agents/skills/emil-design-eng/SKILL.md`
+- Slide decks, pitch decks, presentations, PPT/PPTX-to-HTML conversion, browser-based presentations: `.agents/skills/frontend-slides/SKILL.md`
 
 For substantial UI work, combine the relevant skills rather than choosing only one:
 1. Frontend Design defines a distinctive direction grounded in ZORVIA's approved identity.
