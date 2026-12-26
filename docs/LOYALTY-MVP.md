@@ -8,7 +8,7 @@ Referências obrigatórias: [Manual ZORVIA](../.agents/skills/manual-zorvia/SKIL
 
 Transformar atendimentos concluídos em progresso de fidelidade transparente, permitindo que cada estabelecimento reconheça a continuidade das clientes sem depender de cálculos manuais.
 
-**MVP recomendado:** programa de carimbos por visitas qualificadas. É mais simples de explicar e auditar que pontos monetários, não exige inferir valor financeiro e se conecta ao histórico `customer_visits` existente.
+**MVP recomendado:** programa de carimbos por atendimentos registrados. É mais simples de explicar e auditar que pontos monetários, não exige inferir valor financeiro e se conecta ao histórico `customer_visits` existente. Nesta primeira versão, todo atendimento registrado após a ativação qualifica; seleção por serviço fica para uma evolução, pois `customer_visits` atualmente armazena `service_name` como snapshot e não possui `service_id` confiável para vincular ao catálogo.
 
 Fora do MVP inicial: pontos por real gasto, níveis VIP, campanhas automáticas, WhatsApp, carteira pública indexável, marketplace de recompensas, gamificação competitiva e múltiplos programas simultâneos por estabelecimento.
 
@@ -18,15 +18,15 @@ Fora do MVP inicial: pontos por real gasto, níveis VIP, campanhas automáticas,
 2. O programa tem nome, descrição curta, quantidade de visitas necessárias, recompensa e estado (rascunho, ativo, pausado, encerrado).
 3. O padrão inicial sugerido é **5 visitas qualificadas para liberar 1 recompensa**. O número é configurável pelo estabelecimento; não é uma promessa de resultado nem regra obrigatória.
 4. Uma visita só conta quando o atendimento é concluído e registrado no CRM. No MVP atual, o registro manual em `customer_visits` representa um atendimento concluído; futuramente, a origem deve ser um evento de conclusão da agenda.
-5. O estabelecimento pode definir quais serviços qualificam. Se não houver seleção, todos os serviços ativos qualificam. A regra aplicável deve ser copiada para o evento no momento da concessão, para preservar o histórico.
+5. No MVP, todos os atendimentos registrados após a ativação qualificam. Não oferecer filtro por serviço enquanto `customer_visits` não tiver vínculo estável por `service_id` com FK composta `(business_id, service_id)`. Quando esse vínculo existir, a seleção de serviços poderá ser introduzida; a regra aplicada deverá ser copiada para o evento no momento da concessão.
 6. Uma visita concede no máximo um carimbo por programa e cliente. A unicidade da origem impede duplicidade mesmo em retry.
 7. Visitas anteriores à ativação do programa não geram carimbos retroativos automaticamente. Importações ou ajustes devem ser uma ação explícita, autorizada e auditada.
 8. Ao atingir a meta, o sistema cria uma recompensa disponível. O progresso do ciclo seguinte começa após a concessão; o resgate não concede visitas extras.
-9. Resgate exige recompensa disponível, programa ativo ou regra de resgate ainda válida, e operação atômica. Duas solicitações simultâneas não podem consumir a mesma recompensa.
+9. Resgate exige recompensa disponível, não expirada e operação atômica. Pausar o programa bloqueia novas concessões, mas não invalida recompensas já emitidas: elas continuam resgatáveis até a validade informada na emissão. Duas solicitações simultâneas não podem consumir a mesma recompensa.
 10. Se um atendimento for corrigido/cancelado após a concessão, não apagar o lançamento: criar estorno vinculado ao lançamento original. Se a recompensa já tiver sido resgatada, bloquear estorno automático e exigir resolução gerencial explícita.
 11. Validade é opcional no MVP. Se configurada, deve ser apresentada antes da adesão e armazenada com a recompensa concedida. Expiração gera evento de ledger; nunca apaga histórico.
 12. O estabelecimento define o benefício e assume sua descrição, condições e custo. A interface deve alertar que a recompensa precisa ser sustentável e clara.
-13. O programa não envia mensagens. Exibir status e progresso dentro do painel; qualquer comunicação futura depende de consentimento e preferências apropriadas.
+13. A adesão ao programa deve ser registrada pelo estabelecimento com ciência e concordância da cliente, incluindo `joined_at` e estado da adesão. Retirada da adesão impede novas concessões, mas não apaga eventos nem direitos já emitidos; a regra para recompensas existentes deve ser respeitada. Adesão à fidelização não equivale a consentimento para marketing ou WhatsApp. O programa não envia mensagens; qualquer comunicação futura depende de base legal, consentimento quando aplicável e preferências apropriadas.
 14. Alterações de regras não recalculam lançamentos históricos. Mudanças importantes criam uma nova versão de regra ou exigem pausar e iniciar nova configuração, preservando o histórico.
 
 ### Definições para evitar ambiguidades
@@ -55,12 +55,12 @@ Todas as tabelas abaixo são **planejadas**, ainda não existem por força deste
 
 - FKs compostas `(business_id, customer_id)` para `customers`, `(business_id, source_visit_id)` para `customer_visits`, `(business_id, service_id)` para `services` e equivalentes para programa/adesão/recompensa.
 - `UNIQUE (business_id, program_id, customer_id)` em adesões.
-- `UNIQUE (business_id, program_id, source_visit_id, event_type)` para concessão originada de visita, ou chave idempotente equivalente com semântica explicitamente documentada.
+- `UNIQUE (business_id, program_id, source_visit_id, event_type)` para concessão originada de visita e `UNIQUE (business_id, idempotency_key)` para operações que recebam chave idempotente; definir tratamento explícito de `NULL` e tipos de evento para que ajustes/estornos não colidam com concessões.
 - `UNIQUE (business_id, reward_id)` em resgates para impedir consumo duplo.
 - `UNIQUE (business_id, membership_id, cycle_number)` em recompensas emitidas.
 - Quantidades inteiras positivas para concessões; estornos usam tipo próprio e referência ao lançamento original, evitando sinal ambíguo.
 - Restringir transições de estado com CHECKs e operações transacionais no backend.
-- Não usar contadores mutáveis como fonte de verdade. O progresso é derivado do ledger; cache só poderá existir como otimização reconciliável.
+- Não usar contadores mutáveis como fonte de verdade. O ledger é a fonte canônica e o progresso é derivado dele. `loyalty_rewards.status` e `loyalty_redemptions` são projeções/consultas operacionais atualizadas na mesma transação, nunca uma segunda fonte independente de verdade; toda transição deve gerar o evento correspondente no ledger. Cache só poderá existir como otimização reconciliável.
 
 ## 4. Segurança multi-tenant e autorização
 
@@ -110,7 +110,7 @@ Carregando, vazio, erro recuperável, sem programa ativo, programa pausado, clie
 
 **Configurar:** rascunho → revisar regras → ativar → cliente adere → atendimento qualificado → carimbo → progresso → recompensa emitida → resgate.
 
-**Pausar:** ativo → pausado. Não conceder novos carimbos. Manter histórico visível. Definir explicitamente se recompensas já emitidas continuam resgatáveis até sua validade; recomendação: sim.
+**Pausar:** ativo → pausado. Não conceder novos carimbos. Manter histórico visível. Recompensas já emitidas continuam resgatáveis até a validade informada na emissão; pausar não altera retroativamente as condições prometidas.
 
 **Cancelar/corrigir atendimento:** evento original permanece; ação autorizada cria estorno. Se recompensa já foi resgatada, encaminhar para resolução gerencial sem débito automático da cliente.
 
@@ -130,10 +130,10 @@ Não apresentar aumento de faturamento, retenção ou ROI como fato sem dados, b
 ## 8. Critérios de aceite antes de liberar
 
 ### Pré-condições bloqueantes
-- [ ] CRM: editar cliente, salvar e confirmar persistência após reload.
-- [ ] CRM: registrar atendimento e confirmar persistência após reload.
-- [ ] Dois estabelecimentos reais de teste; confirmar que não há leitura ou escrita cruzada.
-- [ ] Testes de RLS para cada tabela nova com owner, manager, professional/attendant e usuário de outro tenant.
+- [x] CRM: editar cliente, salvar e confirmar persistência após reload — validação funcional confirmada pelo usuário em 26/12/2026.
+- [x] CRM: registrar atendimento e confirmar persistência após reload — validação funcional confirmada pelo usuário em 26/12/2026.
+- [x] Dois estabelecimentos de teste; confirmar que não há leitura ou escrita cruzada — validação funcional confirmada pelo usuário em 26/12/2026.
+- [ ] Após criar as tabelas novas, testar RLS para cada uma com owner, manager, professional/attendant e usuário de outro tenant. Esta etapa ainda depende da implementação.
 
 ### Fidelização
 - [ ] Uma visita elegível gera exatamente um carimbo.
@@ -150,8 +150,8 @@ Não apresentar aumento de faturamento, retenção ou ROI como fato sem dados, b
 
 ## 9. Plano de implementação após o CRM
 
-1. Validar CRM e isolamento em ambiente de teste com dois tenants.
-2. Confirmar este desenho com uma profissional de beleza e ajustar a linguagem/regras.
+1. CRM e isolamento entre dois estabelecimentos validados funcionalmente em 26/12/2026.
+2. Confirmar este desenho com uma profissional de beleza e ajustar a linguagem/regras antes de ativar o programa comercialmente.
 3. Criar migration versionada para tabelas, constraints, índices, grants e RLS.
 4. Implementar RPC transacional e testes automatizados antes da UI de concessão.
 5. Implementar painel do estabelecimento e progresso no perfil da cliente.
