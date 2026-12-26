@@ -4,7 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
-type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step: number };
+type Business = { id: string; name: string; slug: string; segment: string | null };
 
 function getFriendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : "Não foi possível concluir a solicitação.";
@@ -153,7 +153,7 @@ function BusinessSetup({ session, onCreated, onSignOut }: { session: Session; on
         p_segment: segment,
       });
       if (rpcError) throw rpcError;
-      const { data: business, error: readError } = await supabase.from("businesses").select("id,name,slug,segment,onboarding_step").eq("id", data).single();
+      const { data: business, error: readError } = await supabase.from("businesses").select("id,name,slug,segment").eq("id", data).single();
       if (readError) throw readError;
       onCreated(business);
     } catch (createError) {
