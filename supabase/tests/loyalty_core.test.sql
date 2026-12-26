@@ -1,6 +1,6 @@
 begin;
 
-select plan(45);
+select plan(50);
 
 -- Estrutura, isolamento e grants: todos os testes são executados no Postgres local.
 select has_table('public', 'loyalty_programs', 'programas existem');
@@ -191,6 +191,42 @@ select is(
 );
 
 select lives_ok(
+  $select public.redeem_loyalty_reward(
+    (select id from public.loyalty_rewards where business_id = 'a0000000-0000-4000-8000-000000000001'),
+    'Resgate de teste'
+  )$,
+  'recompensa disponível pode ser resgatada'
+);
+select is(
+  (select status from public.loyalty_rewards where business_id = 'a0000000-0000-4000-8000-000000000001'),
+  'redeemed',
+  'resgate altera o estado da recompensa'
+);
+select throws_ok(
+  $select public.reverse_loyalty_stamp(
+    (select id from public.loyalty_ledger where source_visit_id = 'a2000000-0000-4000-8000-000000000002' and event_type = 'stamp'),
+    'Tentativa de estornar recompensa já resgatada',
+    'test-reversal-blocked-redeemed'
+  )$,
+  'P0001',
+  'loyalty_reversal_blocked_reward_already_redeemed',
+  'estorno que afetaria recompensa resgatada é bloqueado'
+);
+select is(
+  (select count(*)::integer from public.loyalty_ledger
+   where event_type = 'reversal'
+     and reverses_entry_id = (select id from public.loyalty_ledger where source_visit_id = 'a2000000-0000-4000-8000-000000000002' and event_type = 'stamp')),
+  0,
+  'estorno bloqueado não deixa lançamento parcial'
+);
+select is(
+  (select count(*)::integer from public.loyalty_redemptions
+   where reward_id = (select id from public.loyalty_rewards where business_id = 'a0000000-0000-4000-8000-000000000001')),
+  1,
+  'resgate possui registro único'
+);
+
+select lives_ok(
   $$select public.withdraw_loyalty_membership(
     (select id from public.loyalty_memberships where business_id = 'a0000000-0000-4000-8000-000000000001'),
     'Solicitação da cliente'
@@ -204,8 +240,8 @@ select is(
 );
 select is(
   (select status from public.loyalty_rewards where business_id = 'a0000000-0000-4000-8000-000000000001' limit 1),
-  'available',
-  'retirada preserva recompensa já emitida'
+  'redeemed',
+  'retirada preserva recompensa já resgatada'
 );
 select is(
   public.withdraw_loyalty_membership(
