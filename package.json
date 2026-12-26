@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "check:migrations": "node scripts/check-migrations.mjs",
-    "test:db": "supabase test db"
+    "test:db": "supabase test db",
+    "test:db:concurrency": "bash scripts/test-loyalty-concurrency.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
