@@ -1,6 +1,6 @@
 begin;
 
-select plan(30);
+select plan(45);
 
 -- Estrutura, isolamento e grants: todos os testes são executados no Postgres local.
 select has_table('public', 'loyalty_programs', 'programas existem');
@@ -48,11 +48,11 @@ values
 
 insert into public.customer_visits (id, business_id, customer_id, service_name, occurred_at, created_by)
 values
-  ('a2000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 1', now() - interval '4 days', '10000000-0000-4000-8000-000000000001'),
-  ('a2000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 2', now() - interval '3 days', '10000000-0000-4000-8000-000000000001'),
-  ('a2000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 3', now() - interval '2 days', '10000000-0000-4000-8000-000000000001'),
+  ('a2000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 1', now() - interval '5 minutes', '10000000-0000-4000-8000-000000000001'),
+  ('a2000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 2', now() - interval '5 minutes', '10000000-0000-4000-8000-000000000001'),
+  ('a2000000-0000-4000-8000-000000000003', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 3', now() - interval '5 minutes', '10000000-0000-4000-8000-000000000001'),
   ('a2000000-0000-4000-8000-000000000004', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 4 futura', now() + interval '1 hour', '10000000-0000-4000-8000-000000000001'),
-  ('a2000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 5 passada', now() - interval '1 hour', '10000000-0000-4000-8000-000000000001'),
+  ('a2000000-0000-4000-8000-000000000005', 'a0000000-0000-4000-8000-000000000001', 'a1000000-0000-4000-8000-000000000001', 'Unhas 5 passada', now() - interval '5 minutes', '10000000-0000-4000-8000-000000000001'),
   ('b2000000-0000-4000-8000-000000000001', 'b0000000-0000-4000-8000-000000000001', 'b1000000-0000-4000-8000-000000000001', 'Serviço B', now() - interval '1 day', '20000000-0000-4000-8000-000000000001');
 
 set local role authenticated;
@@ -88,14 +88,35 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$select public.join_loyalty_program(
+  $select public.join_loyalty_program(
     (select id from public.loyalty_programs where business_id = 'a0000000-0000-4000-8000-000000000001'),
     'a1000000-0000-4000-8000-000000000001',
     true,
     'digital'
-  )$$,
+  )$,
   'adesão com ciência explícita é criada'
 );
+
+-- Ajusta somente os timestamps dos fixtures para cobrir as janelas temporais:
+-- programa ativo antes da adesão; visitas elegíveis depois da adesão e antes da retirada.
+reset role;
+update public.loyalty_programs
+set activated_at = now() - interval '20 minutes'
+where business_id = 'a0000000-0000-4000-8000-000000000001';
+update public.loyalty_memberships
+set joined_at = now() - interval '10 minutes'
+where business_id = 'a0000000-0000-4000-8000-000000000001';
+update public.customer_visits
+set occurred_at = now() - interval '5 minutes'
+where id in (
+  'a2000000-0000-4000-8000-000000000001',
+  'a2000000-0000-4000-8000-000000000002',
+  'a2000000-0000-4000-8000-000000000003',
+  'a2000000-0000-4000-8000-000000000005'
+);
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000001', true);
+select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
 
 select lives_ok(
   $$select public.record_loyalty_visit('a2000000-0000-4000-8000-000000000001')$$,
