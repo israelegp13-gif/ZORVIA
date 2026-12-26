@@ -1,60 +1,73 @@
 # ZORVIA — Modelo de Dados
 
-Este documento distingue o que já existe no banco do que está planejado para as próximas etapas. O modelo é multi-tenant: os dados operacionais pertencem a um `business_id` e são protegidos por RLS.
+Este documento separa o schema remoto confirmado das migrations ainda em revisão. O modelo é multi-tenant: dados operacionais pertencem a um business_id e devem ser protegidos por RLS e privilégios SQL.
 
-## Estado confirmado no Supabase antes desta etapa
-
-A migration remota registrada é `20261226025354_zorvia_initial_multi_tenant_schema`. Ela criou:
+## Estado confirmado no Supabase
+A migration remota registrada é 20261226025354_zorvia_initial_multi_tenant_schema. Ela criou:
 
 | Tabela | Responsabilidade |
 |---|---|
-| `businesses` | Estabelecimentos (tenant) |
-| `profiles` | Perfil associado ao usuário Auth |
-| `business_members` | Associação e papel do usuário no estabelecimento |
-| `customers` | Clientes finais |
+| businesses | Estabelecimentos (tenants) |
+| profiles | Perfil associado ao usuário Auth |
+| business_members | Associação e papel do usuário no estabelecimento |
+| customers | Clientes finais |
 
-## Fundação adicionada nesta etapa (migration versionada, aguardando aprovação)
+RLS está habilitado nessas quatro tabelas. A migration inicial já aplicada não deve ser executada novamente.
+
+## Fundação em revisão no PR #5
+A migration 20261226030000_foundation_onboarding.sql acrescenta:
 
 | Tabela/objeto | Responsabilidade |
 |---|---|
-| `services` | Catálogo de serviços, duração e preço |
-| `professionals` | Profissionais cadastrados no estabelecimento |
-| `business_hours` | Horários semanais de funcionamento |
-| `audit_events` | Trilha append-only de ações relevantes |
-| `businesses` (novos campos) | Segmento, contato, endereço, imagens, fuso e progresso do onboarding |
-| `create_business_with_owner` | Criação transacional do estabelecimento com seu primeiro proprietário |
+| services | Catálogo de serviços, duração e preço |
+| professionals | Profissionais cadastrados no estabelecimento |
+| business_hours | Horários semanais de funcionamento |
+| audit_events | Trilha append-only de ações relevantes |
+| businesses (campos) | Segmento, contato, endereço, imagens, fuso e progresso |
+| create_business_with_owner | Criação transacional do negócio e do primeiro proprietário |
 
-Papéis suportados: `owner`, `admin`, `manager`, `professional`, `attendant` e `member`. A administração de papéis permanece restrita ao proprietário.
+Papéis previstos: owner, admin, manager, professional, attendant e member. A policy de alteração de papéis exige owner. Operações administrativas em serviços, profissionais e horários exigem owner, admin ou manager.
+
+**Status:** migration versionada na branch, revisada estaticamente e ainda não aplicada no Supabase. Não considerar as tabelas e colunas dessa etapa disponíveis na API remota.
 
 ## Regras de integridade e segurança
-
-- Toda tabela operacional tem `business_id` e RLS habilitado.
+- Cada tabela operacional deve ter business_id e RLS habilitado.
 - O usuário só consulta dados de estabelecimentos dos quais é membro.
-- Operações de escrita em serviços, profissionais e horários exigem owner, admin ou manager.
-- O bootstrap cria negócio e owner na mesma transação, sem conceder privilégios pelo navegador.
+- Escritas em serviços, profissionais e horários exigem owner, admin ou manager.
+- O vínculo de um profissional com usuário autenticado deve pertencer ao mesmo estabelecimento.
+- O bootstrap cria negócio e owner na mesma transação.
+- businesses.created_by é imutável.
 - A auditoria não permite UPDATE ou DELETE via papel autenticado.
-- Consentimento de comunicação começa negado em `customers.communication_consent`.
+- Consentimento de comunicação começa negado em customers.communication_consent.
 - Chaves secret/service_role nunca são usadas no frontend.
 
-## Entidades previstas nas próximas etapas
+## Limitações conhecidas da fundação
+- business_hours aceita apenas períodos em que closes_at > opens_at; horários que atravessam a meia-noite não são suportados nesta versão.
+- O progresso onboarding_step tem quatro etapas, mas a interface ainda não conclui nem persiste o fluxo completo de serviços, profissionais e horários.
+- A proteção contra remoção ou rebaixamento do último owner precisa de teste e, se necessário, regra explícita antes de produção.
+- As permissões e policies precisam ser testadas com pelo menos dois usuários e dois estabelecimentos.
 
+## Entidades previstas
 | Domínio | Entidades a introduzir |
 |---|---|
-| CRM | Preferências, tags/segmentos e histórico de contato |
+| CRM | Histórico de atendimentos, preferências, tags e segmentos |
 | Fidelidade | Programas, regras, carteiras, lançamentos, recompensas e resgates |
-| Operação | Agendamentos, atendimentos e itens/serviços executados |
+| Operação | Agendamentos e atendimentos |
 | Relacionamento | Campanhas, destinatários, tentativas e resultados |
-| RECALL | Segmentos de inatividade, listas e tentativas de recuperação |
+| RECALL | Segmentos de inatividade e tentativas de recuperação |
 | AUTOMATIONS | Gatilhos, condições, ações, execuções e falhas |
-| INSIGHTS | Consultas/agregações calculadas a partir de dados reais |
-| Notificações | Notificações e preferências por usuário |
+| INSIGHTS | Agregações calculadas a partir de dados reais |
+| Notificações | Notificações e preferências |
 | Monetização | Planos, limites, assinaturas, faturas e eventos do gateway |
-| Administração | Configurações globais e papéis internos da ZORVIA |
 
-Essas entidades são planejamento, não tabelas já implantadas. Cada domínio receberá migration própria, RLS e testes de integridade antes de entrar em produção.
+Essas entidades são planejamento, não tabelas já implantadas. Cada domínio receberá migration própria, RLS e testes antes de produção.
 
 ## Reconciliação de migrations
+A versão remota inicial é 20261226025354. O arquivo versionado na branch usa esse mesmo identificador e nome. O SQL foi preservado; não executar novamente a migration inicial em produção.
 
-A migration inicial no repositório tinha o prefixo `20261226000000`, mas o histórico remoto confirma a versão `20261226025354` e o nome `zorvia_initial_multi_tenant_schema`. Nesta branch, o arquivo inicial foi renomeado para refletir a versão registrada remotamente. O SQL foi preservado; não executar novamente essa migration em produção. A próxima migration é `20261226030000_foundation_onboarding`.
-
-Antes de aplicar qualquer migration em produção, revisar o diff e executar os advisors do Supabase.
+A próxima migration é 20261226030000_foundation_onboarding. Antes de aplicá-la:
+1. Revisar o SQL completo e comparar com o catálogo remoto.
+2. Aplicar em ambiente de teste.
+3. Testar Auth, bootstrap, RLS, papéis e isolamento.
+4. Executar os advisors do Supabase.
+5. Obter aprovação explícita antes de qualquer aplicação em produção.
