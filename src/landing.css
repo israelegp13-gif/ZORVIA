@@ -89,7 +89,7 @@
 /* Scroll reveal uses a progressive-enhancement observer fallback */
 .lp-reveal{opacity:1;translate:0 0}
 @media(prefers-reduced-motion:no-preference){
- .lp-reveal:not(.is-visible){opacity:0;translate:0 25px;filter:blur(3px)}
+ .motion-ready .lp-reveal:not(.is-visible){opacity:0;translate:0 25px;filter:blur(3px)}
  .lp-reveal.is-visible{opacity:1;translate:0 0;filter:blur(0);transition:opacity .72s var(--lp-ease),translate .72s var(--lp-ease),filter .72s var(--lp-ease)}
  .lp-feature-card.lp-reveal:nth-child(2){transition-delay:.06s}
  .lp-feature-card.lp-reveal:nth-child(3){transition-delay:.12s}
