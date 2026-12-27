@@ -1,8 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History, Gift } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 import SolutionDemo from "./SolutionDemo";
+import LoyaltyPanel from "./LoyaltyPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -405,7 +406,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
       <header className="dashboard-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="dashboard-account"><span className="business-chip">{business.name}</span><span className="account-email">{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
       <div className="dashboard-layout">
         <aside className="dashboard-sidebar">
-          <div className="sidebar-label">ESPAÇO DE TRABALHO</div><a className="sidebar-link active" href="#visao-geral"><Sparkles size={17} /> Visão geral</a><a className="sidebar-link" href="#clientes"><Users size={17} /> Clientes <span>{customers.length}</span></a>
+          <div className="sidebar-label">ESPAÇO DE TRABALHO</div><a className="sidebar-link active" href="#visao-geral"><Sparkles size={17} /> Visão geral</a><a className="sidebar-link" href="#clientes"><Users size={17} /> Clientes <span>{customers.length}</span></a><a className="sidebar-link" href="#fidelidade"><Gift size={17} /> Fidelidade</a>
           <div className="sidebar-divider" /><div className="sidebar-label">SUA OPERAÇÃO</div><div className="sidebar-static"><Scissors size={17} /> Serviços <span>{serviceCount}</span></div><div className="sidebar-static"><Users size={17} /> Equipe <span>{professionalCount}</span></div><div className="sidebar-static muted"><Clock3 size={17} /> Agenda <small>Em breve</small></div><div className="sidebar-foot"><span className="sidebar-status" /> Ambiente conectado</div>
         </aside>
         <section className="dashboard-content" id="visao-geral">
@@ -416,6 +417,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
             <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
             <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
           </div>
+          <LoyaltyPanel businessId={business.id} />
           {showForm && <form className="customer-form" onSubmit={createCustomer}>
             <div className="customer-form-heading"><div><h2>Adicionar cliente</h2><p>Cadastre apenas as informações necessárias para o relacionamento.</p></div><button type="button" className="form-close" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
             <div className="customer-fields">
