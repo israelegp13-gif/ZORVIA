@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History, Gift } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
-import SolutionDemo from "./SolutionDemo";
+import LandingPage from "./LandingPage";
 import LoyaltyPanel from "./LoyaltyPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
@@ -575,62 +575,6 @@ function Workspace({ session, business, onSignOut, onBusinessUpdated }: { sessio
   );
 }
 
-function LandingPage() {
-  return (
-    <main>
-      <nav className="topbar" aria-label="Navegação principal">
-        <a className="wordmark" href="/" aria-label="ZORVIA início">ZORVIA<span>.</span></a>
-        <div className="nav-links">
-          <a href="#demonstracao">Demonstração</a>
-          <a href="#plataforma">A plataforma</a>
-          <a href="#visao">Nossa visão</a>
-        </div>
-        <a className="nav-cta" href="/app">Acessar plataforma <ArrowRight size={16} /></a>
-      </nav>
-      <section className="hero" id="inicio">
-        <div className="hero-glow" aria-hidden="true" />
-        <div className="hero-content">
-          <div className="eyebrow"><Sparkles size={14} /> BEAUTYTECH • RELACIONAMENTO COM CLIENTES</div>
-          <h1>Suas clientes têm<br /><span>motivos para voltar.</span></h1>
-          <p className="hero-copy">A ZORVIA está sendo construída para ajudar negócios de beleza a organizar o relacionamento com suas clientes, acompanhar visitas e criar oportunidades de retorno.</p>
-          <a className="primary-cta" href="#plataforma">Conheça a proposta <ArrowRight size={18} /></a>
-          <div className="hero-note"><span className="status-dot" /> Plataforma em desenvolvimento para negócios de beleza.</div>
-        </div>
-        <div className="orbital-art" aria-hidden="true">
-          <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
-          <div className="core"><span>Z</span></div>
-          <i className="spark spark-a" /><i className="spark spark-b" /><i className="spark spark-c" />
-        </div>
-        <div className="hero-index">01 <span>/</span> 03</div>
-      </section>
-      <SolutionDemo />
-      <section className="intro section-wrap" id="visao">
-        <div className="section-kicker">RELACIONAMENTO NO CENTRO</div>
-        <div className="intro-grid">
-          <h2>O próximo atendimento começa<br /><em>no relacionamento de hoje.</em></h2>
-          <p>Negócios de beleza são feitos de confiança, cuidado e continuidade. A ZORVIA nasce para ajudar profissionais a acompanhar melhor suas clientes e construir uma rotina de relacionamento mais organizada.</p>
-        </div>
-      </section>
-      <section className="platform section-wrap" id="plataforma">
-        <div className="section-kicker">A VISÃO DA PLATAFORMA</div>
-        <div className="platform-heading">
-          <h2>Uma visão mais clara<br /><span>da relação com suas clientes.</span></h2>
-          <p>O produto está em construção. Estes são os pilares que orientam seu desenvolvimento.</p>
-        </div>
-        <div className="pillar-grid">
-          <article className="pillar-card"><div className="pillar-top"><span>01</span><Sparkles size={21} strokeWidth={1.6} /></div><h3>Relacionamento organizado</h3><p>Uma base para reunir informações e acompanhar a jornada de cada cliente.</p></article>
-          <article className="pillar-card"><div className="pillar-top"><span>02</span><ShieldCheck size={21} strokeWidth={1.6} /></div><h3>Fidelização com propósito</h3><p>Uma experiência pensada para reconhecer a continuidade e incentivar novas visitas.</p></article>
-          <article className="pillar-card"><div className="pillar-top"><span>03</span><ArrowRight size={21} strokeWidth={1.6} /></div><h3>Oportunidades de retorno</h3><p>Uma visão para identificar quando uma cliente pode precisar de atenção.</p></article>
-        </div>
-      </section>
-      <footer className="footer">
-        <a className="wordmark" href="#inicio">ZORVIA<span>.</span></a>
-        <p>Inteligência que impulsiona negócios.</p>
-        <span>© {new Date().getFullYear()} ZORVIA. Todos os direitos reservados.</span>
-      </footer>
-    </main>
-  );
-}
 
 function App() {
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
