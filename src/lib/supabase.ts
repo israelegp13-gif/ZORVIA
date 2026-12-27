@@ -58,6 +58,18 @@ export interface Database {
         Args: { p_name: string; p_slug: string; p_segment?: string | null };
         Returns: string;
       };
+      join_loyalty_program: {
+        Args: { p_program_id: string; p_customer_id: string; p_customer_consent: boolean; p_consent_method: string };
+        Returns: string;
+      };
+      record_loyalty_visit: {
+        Args: { p_visit_id: string };
+        Returns: { status: string; rewards_issued: string[] };
+      };
+      redeem_loyalty_reward: {
+        Args: { p_reward_id: string; p_notes?: string | null };
+        Returns: { status: string; redemption_id?: string };
+      };
       create_loyalty_program: {
         Args: {
           p_business_id: string;
