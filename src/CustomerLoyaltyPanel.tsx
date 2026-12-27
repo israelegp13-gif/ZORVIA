@@ -54,7 +54,6 @@ export default function CustomerLoyaltyPanel({ businessId, customerId, customerN
     if (event.event_type === "reversal") return total - event.quantity;
     return total;
   }, 0), [events]);
-  const availableRewards = rewards.filter((reward) => reward.status === "available");
 
   async function joinProgram() {
     if (!program || !consent) return;
@@ -87,7 +86,7 @@ export default function CustomerLoyaltyPanel({ businessId, customerId, customerN
   const currentStamps = program ? Math.max(0, stampCount % program.stamps_required) : 0;
 
   return <section className="customer-loyalty">
-    <div className="customer-loyalty-heading"><div><div className="auth-kicker"><Sparkles size={13} /> RELACIONAMENTO CONTÍNUO</div><h3><Gift size={17} /> Fidelidade da cliente</h3><p>Adesão, evolução e benefícios ficam registrados separadamente do histórico de atendimentos.</p></div></div>
+    <div className="customer-loyalty-heading"><div><div className="auth-kicker"><Sparkles size={13} /> RELACIONAMENTO CONTÍNUO</div><h3><Gift size={17} /> Fidelidade de {customerName}</h3><p>Adesão, evolução e benefícios ficam registrados separadamente do histórico de atendimentos.</p></div></div>
     {error && <div className="form-alert error" role="alert">{error}</div>}
     {notice && <div className="form-alert success" role="status">{notice}</div>}
     {loading ? <div className="customer-loyalty-empty"><LoaderCircle className="spin" size={17} /> Consultando participação...</div>
