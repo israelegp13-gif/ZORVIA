@@ -40,7 +40,7 @@ export default function CustomerLoyaltyPanel({ businessId, customerId, customerN
       supabase.from("loyalty_rewards").select("id,title_snapshot,description_snapshot,status,issued_at,expires_at")
         .eq("business_id", businessId).eq("membership_id", member.id).order("issued_at", { ascending: false }),
       supabase.from("loyalty_ledger").select("id,event_type,quantity,created_at,metadata")
-        .eq("business_id", businessId).eq("membership_id", member.id).order("created_at", { ascending: false }).limit(30),
+        .eq("business_id", businessId).eq("membership_id", member.id).order("created_at", { ascending: false }),
     ]);
     if (rewardResult.error || eventResult.error) setError((rewardResult.error || eventResult.error)?.message ?? "Não foi possível carregar a fidelidade.");
     else { setRewards((rewardResult.data ?? []) as Reward[]); setEvents((eventResult.data ?? []) as LedgerEvent[]); }
