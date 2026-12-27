@@ -47,6 +47,7 @@ export default function LandingPage() {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const revealItems = root.querySelectorAll<HTMLElement>("[data-motion='reveal']");
     if (!reduceMotion && "IntersectionObserver" in window) {
+      root.classList.add("motion-ready");
       const revealObserver = new IntersectionObserver((entries, observer) => {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
