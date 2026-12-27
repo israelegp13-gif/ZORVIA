@@ -4,6 +4,7 @@ import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 import LandingPage from "./LandingPage";
 import LoyaltyPanel from "./LoyaltyPanel";
+import CustomerLoyaltyPanel from "./CustomerLoyaltyPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -219,6 +220,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
   const [services, setServices] = useState<ServiceOption[]>([]);
   const [professionals, setProfessionals] = useState<ProfessionalOption[]>([]);
   const [visits, setVisits] = useState<VisitRecord[]>([]);
+  const [loyaltyRefreshKey, setLoyaltyRefreshKey] = useState(0);
   const [visitsLoading, setVisitsLoading] = useState(false);
   const [visitBusy, setVisitBusy] = useState(false);
   const [visitServiceId, setVisitServiceId] = useState("");
@@ -363,9 +365,11 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
         .select("id,service_name,professional_name,occurred_at,amount,notes")
         .single();
       if (visitError) throw visitError;
+      const { data: loyaltyResult, error: loyaltyError } = await getSupabaseClient().rpc("record_loyalty_visit", { p_visit_id: data.id });
+      setLoyaltyRefreshKey((value) => value + 1);
       setVisits((items) => [data, ...items].sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()));
       setVisitServiceId(""); setVisitProfessionalId(""); setVisitAmount(""); setVisitNotes("");
-      setNotice("Atendimento registrado no histórico.");
+      setNotice(loyaltyError ? "Atendimento salvo no histórico. A atualização da fidelidade precisa ser verificada." : loyaltyResult?.status === "recorded" ? "Atendimento registrado e progresso de fidelidade atualizado." : "Atendimento registrado no histórico.");
     } catch (visitError) {
       setError(visitError instanceof Error ? visitError.message : "Não foi possível registrar o atendimento.");
     } finally { setVisitBusy(false); }
@@ -448,6 +452,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                 {error && <div className="form-alert error" role="alert">{error}</div>}
                 <div className="customer-edit-actions"><button type="button" className="dashboard-secondary" onClick={() => setSelectedCustomer(null)}>Cancelar</button><button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Check size={16} /> Salvar alterações</>}</button></div>
               </form>
+              <CustomerLoyaltyPanel businessId={business.id} customerId={selectedCustomer.id} customerName={selectedCustomer.full_name} refreshKey={loyaltyRefreshKey} />
               <section className="visit-history">
                 <div className="visit-section-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h3><History size={17} /> Histórico de atendimentos</h3><p>Registre os serviços realizados e mantenha a trajetória desta cliente organizada.</p></div><span className="visit-count">{visits.length} {visits.length === 1 ? "registro" : "registros"}</span></div>
                 <form className="visit-form" onSubmit={createVisit}>

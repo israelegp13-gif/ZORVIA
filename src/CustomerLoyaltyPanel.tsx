@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Gift, LoaderCircle, Sparkles, Ticket } from "lucide-react";
+import { getSupabaseClient } from "./lib/supabase";
+import "./customer-loyalty.css";
+
+type Program = { id: string; name: string; status: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string };
+type Membership = { id: string; status: "active" | "withdrawn"; joined_at: string; consent_method: string };
+type Reward = { id: string; title_snapshot: string; description_snapshot: string | null; status: "available" | "redeemed" | "expired" | "revoked"; issued_at: string; expires_at: string | null };
+type LedgerEvent = { id: string; event_type: string; quantity: number; created_at: string; metadata: Record<string, unknown> };
+
+export default function CustomerLoyaltyPanel({ businessId, customerId, customerName, refreshKey }: { businessId: string; customerId: string; customerName: string; refreshKey: number }) {
+  const [program, setProgram] = useState<Program | null>(null);
+  const [membership, setMembership] = useState<Membership | null>(null);
+  const [rewards, setRewards] = useState<Reward[]>([]);
+  const [events, setEvents] = useState<LedgerEvent[]>([]);
+  const [consent, setConsent] = useState(false);
+  const [consentMethod, setConsentMethod] = useState("in_person");
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    const supabase = getSupabaseClient();
+    const { data: activeProgram, error: programError } = await supabase.from("loyalty_programs")
+      .select("id,name,status,stamps_required,reward_title")
+      .eq("business_id", businessId).in("status", ["active", "paused", "ended"]).order("activated_at", { ascending: false }).limit(1).maybeSingle();
+    if (programError) { setError(programError.message); setLoading(false); return; }
+    setProgram(activeProgram as Program | null);
+    if (!activeProgram) { setMembership(null); setRewards([]); setEvents([]); setLoading(false); return; }
+    const { data: member, error: memberError } = await supabase.from("loyalty_memberships")
+      .select("id,status,joined_at,consent_method")
+      .eq("business_id", businessId).eq("program_id", activeProgram.id).eq("customer_id", customerId).maybeSingle();
+    if (memberError) { setError(memberError.message); setLoading(false); return; }
+    setMembership(member as Membership | null);
+    if (!member || member.status !== "active") { setRewards([]); setEvents([]); setLoading(false); return; }
+    const [rewardResult, eventResult] = await Promise.all([
+      supabase.from("loyalty_rewards").select("id,title_snapshot,description_snapshot,status,issued_at,expires_at")
+        .eq("business_id", businessId).eq("membership_id", member.id).order("issued_at", { ascending: false }),
+      supabase.from("loyalty_ledger").select("id,event_type,quantity,created_at,metadata")
+        .eq("business_id", businessId).eq("membership_id", member.id).order("created_at", { ascending: false }),
+    ]);
+    if (rewardResult.error || eventResult.error) setError((rewardResult.error || eventResult.error)?.message ?? "Não foi possível carregar a fidelidade.");
+    else { setRewards((rewardResult.data ?? []) as Reward[]); setEvents((eventResult.data ?? []) as LedgerEvent[]); }
+    setLoading(false);
+  }, [businessId, customerId]);
+
+  useEffect(() => { void load(); }, [load, refreshKey]);
+
+  const stampCount = useMemo(() => events.reduce((total, event) => {
+    if (event.event_type === "stamp") return total + event.quantity;
+    if (event.event_type === "reversal") return total - event.quantity;
+    return total;
+  }, 0), [events]);
+
+  async function joinProgram() {
+    if (!program || !consent) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: joinError } = await getSupabaseClient().rpc("join_loyalty_program", {
+        p_program_id: program.id, p_customer_id: customerId, p_customer_consent: true, p_consent_method: consentMethod,
+      });
+      if (joinError) throw joinError;
+      setConsent(false);
+      setNotice("Adesão registrada com ciência explícita da cliente.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível registrar a adesão."); }
+    finally { setBusy(false); }
+  }
+
+  async function redeemReward(rewardId: string) {
+    if (!window.confirm("Confirmar que a cliente recebeu este benefício? O resgate não poderá ser desfeito.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: redeemError } = await getSupabaseClient().rpc("redeem_loyalty_reward", { p_reward_id: rewardId, p_notes: null });
+      if (redeemError) throw redeemError;
+      setNotice(data?.status === "redeemed" ? "Benefício marcado como resgatado." : "O benefício não está mais disponível.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível resgatar o benefício."); }
+    finally { setBusy(false); }
+  }
+
+  const progress = program ? Math.min(100, Math.max(0, stampCount % program.stamps_required) / program.stamps_required * 100) : 0;
+  const currentStamps = program ? Math.max(0, stampCount % program.stamps_required) : 0;
+
+  return <section className="customer-loyalty">
+    <div className="customer-loyalty-heading"><div><div className="auth-kicker"><Sparkles size={13} /> RELACIONAMENTO CONTÍNUO</div><h3><Gift size={17} /> Fidelidade de {customerName}</h3><p>Adesão, evolução e benefícios ficam registrados separadamente do histórico de atendimentos.</p></div></div>
+    {error && <div className="form-alert error" role="alert">{error}</div>}
+    {notice && <div className="form-alert success" role="status">{notice}</div>}
+    {loading ? <div className="customer-loyalty-empty"><LoaderCircle className="spin" size={17} /> Consultando participação...</div>
+      : !program ? <div className="customer-loyalty-empty">Não há programa de fidelidade ativo neste estabelecimento.</div>
+      : !membership ? program.status === "active" ? <div className="customer-loyalty-join">
+          <div><strong>{program.name}</strong><p>Complete {program.stamps_required} visitas qualificadas e receba: <b>{program.reward_title}</b>.</p></div>
+          <label className="customer-loyalty-consent"><input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} /> A cliente recebeu as condições e concordou em participar do programa.</label>
+          <label className="customer-loyalty-method">Como a ciência foi obtida<select value={consentMethod} onChange={(event) => setConsentMethod(event.target.value)}><option value="in_person">Presencialmente</option><option value="digital">Digitalmente</option><option value="verbal">Verbalmente</option></select></label>
+          <button type="button" className="dashboard-primary" disabled={!consent || busy} onClick={() => void joinProgram()}>{busy ? "Registrando..." : "Registrar adesão da cliente"}</button>
+        </div> : <div className="customer-loyalty-empty">O programa {program.status === "paused" ? "está pausado" : "foi encerrado"} e não aceita novas adesões. Benefícios de participações existentes continuam disponíveis no histórico.</div>
+      : membership.status === "withdrawn" ? <div className="customer-loyalty-empty">Esta cliente retirou a adesão anteriormente. Uma nova adesão exige novo fluxo autorizado.</div>
+      : <div className="customer-loyalty-content">
+          {program.status !== "active" && <div className="customer-loyalty-empty">Programa {program.status === "paused" ? "pausado" : "encerrado"}. O histórico e os benefícios desta cliente foram preservados.</div>}
+          <div className="customer-loyalty-progress"><div className="customer-loyalty-progress-top"><span><Ticket size={15} /> Progresso atual</span><strong>{currentStamps} de {program.stamps_required} visitas</strong></div><div className="customer-loyalty-track"><span style={{ width: progress + "%" }} /></div><small>{Math.floor(stampCount / program.stamps_required)} benefício(s) conquistado(s) no histórico total.</small></div>
+          <div className="customer-loyalty-rewards"><strong>Benefícios</strong>{rewards.length ? rewards.map((reward) => <article className="customer-loyalty-reward" key={reward.id}><div><b>{reward.title_snapshot}</b><small>{reward.status === "available" ? "Disponível" : reward.status === "redeemed" ? "Resgatado" : reward.status === "expired" ? "Expirado" : "Revogado"}{reward.expires_at ? " • válido até " + new Intl.DateTimeFormat("pt-BR").format(new Date(reward.expires_at)) : ""}</small>{reward.description_snapshot && <small>{reward.description_snapshot}</small>}</div>{reward.status === "available" && <button type="button" className="dashboard-secondary" disabled={busy} onClick={() => void redeemReward(reward.id)}>Registrar resgate</button>}</article>) : <p className="customer-loyalty-muted">Nenhum benefício emitido até agora.</p>}</div>
+          <div className="customer-loyalty-events"><strong>Atividade recente</strong>{events.slice(0, 6).map((event) => <div key={event.id}><span>{event.event_type === "stamp" ? "Visita contabilizada" : event.event_type === "reversal" ? "Estorno de carimbo" : event.event_type === "reward_issued" ? "Benefício conquistado" : event.event_type === "reward_redeemed" ? "Benefício resgatado" : event.event_type}</span><small>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</small></div>)}</div>
+          <p className="customer-loyalty-muted"><CheckCircle2 size={14} /> Participação registrada em {new Intl.DateTimeFormat("pt-BR").format(new Date(membership.joined_at))}. Carimbos são gerados por atendimentos registrados após a adesão.</p>
+        </div>}
+  </section>;
+}

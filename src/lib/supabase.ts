@@ -39,6 +39,30 @@ export interface Database {
         Update: { id?: string; business_id?: string; user_id?: string | null; display_name?: string; email?: string | null; phone?: string | null; is_active?: boolean; created_at?: string; updated_at?: string };
         Relationships: [];
       };
+      loyalty_programs: {
+        Row: { id: string; business_id: string; name: string; status: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string; activated_at: string | null };
+        Insert: { id?: string; business_id: string; name: string; status?: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string; activated_at?: string | null };
+        Update: { id?: string; business_id?: string; name?: string; status?: "draft" | "active" | "paused" | "ended"; stamps_required?: number; reward_title?: string; activated_at?: string | null };
+        Relationships: [];
+      };
+      loyalty_memberships: {
+        Row: { id: string; business_id: string; program_id: string; customer_id: string; status: "active" | "withdrawn"; joined_at: string; consent_method: string };
+        Insert: { id?: string; business_id: string; program_id: string; customer_id: string; status?: "active" | "withdrawn"; joined_at?: string; consent_method: string };
+        Update: { id?: string; business_id?: string; program_id?: string; customer_id?: string; status?: "active" | "withdrawn"; joined_at?: string; consent_method?: string };
+        Relationships: [];
+      };
+      loyalty_rewards: {
+        Row: { id: string; business_id: string; membership_id: string; title_snapshot: string; description_snapshot: string | null; status: "available" | "redeemed" | "expired" | "revoked"; issued_at: string; expires_at: string | null };
+        Insert: { id?: string; business_id: string; membership_id: string; title_snapshot: string; description_snapshot?: string | null; status?: "available" | "redeemed" | "expired" | "revoked"; issued_at?: string; expires_at?: string | null };
+        Update: { id?: string; business_id?: string; membership_id?: string; title_snapshot?: string; description_snapshot?: string | null; status?: "available" | "redeemed" | "expired" | "revoked"; issued_at?: string; expires_at?: string | null };
+        Relationships: [];
+      };
+      loyalty_ledger: {
+        Row: { id: string; business_id: string; membership_id: string; event_type: string; quantity: number; created_at: string; metadata: Record<string, unknown> };
+        Insert: { id?: string; business_id: string; membership_id: string; event_type: string; quantity?: number; created_at?: string; metadata?: Record<string, unknown> };
+        Update: { id?: string; business_id?: string; membership_id?: string; event_type?: string; quantity?: number; created_at?: string; metadata?: Record<string, unknown> };
+        Relationships: [];
+      };
       customer_visits: {
         Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string };
         Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string };
@@ -57,6 +81,18 @@ export interface Database {
       create_business_with_owner: {
         Args: { p_name: string; p_slug: string; p_segment?: string | null };
         Returns: string;
+      };
+      join_loyalty_program: {
+        Args: { p_program_id: string; p_customer_id: string; p_customer_consent: boolean; p_consent_method: string };
+        Returns: string;
+      };
+      record_loyalty_visit: {
+        Args: { p_visit_id: string };
+        Returns: { status: string; rewards_issued: string[] };
+      };
+      redeem_loyalty_reward: {
+        Args: { p_reward_id: string; p_notes?: string | null };
+        Returns: { status: string; redemption_id?: string };
       };
       create_loyalty_program: {
         Args: {

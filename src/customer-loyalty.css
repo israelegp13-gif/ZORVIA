@@ -1,0 +1,22 @@
+.customer-loyalty{margin:22px 0;padding:20px;border:1px solid rgba(128,101,232,.22);border-radius:18px;background:linear-gradient(145deg,rgba(128,101,232,.075),rgba(23,19,33,.015));display:grid;gap:16px}
+.customer-loyalty-heading h3{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:17px}
+.customer-loyalty-heading p,.customer-loyalty-join p{margin:5px 0;color:var(--text-muted,#777);font-size:13px;line-height:1.5}
+.customer-loyalty-empty{display:flex;align-items:center;gap:9px;color:var(--text-muted,#777);font-size:13px;padding:12px 0}
+.customer-loyalty-join{display:grid;gap:13px}
+.customer-loyalty-consent{display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45}
+.customer-loyalty-consent input{margin-top:3px;accent-color:#8065e8}
+.customer-loyalty-method{display:grid;gap:6px;font-size:12px;color:var(--text-muted,#777);max-width:320px}
+.customer-loyalty-method select{min-height:40px;border:1px solid var(--border,#ddd);border-radius:9px;padding:8px;background:var(--surface,#fff);color:inherit}
+.customer-loyalty-content{display:grid;gap:18px}
+.customer-loyalty-progress{display:grid;gap:9px}
+.customer-loyalty-progress-top{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.customer-loyalty-progress-top span{display:flex;align-items:center;gap:7px}
+.customer-loyalty-track{height:9px;border-radius:20px;background:rgba(128,101,232,.14);overflow:hidden}
+.customer-loyalty-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8065e8,#b8a8f5);transition:width .3s ease}
+.customer-loyalty-progress small,.customer-loyalty-reward small,.customer-loyalty-events small{display:block;color:var(--text-muted,#777);font-size:11px;margin-top:4px}
+.customer-loyalty-rewards,.customer-loyalty-events{display:grid;gap:10px}
+.customer-loyalty-reward{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--border,#e5e1ec);border-radius:12px;background:rgba(255,255,255,.55)}
+.customer-loyalty-reward button{white-space:nowrap;font-size:12px}
+.customer-loyalty-events>div{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding-bottom:8px;border-bottom:1px solid var(--border,#eee)}
+.customer-loyalty-muted{display:flex;align-items:center;gap:7px;color:var(--text-muted,#777);font-size:11px;margin:0}
+@media(max-width:600px){.customer-loyalty{padding:15px}.customer-loyalty-reward{align-items:flex-start;flex-direction:column}.customer-loyalty-progress-top{font-size:12px}}
