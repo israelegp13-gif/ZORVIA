@@ -58,6 +58,22 @@ export interface Database {
         Args: { p_name: string; p_slug: string; p_segment?: string | null };
         Returns: string;
       };
+      create_loyalty_program: {
+        Args: {
+          p_business_id: string;
+          p_name: string;
+          p_description: string | null;
+          p_stamps_required: number;
+          p_reward_title: string;
+          p_reward_description: string | null;
+          p_validity_days?: number | null;
+        };
+        Returns: string;
+      };
+      set_loyalty_program_status: {
+        Args: { p_program_id: string; p_status: string };
+        Returns: string;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
