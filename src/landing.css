@@ -73,7 +73,8 @@
  .lp-hero-halo{animation:lp-halo-breathe 8s ease-in-out infinite alternate}
  .lp-orbit-a{animation:lp-orbit-drift 24s ease-in-out infinite alternate}
  .lp-orbit-b{animation:lp-orbit-drift 30s ease-in-out infinite alternate-reverse}
- .lp-dash-chart .lp-chart-bars i{transform-origin:bottom;animation:lp-bar-grow .9s var(--lp-ease) both;animation-delay:calc(.38s + var(--bar-index, 0)*.045s)}
+ .lp-dash-chart .lp-chart-bars i{transform-origin:bottom;animation:lp-bar-grow .9s var(--lp-ease) both}
+ .lp-dash-chart .lp-chart-bars i:nth-child(1){animation-delay:.38s}.lp-dash-chart .lp-chart-bars i:nth-child(2){animation-delay:.43s}.lp-dash-chart .lp-chart-bars i:nth-child(3){animation-delay:.48s}.lp-dash-chart .lp-chart-bars i:nth-child(4){animation-delay:.53s}.lp-dash-chart .lp-chart-bars i:nth-child(5){animation-delay:.58s}.lp-dash-chart .lp-chart-bars i:nth-child(6){animation-delay:.63s}.lp-dash-chart .lp-chart-bars i:nth-child(7){animation-delay:.68s}.lp-dash-chart .lp-chart-bars i:nth-child(8){animation-delay:.73s}.lp-dash-chart .lp-chart-bars i:nth-child(9){animation-delay:.78s}.lp-dash-chart .lp-chart-bars i:nth-child(10){animation-delay:.83s}.lp-dash-chart .lp-chart-bars i:nth-child(11){animation-delay:.88s}.lp-dash-chart .lp-chart-bars i:nth-child(12){animation-delay:.93s}
  .lp-eco-orbit{animation:lp-rotate 36s linear infinite}
  .lp-eco-center{animation:lp-center-pulse 5s ease-in-out infinite}
 }
