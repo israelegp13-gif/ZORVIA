@@ -1,9 +1,9 @@
 import { useState } from "react";
 import {
-  ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCircle2, ChevronDown,
-  CircleHelp, Clock3, HeartHandshake, Instagram, LayoutDashboard, LockKeyhole,
+  ArrowRight, ArrowUpRight, CalendarDays, CheckCircle2, ChevronDown,
+  CircleHelp, Clock3, HeartHandshake, LayoutDashboard, LockKeyhole,
   Menu, MessageCircle, Scissors, ShieldCheck, Sparkles, UsersRound, WandSparkles,
-  X, Zap, ChartNoAxesCombined, Gift, Smartphone, Building2
+  X, Zap, ChartNoAxesCombined, Gift, Smartphone
 } from "lucide-react";
 import SolutionDemo from "./SolutionDemo";
 import "./landing.css";
