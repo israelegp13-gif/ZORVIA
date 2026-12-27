@@ -8,24 +8,11 @@ import {
 import SolutionDemo from "./SolutionDemo";
 import "./landing.css";
 
-const pillars = [
-  { icon: UsersRound, title: "Relacionamento organizado", text: "Uma base para reunir informações e acompanhar a jornada de cada cliente." },
-  { icon: HeartHandshake, title: "Fidelização com propósito", text: "Uma experiência pensada para reconhecer a continuidade e incentivar novas visitas." },
-  { icon: ChartNoAxesCombined, title: "Oportunidades de retorno", text: "Uma visão para identificar quando uma cliente pode precisar de atenção." },
-];
 const audiences = [
   { icon: Scissors, title: "Salões de beleza", text: "Para equipes que cuidam de diferentes serviços e relações." },
   { icon: Sparkles, title: "Estúdios de unhas", text: "Para profissionais que valorizam cada retorno." },
   { icon: WandSparkles, title: "Clínicas de estética", text: "Para jornadas de cuidado que continuam entre sessões." },
   { icon: UsersRound, title: "Profissionais autônomos", text: "Para quem administra o negócio e atende ao mesmo tempo." },
-];
-const planned = [
-  "Histórico completo de relacionamento",
-  "Acompanhamento inteligente de retornos",
-  "Experiências de fidelização e recompensas",
-  "Comunicação e automações de relacionamento",
-  "Indicadores para decisões comerciais",
-  "Experiência digital para clientes",
 ];
 const faqs = [
   { q: "O que é a ZORVIA?", a: "A ZORVIA é uma plataforma BeautyTech em desenvolvimento, criada para ajudar negócios de beleza a organizar o relacionamento com clientes, acompanhar visitas e estruturar iniciativas de fidelização." },
