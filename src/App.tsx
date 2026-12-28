@@ -223,6 +223,8 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
   const [loyaltyRefreshKey, setLoyaltyRefreshKey] = useState(0);
   const [visitsLoading, setVisitsLoading] = useState(false);
   const [visitBusy, setVisitBusy] = useState(false);
+  const [reversalTarget, setReversalTarget] = useState<VisitRecord | null>(null);
+  const [reversalReason, setReversalReason] = useState("");
   const [visitServiceId, setVisitServiceId] = useState("");
   const [visitProfessionalId, setVisitProfessionalId] = useState("");
   const [visitOccurredAt, setVisitOccurredAt] = useState(() => {
@@ -375,43 +377,28 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
     } finally { setVisitBusy(false); }
   }
 
-  async function reverseVisit(visit: VisitRecord) {
-    if (!selectedCustomer || visit.reversed_at) return;
-    const reason = window.prompt("Informe o motivo do estorno (obrigatório):");
-    if (reason === null) return;
-    if (reason.trim().length < 3) {
-      setError("Informe um motivo com pelo menos 3 caracteres.");
-      return;
-    }
-    const confirmed = window.confirm(
-      "Confirmar o estorno deste atendimento? O registro será preservado no histórico. Carimbos relacionados serão revertidos e benefícios ainda disponíveis poderão ser revogados. Se um benefício já tiver sido resgatado, a operação será bloqueada."
-    );
-    if (!confirmed) return;
+  function openReversalDialog(visit: VisitRecord) {
+    if (visitBusy || visit.reversed_at) return;
+    setError(""); setNotice(""); setReversalReason(""); setReversalTarget(visit);
+  }
+
+  async function confirmVisitReversal() {
+    const visit = reversalTarget;
+    const reason = reversalReason.trim();
+    if (!visit || !selectedCustomer || visit.reversed_at || visitBusy) return;
+    if (reason.length < 3) { setError("Informe um motivo com pelo menos 3 caracteres."); return; }
     setVisitBusy(true); setError(""); setNotice("");
     try {
-      const { data, error: reversalError } = await getSupabaseClient().rpc("reverse_customer_visit", {
-        p_visit_id: visit.id,
-        p_reason: reason.trim(),
-      });
+      const { data, error: reversalError } = await getSupabaseClient().rpc("reverse_customer_visit", { p_visit_id: visit.id, p_reason: reason });
       if (reversalError) throw reversalError;
-      if (data?.status === "already_reversed") {
-        setNotice("Este atendimento já havia sido estornado.");
-      } else {
-        setNotice("Atendimento estornado. O histórico foi preservado e a fidelidade foi atualizada.");
-      }
-      setVisits((items) => items.map((item) => item.id === visit.id
-        ? { ...item, reversed_at: data?.reversed_at ?? new Date().toISOString(), reversal_reason: reason.trim() }
-        : item));
-      setLoyaltyRefreshKey((value) => value + 1);
+      setNotice(data?.status === "already_reversed" ? "Este atendimento já havia sido estornado." : "Atendimento estornado. O histórico foi preservado e a fidelidade foi atualizada.");
+      setVisits((items) => items.map((item) => item.id === visit.id ? { ...item, reversed_at: data?.reversed_at ?? new Date().toISOString(), reversal_reason: reason } : item));
+      setLoyaltyRefreshKey((value) => value + 1); setReversalTarget(null); setReversalReason("");
     } catch (reversalError) {
       const message = reversalError instanceof Error ? reversalError.message : "Não foi possível estornar o atendimento.";
-      if (/loyalty_reversal_blocked_reward_already_redeemed/.test(message)) {
-        setError("Estorno bloqueado: este atendimento afetaria um benefício que já foi resgatado. Nenhuma alteração foi aplicada.");
-      } else if (/customer_visit_reversal_manager_required|loyalty_manager_required/.test(message)) {
-        setError("Somente a proprietária, administradora ou gerente pode estornar atendimentos.");
-      } else {
-        setError(message);
-      }
+      if (/loyalty_reversal_blocked_reward_already_redeemed/.test(message)) setError("Estorno bloqueado: este atendimento afetaria um benefício que já foi resgatado. Nenhuma alteração foi aplicada.");
+      else if (/customer_visit_reversal_manager_required|loyalty_manager_required/.test(message)) setError("Somente a proprietária, administradora ou gerente pode estornar atendimentos.");
+      else setError(message);
     } finally { setVisitBusy(false); }
   }
 
@@ -507,8 +494,23 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                   <button className="dashboard-primary" type="submit" disabled={visitBusy}>{visitBusy ? <><LoaderCircle className="spin" size={16} /> Registrando...</> : <><Plus size={16} /> Registrar atendimento</>}</button>
                 </form>
                 <div className="visit-list">
-                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className={`visit-row${visit.reversed_at ? " visit-row-reversed" : ""}`} key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.reversed_at && <small className="visit-reversed-label">Estornado • {visit.reversal_reason}</small>}{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong>{visit.reversed_at ? <span className="visit-reversed-badge">Estornado</span> : <button type="button" className="visit-reverse-button" disabled={visitBusy} onClick={() => void reverseVisit(visit)} aria-label={`Estornar atendimento: ${visit.service_name}`} title="Estornar atendimento"><RotateCcw size={14} /> <span>Estornar</span></button>}</article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
+                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className={`visit-row${visit.reversed_at ? " visit-row-reversed" : ""}`} key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.reversed_at && <small className="visit-reversed-label">Estornado • {visit.reversal_reason}</small>}{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong>{visit.reversed_at ? <span className="visit-reversed-badge">Estornado</span> : <button type="button" className="visit-reverse-button" disabled={visitBusy} onClick={() => openReversalDialog(visit)} aria-label={`Estornar atendimento: ${visit.service_name}`} title="Estornar atendimento"><RotateCcw size={14} /> <span>Estornar</span></button>}</article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
                 </div>
+                {reversalTarget && <div className="visit-reversal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !visitBusy) setReversalTarget(null); }}>
+                  <section className="visit-reversal-dialog" role="dialog" aria-modal="true" aria-labelledby="visit-reversal-title">
+                    <div className="visit-reversal-icon"><RotateCcw size={20} /></div>
+                    <h3 id="visit-reversal-title">Estornar atendimento</h3>
+                    <p>O registro será mantido no histórico. Os carimbos relacionados serão revertidos e benefícios ainda disponíveis poderão ser revogados. Se o atendimento afetar um benefício já resgatado, o sistema bloqueará a operação sem aplicar alterações.</p>
+                    <label htmlFor="visit-reversal-reason">Motivo do estorno</label>
+                    <textarea id="visit-reversal-reason" value={reversalReason} onChange={(event) => setReversalReason(event.target.value)} maxLength={500} rows={3} placeholder="Descreva o motivo (mínimo de 3 caracteres)." autoFocus />
+                    <small>{reversalReason.trim().length}/500 caracteres</small>
+                    {error && <div className="form-alert error" role="alert">{error}</div>}
+                    <div className="visit-reversal-actions">
+                      <button type="button" className="dashboard-secondary" disabled={visitBusy} onClick={() => setReversalTarget(null)}>Cancelar</button>
+                      <button type="button" className="visit-reversal-confirm" disabled={visitBusy || reversalReason.trim().length < 3} onClick={() => void confirmVisitReversal()}>{visitBusy ? <><LoaderCircle className="spin" size={15} /> Processando...</> : <><RotateCcw size={15} /> Confirmar estorno</>}</button>
+                    </div>
+                  </section>
+                </div>}
               </section>
             </section>
           </div>}
