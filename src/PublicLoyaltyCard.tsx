@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CheckCircle2, Gift, LoaderCircle, Sparkles, Ticket } from "lucide-react";
-import { getSupabaseClient } from "./lib/supabase";
+import { callLoyaltyCardAccess } from "./lib/loyalty-card-api";
 import "./public-loyalty-card.css";
 
 type Card = {
@@ -28,11 +28,11 @@ export default function PublicLoyaltyCard({ token }: { token: string }) {
 
   useEffect(() => {
     let active = true;
-    getSupabaseClient().functions.invoke("loyalty-card-access", { body: { action: "view", token } })
-      .then(({ data, error: invokeError }) => {
+    callLoyaltyCardAccess<{ card?: Card }>({ action: "view", token })
+      .then((data) => {
         if (!active) return;
-        if (invokeError || !data?.card) setError(data?.error ?? "Este cartão não está disponível. Solicite um novo link ao estabelecimento.");
-        else setCard(data.card as Card);
+        if (!data?.card) setError("Este cartão não está disponível. Solicite um novo link ao estabelecimento.");
+        else setCard(data.card);
       })
       .catch(() => { if (active) setError("Não foi possível carregar o cartão. Tente novamente mais tarde."); })
       .finally(() => { if (active) setLoading(false); });
