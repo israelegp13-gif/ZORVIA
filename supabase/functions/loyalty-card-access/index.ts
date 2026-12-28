@@ -29,13 +29,44 @@ function getServiceRoleKey() {
 const url = Deno.env.get("SUPABASE_URL")!;
 const admin = createClient(url, getServiceRoleKey(), { auth: { persistSession: false, autoRefreshToken: false } });
 
+// Verify the caller with a public API key, separate from the privileged data client.
+// This keeps Auth verification independent from the service-role/secret key format.
+function getAuthVerificationKey() {
+  const publishableKeys = Deno.env.get("SUPABASE_PUBLISHABLE_KEYS");
+  if (publishableKeys) {
+    try {
+      const key = JSON.parse(publishableKeys)?.default;
+      if (typeof key === "string" && key.length > 0) return key;
+    } catch {
+      console.warn("loyalty-card-access: publishable key configuration is not valid JSON");
+    }
+  }
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!anonKey) throw new Error("Supabase public Auth verification key is not configured.");
+  return anonKey;
+}
+const authVerifier = createClient(url, getAuthVerificationKey(), {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+
 async function authenticateOwner(request: Request, businessId: string) {
   const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!bearer) return null;
-  const { data, error } = await admin.auth.getUser(bearer);
-  if (error || !data.user) return null;
-  const { data: owner } = await admin.from("business_members").select("id")
+  const { data, error } = await authVerifier.auth.getUser(bearer);
+  if (error || !data.user) {
+    // Log only machine-readable diagnostics; never log the bearer or user identity.
+    console.warn("loyalty-card-access: caller token verification failed", {
+      status: error?.status ?? null,
+      code: error?.code ?? null,
+    });
+    return null;
+  }
+  const { data: owner, error: ownerError } = await admin.from("business_members").select("id")
     .eq("business_id", businessId).eq("user_id", data.user.id).eq("role", "owner").maybeSingle();
+  if (ownerError) {
+    console.error("loyalty-card-access: owner membership lookup failed", { code: ownerError.code });
+    return null;
+  }
   return owner ? data.user : null;
 }
 
