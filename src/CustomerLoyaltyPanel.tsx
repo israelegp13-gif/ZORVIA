@@ -21,6 +21,9 @@ export default function CustomerLoyaltyPanel({ businessId, businessName, custome
   const [notice, setNotice] = useState("");
   const [rewardToRedeem, setRewardToRedeem] = useState<string | null>(null);
   const [showClientPreview, setShowClientPreview] = useState(false);
+  const [cardLink, setCardLink] = useState("");
+  const [cardLinkBusy, setCardLinkBusy] = useState(false);
+  const [cardLinkNotice, setCardLinkNotice] = useState("");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,6 +87,33 @@ export default function CustomerLoyaltyPanel({ businessId, businessName, custome
     finally { setBusy(false); }
   }
 
+  async function manageCardLink(action: "issue" | "revoke") {
+    if (!membership) return;
+    setCardLinkBusy(true); setError(""); setCardLinkNotice("");
+    try {
+      const { data, error: invokeError } = await getSupabaseClient().functions.invoke("loyalty-card-access", {
+        body: { action, businessId, membershipId: membership.id },
+      });
+      if (invokeError) throw invokeError;
+      if (action === "issue" && data?.token) {
+        const url = `${window.location.origin}/cartao#${data.token}`;
+        setCardLink(url);
+        setCardLinkNotice("Link individual criado. Compartilhe somente com a cliente.");
+      } else {
+        setCardLink("");
+        setCardLinkNotice("Acesso ao cartão revogado.");
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Não foi possível gerenciar o acesso ao cartão.");
+    } finally { setCardLinkBusy(false); }
+  }
+
+  async function copyCardLink() {
+    if (!cardLink) return;
+    try { await navigator.clipboard.writeText(cardLink); setCardLinkNotice("Link copiado. Envie diretamente à cliente."); }
+    catch { setError("Não foi possível copiar automaticamente. Selecione e copie o link exibido."); }
+  }
+
   const progress = program ? Math.min(100, Math.max(0, stampCount % program.stamps_required) / program.stamps_required * 100) : 0;
   const currentStamps = program ? Math.max(0, stampCount % program.stamps_required) : 0;
 
@@ -103,6 +133,16 @@ export default function CustomerLoyaltyPanel({ businessId, businessName, custome
       : <div className="customer-loyalty-content">
           {program.status !== "active" && <div className="customer-loyalty-empty">Programa {program.status === "paused" ? "pausado" : "encerrado"}. O histórico e os benefícios desta cliente foram preservados.</div>}
           <div className="customer-loyalty-progress"><div className="customer-loyalty-progress-top"><span><Ticket size={15} /> Progresso atual</span><strong>{currentStamps} de {program.stamps_required} visitas</strong></div><div className="customer-loyalty-track"><span style={{ width: progress + "%" }} /></div><small>{Math.floor(stampCount / program.stamps_required)} benefício(s) conquistado(s) no histórico total.</small></div>
+          <div className="customer-loyalty-share">
+            <div><strong>Compartilhar com a cliente</strong><small>Crie um link individual, válido por 90 dias e revogável pelo estabelecimento.</small></div>
+            <div className="customer-loyalty-share-actions">
+              <button type="button" className="dashboard-secondary" disabled={cardLinkBusy} onClick={() => void manageCardLink("issue")}>{cardLinkBusy ? "Gerando..." : "Gerar link seguro"}</button>
+              <button type="button" className="dashboard-secondary" disabled={cardLinkBusy} onClick={() => void manageCardLink("revoke")}>Revogar acesso</button>
+            </div>
+            {cardLink && <div className="customer-loyalty-share-link"><input aria-label="Link do cartão da cliente" readOnly value={cardLink} onFocus={(event) => event.currentTarget.select()} /><button type="button" className="dashboard-primary" onClick={() => void copyCardLink()}>Copiar link</button></div>}
+            {cardLinkNotice && <small className="customer-loyalty-share-notice" role="status">{cardLinkNotice}</small>}
+            <small className="customer-loyalty-share-warning">Quem tiver o link poderá visualizar o cartão até a expiração ou revogação. Não compartilhe em grupos ou publicações.</small>
+          </div>
           <div className="customer-loyalty-preview-toggle">
             <div><strong>Cartão digital da cliente</strong><small>Prévia de como a participação pode aparecer para ela.</small></div>
             <button type="button" className="dashboard-secondary" aria-expanded={showClientPreview} onClick={() => setShowClientPreview((value) => !value)}>{showClientPreview ? <><EyeOff size={15} /> Ocultar prévia</> : <><Eye size={15} /> Visualizar cartão</>}</button>
