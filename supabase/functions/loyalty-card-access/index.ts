@@ -42,6 +42,10 @@ async function authenticateOwner(request: Request, businessId: string) {
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
+  const proxySecret = Deno.env.get("LOYALTY_CARD_PROXY_SECRET");
+  if (!proxySecret || request.headers.get("x-zorvia-proxy-secret") !== proxySecret) {
+    return json({ error: "Acesso não autorizado." }, 403);
+  }
   try {
     const body = await request.json();
     const action = body?.action;
@@ -125,8 +129,11 @@ Deno.serve(async (request) => {
     if (!membership || membership.status !== "active" || !membership.consented_at) return json({ error: "A cliente precisa ter adesão ativa e consentida." }, 409);
 
     if (action === "revoke") {
-      const { error } = await admin.from("loyalty_card_links").update({ revoked_at: new Date().toISOString() })
-        .eq("business_id", businessId).eq("membership_id", membershipId).is("revoked_at", null);
+      const { error } = await admin.rpc("revoke_loyalty_card_links", {
+        p_business_id: businessId,
+        p_membership_id: membershipId,
+        p_revoked_by: user.id,
+      });
       if (error) return json({ error: "Não foi possível revogar o acesso." }, 500);
       return json({ revoked: true });
     }
@@ -136,13 +143,14 @@ Deno.serve(async (request) => {
     const tokenHash = await sha256(token);
     const now = new Date();
     const expiresAt = new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
-    const { error: revokeError } = await admin.from("loyalty_card_links").update({ revoked_at: now.toISOString() })
-      .eq("business_id", businessId).eq("membership_id", membershipId).is("revoked_at", null);
-    if (revokeError) return json({ error: "Não foi possível atualizar o acesso anterior." }, 500);
-    const { error: insertError } = await admin.from("loyalty_card_links").insert({
-      business_id: businessId, membership_id: membershipId, token_hash: tokenHash, expires_at: expiresAt, created_by: user.id,
+    const { error: issueError } = await admin.rpc("issue_loyalty_card_link", {
+      p_business_id: businessId,
+      p_membership_id: membershipId,
+      p_token_hash: tokenHash,
+      p_expires_at: expiresAt,
+      p_created_by: user.id,
     });
-    if (insertError) return json({ error: "Não foi possível gerar o link do cartão." }, 500);
+    if (issueError) return json({ error: "Não foi possível gerar o link do cartão." }, 500);
     return json({ token, expiresAt });
   } catch (error) {
     console.error("loyalty-card-access error", error);
