@@ -1,6 +1,6 @@
 begin;
 
-select plan(50);
+select plan(56);
 
 -- Estrutura, isolamento e grants: todos os testes são executados no Postgres local.
 select has_table('public', 'loyalty_programs', 'programas existem');
@@ -267,6 +267,33 @@ select is(
   'visita anterior à retirada preserva elegibilidade temporal'
 );
 
+select lives_ok(
+  $q$select public.reverse_customer_visit('a2000000-0000-4000-8000-000000000005', 'Atendimento lançado em duplicidade')$q$,
+  'estorno de atendimento executa a reversão transacional'
+);
+select is(
+  (select reversed_at is not null from public.customer_visits where id = 'a2000000-0000-4000-8000-000000000005'),
+  true,
+  'atendimento permanece no histórico com status estornado'
+);
+select is(
+  (select count(*)::integer from public.loyalty_ledger
+   where event_type = 'reversal'
+     and reverses_entry_id = (select id from public.loyalty_ledger where source_visit_id = 'a2000000-0000-4000-8000-000000000005' and event_type = 'stamp')),
+  1,
+  'estorno de atendimento reverte o carimbo associado'
+);
+select is(
+  public.reverse_customer_visit('a2000000-0000-4000-8000-000000000005', 'Atendimento lançado em duplicidade')->>'status',
+  'already_reversed',
+  'repetição do estorno de atendimento é idempotente'
+);
+select is(
+  (select count(*)::integer from public.audit_events where action = 'customer_visit.reversed' and entity_id = 'a2000000-0000-4000-8000-000000000005'),
+  1,
+  'estorno de atendimento gera uma única trilha de auditoria'
+);
+
 -- Troca de identidade: usuário do tenant B não enxerga nem opera dados do tenant A.
 select set_config('request.jwt.claim.sub', '20000000-0000-4000-8000-000000000001', true);
 select set_config('request.jwt.claims', '{"sub":"20000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
@@ -286,14 +313,21 @@ select throws_ok(
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select throws_ok(
-  $$select public.reverse_loyalty_stamp(
+  $q$select public.reverse_loyalty_stamp(
     (select id from public.loyalty_ledger where source_visit_id = 'a2000000-0000-4000-8000-000000000002' and event_type = 'stamp'),
     'Tentativa sem papel gerencial',
     'test-reversal-key-unauthorized'
-  )$$,
+  )$q$,
   'P0001',
   'loyalty_manager_required',
   'atendente não pode estornar carimbo'
+);
+
+select throws_ok(
+  $q$select public.reverse_customer_visit('a2000000-0000-4000-8000-000000000004', 'Tentativa sem papel gerencial')$q$,
+  'P0001',
+  'customer_visit_reversal_manager_required',
+  'atendente não pode estornar atendimento'
 );
 
 reset role;

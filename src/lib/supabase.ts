@@ -64,9 +64,9 @@ export interface Database {
         Relationships: [];
       };
       customer_visits: {
-        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string };
-        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string };
-        Update: { id?: string; business_id?: string; customer_id?: string; service_name?: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by?: string; created_at?: string; updated_at?: string };
+        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string; reversed_at: string | null; reversed_by: string | null; reversal_reason: string | null };
+        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null };
+        Update: { id?: string; business_id?: string; customer_id?: string; service_name?: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by?: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null };
         Relationships: [];
       };
       business_hours: {
@@ -109,6 +109,10 @@ export interface Database {
       set_loyalty_program_status: {
         Args: { p_program_id: string; p_status: string };
         Returns: string;
+      };
+      reverse_customer_visit: {
+        Args: { p_visit_id: string; p_reason: string };
+        Returns: { status: string; visit_id: string; reversed_at?: string; loyalty_reversals?: unknown[] };
       };
     };
     Enums: Record<string, never>;
