@@ -42,6 +42,10 @@ async function authenticateOwner(request: Request, businessId: string) {
 Deno.serve(async (request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
+  const proxySecret = Deno.env.get("LOYALTY_CARD_PROXY_SECRET");
+  if (!proxySecret || request.headers.get("x-zorvia-proxy-secret") !== proxySecret) {
+    return json({ error: "Acesso não autorizado." }, 403);
+  }
   try {
     const body = await request.json();
     const action = body?.action;
