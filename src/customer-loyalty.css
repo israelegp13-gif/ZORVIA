@@ -30,3 +30,35 @@
 @keyframes loyalty-dialog-in{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(max-width:480px){.customer-loyalty-dialog{padding:19px}.customer-loyalty-dialog-actions{flex-direction:column-reverse}.customer-loyalty-dialog-actions button{width:100%}}
 @media(prefers-reduced-motion:reduce){.customer-loyalty-dialog{animation:none}}
+
+
+.customer-loyalty-preview-toggle{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:2px}
+.customer-loyalty-preview-toggle>div{display:grid;gap:3px}
+.customer-loyalty-preview-toggle strong{font-size:13px}
+.customer-loyalty-preview-toggle small{font-size:11px;color:var(--text-muted,#777)}
+.customer-loyalty-preview-toggle button{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;font-size:12px}
+.loyalty-client-card{position:relative;overflow:hidden;isolation:isolate;padding:22px;border:1px solid rgba(184,168,245,.35);border-radius:20px;color:#f4f2f8;background:radial-gradient(ellipse at 92% 8%,rgba(128,101,232,.36),transparent 42%),linear-gradient(145deg,#29243a 0%,#171321 72%);box-shadow:0 18px 48px rgba(23,19,33,.18);display:grid;gap:20px;animation:loyalty-card-in .24s ease-out}
+.loyalty-client-card:after{content:"";position:absolute;z-index:-1;width:190px;height:190px;right:-90px;bottom:-110px;border:1px solid rgba(184,168,245,.18);border-radius:50%;box-shadow:0 0 0 22px rgba(184,168,245,.035),0 0 0 44px rgba(184,168,245,.025)}
+.loyalty-client-card-top,.loyalty-client-card-progress>div:first-child,.loyalty-client-prize{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.loyalty-client-brand{font-size:11px;font-weight:800;letter-spacing:.08em}
+.loyalty-client-brand i{padding:0 5px;color:#b8a8f5;font-style:normal}
+.loyalty-client-chip{padding:5px 8px;border:1px solid rgba(184,168,245,.34);border-radius:999px;color:#d4cafa;font-size:9px;letter-spacing:.12em}
+.loyalty-client-greeting small,.loyalty-client-card-progress span,.loyalty-client-prize small{color:#b8a8f5;font-size:9px;font-weight:800;letter-spacing:.13em}
+.loyalty-client-greeting h4{max-width:440px;margin:8px 0 5px;font-size:clamp(19px,3vw,25px);line-height:1.2;letter-spacing:-.035em}
+.loyalty-client-greeting p{margin:0;color:rgba(244,242,248,.68);font-size:12px}
+.loyalty-client-stamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:8px}
+.loyalty-client-stamps span{display:grid;place-items:center;aspect-ratio:1;border:1px dashed rgba(184,168,245,.4);border-radius:12px;color:rgba(244,242,248,.45);background:rgba(255,255,255,.035)}
+.loyalty-client-stamps span.is-earned{border-style:solid;border-color:rgba(184,168,245,.6);color:#171321;background:linear-gradient(145deg,#d7cdfb,#9c87ec);box-shadow:0 5px 18px rgba(128,101,232,.22)}
+.loyalty-client-card-progress{display:grid;gap:9px}
+.loyalty-client-card-progress strong{font-size:12px;font-variant-numeric:tabular-nums}
+.loyalty-client-track{height:7px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.12)}
+.loyalty-client-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#8065e8,#c9bcff);transition:width .35s ease}
+.loyalty-client-prize{justify-content:flex-start;padding:13px;border:1px solid rgba(184,168,245,.22);border-radius:13px;background:rgba(255,255,255,.055)}
+.loyalty-client-prize-icon{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;color:#d9d0ff;background:rgba(128,101,232,.2)}
+.loyalty-client-prize>div{flex:1;display:grid;gap:4px}
+.loyalty-client-prize strong{font-size:13px}
+.loyalty-client-prize>svg{color:#b8a8f5}
+.loyalty-client-footnote{margin:0;color:rgba(244,242,248,.56);font-size:10px;line-height:1.5}
+@keyframes loyalty-card-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.customer-loyalty-preview-toggle{align-items:flex-start;flex-direction:column}.customer-loyalty-preview-toggle button{width:100%;justify-content:center}.loyalty-client-card{padding:17px;gap:17px}.loyalty-client-stamps{gap:6px}.loyalty-client-stamps span{border-radius:9px}}
+@media(prefers-reduced-motion:reduce){.loyalty-client-card{animation:none}.loyalty-client-track span{transition:none}}
