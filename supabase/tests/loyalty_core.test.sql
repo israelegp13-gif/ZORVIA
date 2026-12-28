@@ -268,7 +268,7 @@ select is(
 );
 
 select lives_ok(
-  $select public.reverse_customer_visit('a2000000-0000-4000-8000-000000000005', 'Atendimento lançado em duplicidade')$,
+  $q$select public.reverse_customer_visit('a2000000-0000-4000-8000-000000000005', 'Atendimento lançado em duplicidade')$q$,
   'estorno de atendimento executa a reversão transacional'
 );
 select is(
@@ -313,18 +313,18 @@ select throws_ok(
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select set_config('request.jwt.claims', '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}', true);
 select throws_ok(
-  $select public.reverse_loyalty_stamp(
+  $q$select public.reverse_loyalty_stamp(
     (select id from public.loyalty_ledger where source_visit_id = 'a2000000-0000-4000-8000-000000000002' and event_type = 'stamp'),
     'Tentativa sem papel gerencial',
     'test-reversal-key-unauthorized'
-  )$,
+  )$q$,
   'P0001',
   'loyalty_manager_required',
   'atendente não pode estornar carimbo'
 );
 
 select throws_ok(
-  $select public.reverse_customer_visit('a2000000-0000-4000-8000-000000000004', 'Tentativa sem papel gerencial')$,
+  $q$select public.reverse_customer_visit('a2000000-0000-4000-8000-000000000004', 'Tentativa sem papel gerencial')$q$,
   'P0001',
   'customer_visit_reversal_manager_required',
   'atendente não pode estornar atendimento'
