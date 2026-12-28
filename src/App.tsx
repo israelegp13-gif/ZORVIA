@@ -5,6 +5,7 @@ import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 import LandingPage from "./LandingPage";
 import LoyaltyPanel from "./LoyaltyPanel";
 import CustomerLoyaltyPanel from "./CustomerLoyaltyPanel";
+import PublicLoyaltyCard from "./PublicLoyaltyCard";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -624,6 +625,7 @@ function Workspace({ session, business, onSignOut, onBusinessUpdated }: { sessio
 
 
 function App() {
+  const cardToken = window.location.pathname.match(/^\\/cartao\\/([A-Za-z0-9_-]+)\\/?$/)?.[1] ?? "";
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -678,6 +680,7 @@ function App() {
     setBusiness(null);
   }
 
+  if (cardToken) return <PublicLoyaltyCard token={cardToken} />;
   if (!isPlatformRoute) return <LandingPage />;
   if (loading) return <main className="auth-loading"><LoaderCircle className="spin" size={24} /><span>Preparando seu espaço...</span></main>;
   const isPasswordRecovery = window.location.hash.includes("type=recovery");
