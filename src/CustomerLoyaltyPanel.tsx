@@ -19,6 +19,7 @@ export default function CustomerLoyaltyPanel({ businessId, customerId, customerN
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [rewardToRedeem, setRewardToRedeem] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -71,12 +72,12 @@ export default function CustomerLoyaltyPanel({ businessId, customerId, customerN
   }
 
   async function redeemReward(rewardId: string) {
-    if (!window.confirm("Confirmar que a cliente recebeu este benefício? O resgate não poderá ser desfeito.")) return;
     setBusy(true); setError(""); setNotice("");
     try {
       const { data, error: redeemError } = await getSupabaseClient().rpc("redeem_loyalty_reward", { p_reward_id: rewardId, p_notes: null });
       if (redeemError) throw redeemError;
       setNotice(data?.status === "redeemed" ? "Benefício marcado como resgatado." : "O benefício não está mais disponível.");
+      setRewardToRedeem(null);
       await load();
     } catch (e) { setError(e instanceof Error ? e.message : "Não foi possível resgatar o benefício."); }
     finally { setBusy(false); }
@@ -101,9 +102,20 @@ export default function CustomerLoyaltyPanel({ businessId, customerId, customerN
       : <div className="customer-loyalty-content">
           {program.status !== "active" && <div className="customer-loyalty-empty">Programa {program.status === "paused" ? "pausado" : "encerrado"}. O histórico e os benefícios desta cliente foram preservados.</div>}
           <div className="customer-loyalty-progress"><div className="customer-loyalty-progress-top"><span><Ticket size={15} /> Progresso atual</span><strong>{currentStamps} de {program.stamps_required} visitas</strong></div><div className="customer-loyalty-track"><span style={{ width: progress + "%" }} /></div><small>{Math.floor(stampCount / program.stamps_required)} benefício(s) conquistado(s) no histórico total.</small></div>
-          <div className="customer-loyalty-rewards"><strong>Benefícios</strong>{rewards.length ? rewards.map((reward) => <article className="customer-loyalty-reward" key={reward.id}><div><b>{reward.title_snapshot}</b><small>{reward.status === "available" ? "Disponível" : reward.status === "redeemed" ? "Resgatado" : reward.status === "expired" ? "Expirado" : "Revogado"}{reward.expires_at ? " • válido até " + new Intl.DateTimeFormat("pt-BR").format(new Date(reward.expires_at)) : ""}</small>{reward.description_snapshot && <small>{reward.description_snapshot}</small>}</div>{reward.status === "available" && <button type="button" className="dashboard-secondary" disabled={busy} onClick={() => void redeemReward(reward.id)}>Registrar resgate</button>}</article>) : <p className="customer-loyalty-muted">Nenhum benefício emitido até agora.</p>}</div>
+          <div className="customer-loyalty-rewards"><strong>Benefícios</strong>{rewards.length ? rewards.map((reward) => <article className="customer-loyalty-reward" key={reward.id}><div><b>{reward.title_snapshot}</b><small>{reward.status === "available" ? "Disponível" : reward.status === "redeemed" ? "Resgatado" : reward.status === "expired" ? "Expirado" : "Revogado"}{reward.expires_at ? " • válido até " + new Intl.DateTimeFormat("pt-BR").format(new Date(reward.expires_at)) : ""}</small>{reward.description_snapshot && <small>{reward.description_snapshot}</small>}</div>{reward.status === "available" && <button type="button" className="dashboard-secondary" disabled={busy} onClick={() => setRewardToRedeem(reward.id)}>Registrar resgate</button>}</article>) : <p className="customer-loyalty-muted">Nenhum benefício emitido até agora.</p>}</div>
           <div className="customer-loyalty-events"><strong>Atividade recente</strong>{events.slice(0, 6).map((event) => <div key={event.id}><span>{event.event_type === "stamp" ? "Visita contabilizada" : event.event_type === "reversal" ? "Estorno de carimbo" : event.event_type === "reward_issued" ? "Benefício conquistado" : event.event_type === "reward_redeemed" ? "Benefício resgatado" : event.event_type}</span><small>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(event.created_at))}</small></div>)}</div>
           <p className="customer-loyalty-muted"><CheckCircle2 size={14} /> Participação registrada em {new Intl.DateTimeFormat("pt-BR").format(new Date(membership.joined_at))}. Carimbos são gerados por atendimentos registrados após a adesão.</p>
         </div>}
+    {rewardToRedeem && <div className="customer-loyalty-dialog-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget && !busy) setRewardToRedeem(null); }}>
+      <section className="customer-loyalty-dialog" role="dialog" aria-modal="true" aria-labelledby="loyalty-redemption-title" aria-describedby="loyalty-redemption-description">
+        <div className="auth-kicker"><Gift size={13} /> CONFIRMAÇÃO DE BENEFÍCIO</div>
+        <h4 id="loyalty-redemption-title">Confirmar resgate?</h4>
+        <p id="loyalty-redemption-description">Confirme somente depois que a cliente receber o benefício. Este registro ficará no histórico e não poderá ser desfeito.</p>
+        <div className="customer-loyalty-dialog-actions">
+          <button type="button" className="dashboard-secondary" disabled={busy} onClick={() => setRewardToRedeem(null)}>Voltar</button>
+          <button type="button" className="dashboard-primary" disabled={busy} onClick={() => void redeemReward(rewardToRedeem)}>{busy ? "Registrando..." : "Confirmar resgate"}</button>
+        </div>
+      </section>
+    </div>}
   </section>;
 }
