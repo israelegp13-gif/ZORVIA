@@ -479,7 +479,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                 {error && <div className="form-alert error" role="alert">{error}</div>}
                 <div className="customer-edit-actions"><button type="button" className="dashboard-secondary" onClick={() => setSelectedCustomer(null)}>Cancelar</button><button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Check size={16} /> Salvar alterações</>}</button></div>
               </form>
-              <CustomerLoyaltyPanel businessId={business.id} customerId={selectedCustomer.id} customerName={selectedCustomer.full_name} refreshKey={loyaltyRefreshKey} />
+              <CustomerLoyaltyPanel businessId={business.id} businessName={business.name} customerId={selectedCustomer.id} customerName={selectedCustomer.full_name} refreshKey={loyaltyRefreshKey} />
               <section className="visit-history">
                 <div className="visit-section-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h3><History size={17} /> Histórico de atendimentos</h3><p>Registre os serviços realizados e mantenha a trajetória desta cliente organizada.</p></div><span className="visit-count">{visits.length} {visits.length === 1 ? "registro" : "registros"}</span></div>
                 <form className="visit-form" onSubmit={createVisit}>
