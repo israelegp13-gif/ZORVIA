@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, Eye, EyeOff, Gift, LoaderCircle, Sparkles, Ticket } from "lucide-react";
 import { getSupabaseClient } from "./lib/supabase";
+import { callLoyaltyCardAccess } from "./lib/loyalty-card-api";
 import "./customer-loyalty.css";
 
 type Program = { id: string; name: string; status: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string };
@@ -91,10 +92,9 @@ export default function CustomerLoyaltyPanel({ businessId, businessName, custome
     if (!membership) return;
     setCardLinkBusy(true); setError(""); setCardLinkNotice("");
     try {
-      const { data, error: invokeError } = await getSupabaseClient().functions.invoke("loyalty-card-access", {
-        body: { action, businessId, membershipId: membership.id },
+      const data = await callLoyaltyCardAccess<{ token?: string; expiresAt?: string; revoked?: boolean }>({
+        action, businessId, membershipId: membership.id,
       });
-      if (invokeError) throw invokeError;
       if (action === "issue" && data?.token) {
         const url = `${window.location.origin}/cartao#${data.token}`;
         setCardLink(url);
