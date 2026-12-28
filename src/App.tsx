@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History, Gift } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Clock3, Plus, CalendarDays, History, Gift, RotateCcw } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 import LandingPage from "./LandingPage";
@@ -209,7 +209,7 @@ const weekDays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Q
 
 
 type CustomerRecord = { id: string; full_name: string; email: string | null; phone: string | null; notes: string | null; communication_consent: boolean; created_at: string };
-type VisitRecord = { id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | string | null; notes: string | null };
+type VisitRecord = { id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | string | null; notes: string | null; reversed_at?: string | null; reversal_reason?: string | null };
 type ServiceOption = { id: string; name: string; price: number | string };
 type ProfessionalOption = { id: string; display_name: string };
 
@@ -322,7 +322,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
       try {
         const { data, error: visitsError } = await getSupabaseClient()
           .from("customer_visits")
-          .select("id,service_name,professional_name,occurred_at,amount,notes")
+          .select("id,service_name,professional_name,occurred_at,amount,notes,reversed_at,reversal_reason")
           .eq("business_id", business.id)
           .eq("customer_id", customerId)
           .order("occurred_at", { ascending: false });
@@ -372,6 +372,46 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
       setNotice(loyaltyError ? "Atendimento salvo no histórico. A atualização da fidelidade precisa ser verificada." : loyaltyResult?.status === "recorded" ? "Atendimento registrado e progresso de fidelidade atualizado." : "Atendimento registrado no histórico.");
     } catch (visitError) {
       setError(visitError instanceof Error ? visitError.message : "Não foi possível registrar o atendimento.");
+    } finally { setVisitBusy(false); }
+  }
+
+  async function reverseVisit(visit: VisitRecord) {
+    if (!selectedCustomer || visit.reversed_at) return;
+    const reason = window.prompt("Informe o motivo do estorno (obrigatório):");
+    if (reason === null) return;
+    if (reason.trim().length < 3) {
+      setError("Informe um motivo com pelo menos 3 caracteres.");
+      return;
+    }
+    const confirmed = window.confirm(
+      "Confirmar o estorno deste atendimento? O registro será preservado no histórico. Carimbos relacionados serão revertidos e benefícios ainda disponíveis poderão ser revogados. Se um benefício já tiver sido resgatado, a operação será bloqueada."
+    );
+    if (!confirmed) return;
+    setVisitBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: reversalError } = await getSupabaseClient().rpc("reverse_customer_visit", {
+        p_visit_id: visit.id,
+        p_reason: reason.trim(),
+      });
+      if (reversalError) throw reversalError;
+      if (data?.status === "already_reversed") {
+        setNotice("Este atendimento já havia sido estornado.");
+      } else {
+        setNotice("Atendimento estornado. O histórico foi preservado e a fidelidade foi atualizada.");
+      }
+      setVisits((items) => items.map((item) => item.id === visit.id
+        ? { ...item, reversed_at: data?.reversed_at ?? new Date().toISOString(), reversal_reason: reason.trim() }
+        : item));
+      setLoyaltyRefreshKey((value) => value + 1);
+    } catch (reversalError) {
+      const message = reversalError instanceof Error ? reversalError.message : "Não foi possível estornar o atendimento.";
+      if (/loyalty_reversal_blocked_reward_already_redeemed/.test(message)) {
+        setError("Estorno bloqueado: este atendimento afetaria um benefício que já foi resgatado. Nenhuma alteração foi aplicada.");
+      } else if (/customer_visit_reversal_manager_required|loyalty_manager_required/.test(message)) {
+        setError("Somente a proprietária, administradora ou gerente pode estornar atendimentos.");
+      } else {
+        setError(message);
+      }
     } finally { setVisitBusy(false); }
   }
 
@@ -467,7 +507,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
                   <button className="dashboard-primary" type="submit" disabled={visitBusy}>{visitBusy ? <><LoaderCircle className="spin" size={16} /> Registrando...</> : <><Plus size={16} /> Registrar atendimento</>}</button>
                 </form>
                 <div className="visit-list">
-                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className="visit-row" key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong></article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
+                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className={`visit-row${visit.reversed_at ? " visit-row-reversed" : ""}`} key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.reversed_at && <small className="visit-reversed-label">Estornado • {visit.reversal_reason}</small>}{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong>{visit.reversed_at ? <span className="visit-reversed-badge">Estornado</span> : <button type="button" className="visit-reverse-button" disabled={visitBusy} onClick={() => void reverseVisit(visit)} aria-label={`Estornar atendimento: ${visit.service_name}`} title="Estornar atendimento"><RotateCcw size={14} /> <span>Estornar</span></button>}</article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
                 </div>
               </section>
             </section>
