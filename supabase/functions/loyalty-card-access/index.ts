@@ -49,8 +49,8 @@ const authVerifier = createClient(url, getAuthVerificationKey(), {
   auth: { persistSession: false, autoRefreshToken: false },
 });
 
-async function authenticateOwner(request: Request, businessId: string) {
-  const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
+async function authenticateCaller(request: Request) {
+  const bearer = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
   if (!bearer) return null;
   const { data, error } = await authVerifier.auth.getUser(bearer);
   if (error || !data.user) {
@@ -61,13 +61,7 @@ async function authenticateOwner(request: Request, businessId: string) {
     });
     return null;
   }
-  const { data: owner, error: ownerError } = await admin.from("business_members").select("id")
-    .eq("business_id", businessId).eq("user_id", data.user.id).eq("role", "owner").maybeSingle();
-  if (ownerError) {
-    console.error("loyalty-card-access: owner membership lookup failed", { code: ownerError.code });
-    return null;
-  }
-  return owner ? data.user : null;
+  return data.user;
 }
 
 Deno.serve(async (request) => {
@@ -152,12 +146,11 @@ Deno.serve(async (request) => {
     const businessId = typeof body.businessId === "string" ? body.businessId : "";
     const membershipId = typeof body.membershipId === "string" ? body.membershipId : "";
     if (!/^[0-9a-f-]{36}$/i.test(businessId) || !/^[0-9a-f-]{36}$/i.test(membershipId)) return json({ error: "Dados inválidos." }, 400);
-    const user = await authenticateOwner(request, businessId);
+    // The privileged RPCs validate owner membership and active/consented enrollment
+    // atomically under SECURITY DEFINER. Avoid direct table SELECTs here: service_role
+    // intentionally has no broad SELECT grant on tenant tables.
+    const user = await authenticateCaller(request);
     if (!user) return json({ error: "Acesso não autorizado." }, 403);
-
-    const { data: membership } = await admin.from("loyalty_memberships")
-      .select("id,status,business_id,consented_at").eq("id", membershipId).eq("business_id", businessId).maybeSingle();
-    if (!membership || membership.status !== "active" || !membership.consented_at) return json({ error: "A cliente precisa ter adesão ativa e consentida." }, 409);
 
     if (action === "revoke") {
       const { error } = await admin.rpc("revoke_loyalty_card_links", {
@@ -165,6 +158,8 @@ Deno.serve(async (request) => {
         p_membership_id: membershipId,
         p_revoked_by: user.id,
       });
+      if (error?.message?.includes("loyalty_card_owner_required")) return json({ error: "Acesso não autorizado." }, 403);
+      if (error?.message?.includes("loyalty_membership_not_found")) return json({ error: "Adesão não encontrada." }, 404);
       if (error) return json({ error: "Não foi possível revogar o acesso." }, 500);
       return json({ revoked: true });
     }
@@ -181,6 +176,10 @@ Deno.serve(async (request) => {
       p_expires_at: expiresAt,
       p_created_by: user.id,
     });
+    if (issueError?.message?.includes("loyalty_card_owner_required")) return json({ error: "Acesso não autorizado." }, 403);
+    if (issueError?.message?.includes("active_consented_loyalty_membership_required")) {
+      return json({ error: "A cliente precisa ter adesão ativa e consentida." }, 409);
+    }
     if (issueError) return json({ error: "Não foi possível gerar o link do cartão." }, 500);
     return json({ token, expiresAt });
   } catch (error) {
