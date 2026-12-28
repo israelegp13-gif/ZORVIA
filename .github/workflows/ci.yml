@@ -41,7 +41,7 @@ jobs:
       - name: Setup Supabase CLI
         uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.67.1
       - name: Start isolated local Supabase stack
         run: supabase start
       - name: Run pgTAP database suite
@@ -54,4 +54,9 @@ jobs:
         run: bash scripts/test-loyalty-concurrency.sh
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        run: |
+          if command -v supabase >/dev/null 2>&1; then
+            supabase stop --no-backup
+          else
+            echo "Supabase CLI was not installed; nothing to stop."
+          fi

@@ -229,3 +229,17 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
 
 /* Símbolo oficial da ZORVIA ao lado do nome */
 .wordmark::before { content: ""; display: inline-block; width: 1.5em; height: 1.5em; margin-right: .4em; vertical-align: -.45em; background: url("/brand/zorvia-symbol.png") center / contain no-repeat; }
+
+/* In-app visit reversal dialog: avoids browser-native prompt/confirm dialogs. */
+.visit-reversal-overlay{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px;background:rgba(13,10,20,.68);backdrop-filter:blur(7px)}
+.visit-reversal-dialog{width:min(100%,480px);max-height:min(90vh,680px);overflow:auto;padding:26px;border:1px solid rgba(184,168,245,.28);border-radius:20px;background:var(--surface,#fff);color:var(--text,#211d2b);box-shadow:0 24px 80px rgba(0,0,0,.3);display:grid;gap:12px}
+.visit-reversal-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:rgba(128,101,232,.13);color:#8065e8}
+.visit-reversal-dialog h3{margin:0;font-size:19px}
+.visit-reversal-dialog p{margin:0;color:var(--text-muted,#777);font-size:13px;line-height:1.6}
+.visit-reversal-dialog label{font-size:13px;font-weight:650;margin-top:5px}
+.visit-reversal-dialog textarea{width:100%;min-height:94px;resize:vertical;border:1px solid var(--border,#ddd);border-radius:11px;padding:11px;background:var(--background,#fff);color:inherit;font:inherit;font-size:13px}
+.visit-reversal-dialog>small{color:var(--text-muted,#777);font-size:11px;text-align:right;margin-top:-7px}
+.visit-reversal-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;margin-top:7px}
+.visit-reversal-confirm{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 14px;border:0;border-radius:10px;background:#8065e8;color:white;font-weight:650;cursor:pointer}
+.visit-reversal-confirm:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:520px){.visit-reversal-overlay{padding:12px;align-items:end}.visit-reversal-dialog{padding:20px;border-radius:18px 18px 14px 14px}.visit-reversal-actions>*{flex:1}}
