@@ -669,7 +669,8 @@ function App() {
   }, []);
 
   useEffect(() => {
-    if (!session || !isSupabaseConfigured) { setBusiness(null); setBusinesses([]); return; }
+    const userId = session?.user.id;
+    if (!userId || !isSupabaseConfigured) { setBusiness(null); setBusinesses([]); return; }
     let active = true;
     setBusiness(null);
     setBusinesses([]);
@@ -677,7 +678,7 @@ function App() {
     async function loadBusiness() {
       try {
         const supabase = getSupabaseClient();
-        const { data: memberships, error: memberError } = await supabase.from("business_members").select("business_id").eq("user_id", session.user.id);
+        const { data: memberships, error: memberError } = await supabase.from("business_members").select("business_id").eq("user_id", userId);
         if (memberError) throw memberError;
         if (!memberships?.length) { if (active) { setBusiness(null); setBusinesses([]); } return; }
         const ids = [...new Set(memberships.map((membership) => membership.business_id))];
@@ -691,7 +692,7 @@ function App() {
         const available = data ?? [];
         setBusinesses(available);
         if (!available.length) { setBusiness(null); return; }
-        const storageKey = `zorvia:last-business:${session.user.id}`;
+        const storageKey = `zorvia:last-business:${userId}`;
         let rememberedId = "";
         try { rememberedId = window.localStorage.getItem(storageKey) ?? ""; } catch { /* armazenamento indisponível */ }
         const selected = available.find((item) => item.id === rememberedId) ?? available[0];
