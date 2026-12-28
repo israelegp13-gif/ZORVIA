@@ -214,7 +214,21 @@ type VisitRecord = { id: string; service_name: string; professional_name: string
 type ServiceOption = { id: string; name: string; price: number | string };
 type ProfessionalOption = { id: string; display_name: string };
 
-function CustomerDashboard({ session, business, onSignOut }: { session: Session; business: Business; onSignOut: () => void }) {
+function BusinessSwitcher({ businesses, business, onChange }: { businesses: Business[]; business: Business; onChange: (business: Business) => void }) {
+  return (
+    <label className="business-switcher">
+      <span>Estabelecimento atual</span>
+      <select aria-label="Selecionar estabelecimento" value={business.id} onChange={(event) => {
+        const selected = businesses.find((item) => item.id === event.target.value);
+        if (selected) onChange(selected);
+      }}>
+        {businesses.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
+function CustomerDashboard({ session, business, businesses, onBusinessChange, onSignOut }: { session: Session; business: Business; businesses: Business[]; onBusinessChange: (business: Business) => void; onSignOut: () => void }) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [serviceCount, setServiceCount] = useState(0);
   const [professionalCount, setProfessionalCount] = useState(0);
@@ -435,7 +449,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
 
   return (
     <main className="dashboard-shell">
-      <header className="dashboard-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="dashboard-account"><span className="business-chip">{business.name}</span><span className="account-email">{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
+      <header className="dashboard-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="dashboard-account">{businesses.length > 1 ? <BusinessSwitcher businesses={businesses} business={business} onChange={onBusinessChange} /> : <span className="business-chip">{business.name}</span>}<span className="account-email">{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
       <div className="dashboard-layout">
         <aside className="dashboard-sidebar">
           <div className="sidebar-label">ESPAÇO DE TRABALHO</div><a className="sidebar-link active" href="#visao-geral"><Sparkles size={17} /> Visão geral</a><a className="sidebar-link" href="#clientes"><Users size={17} /> Clientes <span>{customers.length}</span></a><a className="sidebar-link" href="#fidelidade"><Gift size={17} /> Fidelidade</a>
@@ -522,7 +536,7 @@ function CustomerDashboard({ session, business, onSignOut }: { session: Session;
   );
 }
 
-function Workspace({ session, business, onSignOut, onBusinessUpdated }: { session: Session; business: Business; onSignOut: () => void; onBusinessUpdated: (business: Business) => void }) {
+function Workspace({ session, business, businesses, onBusinessChange, onSignOut, onBusinessUpdated }: { session: Session; business: Business; businesses: Business[]; onBusinessChange: (business: Business) => void; onSignOut: () => void; onBusinessUpdated: (business: Business) => void }) {
   const [step, setStep] = useState(Math.min(4, Math.max(2, business.onboarding_step ?? 2)));
   const [services, setServices] = useState<ServiceDraft[]>([{ name: "", duration_minutes: 60, price: "" }]);
   const [professionals, setProfessionals] = useState<ProfessionalDraft[]>([{ display_name: "", phone: "", email: "" }]);
@@ -597,10 +611,10 @@ function Workspace({ session, business, onSignOut, onBusinessUpdated }: { sessio
   }
 
   const progress = saved ? 100 : step === 2 ? 50 : step === 3 ? 75 : 90;
-  if (saved) return <CustomerDashboard session={session} business={business} onSignOut={onSignOut} />;
+  if (saved) return <CustomerDashboard session={session} business={business} businesses={businesses} onBusinessChange={onBusinessChange} onSignOut={onSignOut} />;
   return (
     <main className="workspace-shell">
-      <header className="workspace-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="workspace-user"><span>{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
+      <header className="workspace-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="workspace-user">{businesses.length > 1 && <BusinessSwitcher businesses={businesses} business={business} onChange={onBusinessChange} />}<span>{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
       <section className="setup-card onboarding-card">
         <div className="setup-icon"><Sparkles size={23} /></div>
         <div className="auth-kicker">CONFIGURAÇÃO INICIAL • {business.name}</div>
@@ -629,6 +643,7 @@ function App() {
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
+  const [businesses, setBusinesses] = useState<Business[]>([]);
   const [loading, setLoading] = useState(true);
   const [workspaceError, setWorkspaceError] = useState("");
 
@@ -647,37 +662,61 @@ function App() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (active) {
         setSession(nextSession);
-        if (!nextSession) setBusiness(null);
+        if (!nextSession) { setBusiness(null); setBusinesses([]); }
+        else if (nextSession.user.id !== session?.user.id) { setBusiness(null); setBusinesses([]); }
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
   }, []);
 
   useEffect(() => {
-    if (!session || !isSupabaseConfigured) { setBusiness(null); return; }
+    if (!session || !isSupabaseConfigured) { setBusiness(null); setBusinesses([]); return; }
     let active = true;
+    setBusiness(null);
+    setBusinesses([]);
+    setWorkspaceError("");
     async function loadBusiness() {
       try {
         const supabase = getSupabaseClient();
-        const { data: memberships, error: memberError } = await supabase.from("business_members").select("business_id").eq("user_id", session!.user.id);
+        const { data: memberships, error: memberError } = await supabase.from("business_members").select("business_id").eq("user_id", session.user.id);
         if (memberError) throw memberError;
-        if (!memberships?.length) { if (active) setBusiness(null); return; }
-        const ids = memberships.map((membership) => membership.business_id);
-        const { data, error: businessError } = await supabase.from("businesses").select("id,name,slug,segment,onboarding_step").in("id", ids).limit(1).maybeSingle();
+        if (!memberships?.length) { if (active) { setBusiness(null); setBusinesses([]); } return; }
+        const ids = [...new Set(memberships.map((membership) => membership.business_id))];
+        const { data, error: businessError } = await supabase.from("businesses")
+          .select("id,name,slug,segment,onboarding_step")
+          .in("id", ids)
+          .order("name", { ascending: true })
+          .order("id", { ascending: true });
         if (businessError) throw businessError;
-        if (active) setBusiness(data);
+        if (!active) return;
+        const available = data ?? [];
+        setBusinesses(available);
+        if (!available.length) { setBusiness(null); return; }
+        const storageKey = `zorvia:last-business:${session.user.id}`;
+        let rememberedId = "";
+        try { rememberedId = window.localStorage.getItem(storageKey) ?? ""; } catch { /* armazenamento indisponível */ }
+        const selected = available.find((item) => item.id === rememberedId) ?? available[0];
+        setBusiness(selected);
+        try { window.localStorage.setItem(storageKey, selected.id); } catch { /* armazenamento indisponível */ }
       } catch (error) {
         if (active) setWorkspaceError(getFriendlyError(error));
       }
     }
     void loadBusiness();
     return () => { active = false; };
-  }, [session]);
+  }, [session?.user.id]);
 
   async function signOut() {
     await getSupabaseClient().auth.signOut();
     setSession(null);
     setBusiness(null);
+    setBusinesses([]);
+  }
+
+  function changeBusiness(nextBusiness: Business) {
+    if (!session || nextBusiness.id === business?.id || !businesses.some((item) => item.id === nextBusiness.id)) return;
+    try { window.localStorage.setItem(`zorvia:last-business:${session.user.id}`, nextBusiness.id); } catch { /* armazenamento indisponível */ }
+    setBusiness(nextBusiness);
   }
 
   if (cardToken) return <PublicLoyaltyCard token={cardToken} />;
@@ -687,7 +726,7 @@ function App() {
   if (!session || isPasswordRecovery) return <AuthScreen onAuthenticated={setSession} />;
   if (workspaceError) return <main className="auth-loading"><p>{workspaceError}</p><button className="logout-button" onClick={signOut}>Sair e tentar novamente</button></main>;
   if (!business) return <BusinessSetup session={session} onCreated={setBusiness} onSignOut={signOut} />;
-  return <Workspace session={session} business={business} onBusinessUpdated={setBusiness} onSignOut={signOut} />;
+  return <Workspace key={business.id} session={session} business={business} businesses={businesses} onBusinessChange={changeBusiness} onBusinessUpdated={setBusiness} onSignOut={signOut} />;
 }
 
 export default App;
