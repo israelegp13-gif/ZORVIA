@@ -50,7 +50,7 @@ const authVerifier = createClient(url, getAuthVerificationKey(), {
 });
 
 async function authenticateCaller(request: Request) {
-  const bearer = request.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+  const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!bearer) return null;
   const { data, error } = await authVerifier.auth.getUser(bearer);
   if (error || !data.user) {
