@@ -19,17 +19,15 @@ async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
-function getSecretKey() {
-  const keys = Deno.env.get("SUPABASE_SECRET_KEYS");
-  if (keys) {
-    try { const parsed = JSON.parse(keys); if (parsed.default) return parsed.default as string; } catch { /* legacy fallback */ }
-  }
-  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if (!legacy) throw new Error("Backend secret is not configured.");
-  return legacy;
+function getServiceRoleKey() {
+  // supabase-js currently sends its API key as both apikey and Authorization.
+  // The legacy service_role value is a JWT and remains compatible with this client setup.
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (!key) throw new Error("Backend service role key is not configured.");
+  return key;
 }
 const url = Deno.env.get("SUPABASE_URL")!;
-const admin = createClient(url, getSecretKey(), { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = createClient(url, getServiceRoleKey(), { auth: { persistSession: false, autoRefreshToken: false } });
 
 async function authenticateOwner(request: Request, businessId: string) {
   const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
