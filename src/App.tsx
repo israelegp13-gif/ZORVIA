@@ -663,7 +663,6 @@ function App() {
       if (active) {
         setSession(nextSession);
         if (!nextSession) { setBusiness(null); setBusinesses([]); }
-        else if (nextSession.user.id !== session?.user.id) { setBusiness(null); setBusinesses([]); }
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
