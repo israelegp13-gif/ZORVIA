@@ -60,14 +60,24 @@ Deno.serve(async (request) => {
         .eq("id", link.membership_id).eq("business_id", link.business_id).maybeSingle();
       if (!membership || membership.status !== "active") return json({ error: "Cartão indisponível ou link expirado." }, 404);
 
-      const [ledgerResult, rewardResult] = await Promise.all([
-        admin.from("loyalty_ledger").select("event_type,quantity,created_at")
-          .eq("business_id", link.business_id).eq("membership_id", link.membership_id).order("created_at", { ascending: false }).limit(100),
+      const [rewardResult] = await Promise.all([
         admin.from("loyalty_rewards").select("title_snapshot,status,issued_at,expires_at")
           .eq("business_id", link.business_id).eq("membership_id", link.membership_id).order("issued_at", { ascending: false }).limit(20),
       ]);
-      if (ledgerResult.error || rewardResult.error) return json({ error: "Não foi possível carregar o cartão agora." }, 503);
-      const events = ledgerResult.data ?? [];
+      if (rewardResult.error) return json({ error: "Não foi possível carregar o cartão agora." }, 503);
+
+      // Read the complete ledger in bounded pages so the displayed progress never
+      // silently becomes inaccurate for long-standing loyalty members.
+      const events: { event_type: string; quantity: number; created_at: string }[] = [];
+      for (let offset = 0; ; offset += 500) {
+        const { data: page, error: ledgerError } = await admin.from("loyalty_ledger")
+          .select("event_type,quantity,created_at")
+          .eq("business_id", link.business_id).eq("membership_id", link.membership_id)
+          .order("created_at", { ascending: false }).range(offset, offset + 499);
+        if (ledgerError) return json({ error: "Não foi possível carregar o cartão agora." }, 503);
+        events.push(...(page ?? []));
+        if (!page || page.length < 500) break;
+      }
       const stamps = events.reduce((sum, event) => {
         if (event.event_type === "stamp") return sum + event.quantity;
         if (event.event_type === "reversal") return sum - event.quantity;
