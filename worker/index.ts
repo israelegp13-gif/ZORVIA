@@ -2,6 +2,7 @@ interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   LOYALTY_CARD_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
   SUPABASE_URL: string;
+  LOYALTY_CARD_PROXY_SECRET: string;
 }
 
 const endpoint = "/api/loyalty-card-access";
@@ -72,7 +73,13 @@ export default {
       return json({ error: "Solicitação inválida." }, 400, url.origin);
     }
 
-    const headers = new Headers({ "Content-Type": "application/json" });
+    if (!env.LOYALTY_CARD_PROXY_SECRET) {
+      return json({ error: "Proteção do endpoint não configurada." }, 503, url.origin);
+    }
+    const headers = new Headers({
+      "Content-Type": "application/json",
+      "x-zorvia-proxy-secret": env.LOYALTY_CARD_PROXY_SECRET,
+    });
     const apikey = request.headers.get("apikey");
     const authorization = request.headers.get("Authorization");
     if (apikey) headers.set("apikey", apikey);
