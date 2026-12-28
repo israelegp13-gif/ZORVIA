@@ -625,7 +625,7 @@ function Workspace({ session, business, onSignOut, onBusinessUpdated }: { sessio
 
 
 function App() {
-  const cardToken = window.location.pathname.match(/^\\/cartao\\/([A-Za-z0-9_-]+)\\/?$/)?.[1] ?? "";
+  const cardToken = window.location.pathname === "/cartao" ? window.location.hash.replace(/^#/, "") : "";
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
