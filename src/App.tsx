@@ -669,7 +669,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    const userId = session?.user.id;
+    const userId = session?.user.id ?? "";
     if (!userId || !isSupabaseConfigured) { setBusiness(null); setBusinesses([]); return; }
     let active = true;
     setBusiness(null);
