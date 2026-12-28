@@ -96,7 +96,7 @@ export default function CustomerLoyaltyPanel({ businessId, businessName, custome
       });
       if (invokeError) throw invokeError;
       if (action === "issue" && data?.token) {
-        const url = `${window.location.origin}/cartao/${data.token}`;
+        const url = `${window.location.origin}/cartao#${data.token}`;
         setCardLink(url);
         setCardLinkNotice("Link individual criado. Compartilhe somente com a cliente.");
       } else {
