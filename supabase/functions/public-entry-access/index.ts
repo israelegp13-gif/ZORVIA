@@ -41,21 +41,28 @@ Deno.serve(async (request) => {
       if (!data) return json({ error: "Link indisponível ou revogado." }, 404);
       return json(data);
     }
-    const uid = await userId(request);
-    if (!uid) return json({ error: "Acesso não autorizado." }, 403);
+    const user = await caller(request);
+    if (!user) return json({ error: "Acesso não autorizado." }, 403);
+    const uid = user.id;
+    const callerClient = createClient(url, publicKey, {
+      global: { headers: { Authorization: `Bearer ${user.bearer}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
     const businessId = typeof body.businessId === "string" ? body.businessId : "";
     if (!/^[0-9a-f-]{36}$/i.test(businessId)) return json({ error: "Dados inválidos." }, 400);
     if (body.action === "issue") {
       const raw = token();
-      const { error } = await admin.rpc("issue_business_entry_link", {
+      const { error } = await callerClient.rpc("issue_business_entry_link", {
         p_business_id: businessId, p_token_hash: await sha256(raw), p_created_by: uid,
       });
       if (error?.message?.includes("business_entry_owner_required")) return json({ error: "Somente owner ou admin pode gerenciar o QR." }, 403);
       if (error) return json({ error: "Não foi possível gerar o QR." }, 500);
-      return json({ url: new URL("/e/" + raw, request.headers.get("Origin") ?? url).toString() });
+      const publicOrigin = request.headers.get("x-zorvia-origin");
+      if (!publicOrigin || !/^https:\\/\\//.test(publicOrigin)) return json({ error: "Origem pública não configurada." }, 503);
+      return json({ url: new URL("/e/" + raw, publicOrigin).toString() });
     }
     if (body.action === "revoke") {
-      const { data, error } = await admin.rpc("revoke_business_entry_link", { p_business_id: businessId, p_revoked_by: uid });
+      const { data, error } = await callerClient.rpc("revoke_business_entry_link", { p_business_id: businessId, p_revoked_by: uid });
       if (error?.message?.includes("business_entry_owner_required")) return json({ error: "Somente owner ou admin pode revogar o QR." }, 403);
       if (error) return json({ error: "Não foi possível revogar o QR." }, 500);
       return json({ revoked: Boolean(data) });
