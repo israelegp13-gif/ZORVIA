@@ -82,6 +82,9 @@ create trigger appointments_set_updated_at
   before update on public.appointments
   for each row execute function private.set_updated_at();
 
+create unique index appointments_business_id_id_uidx
+  on public.appointments (business_id, id);
+
 -- Fonte única de ocupação: appointment e block competem na mesma exclusion constraint.
 -- Faixas [) permitem um atendimento começar exatamente quando o anterior termina.
 create table public.calendar_reservations (
