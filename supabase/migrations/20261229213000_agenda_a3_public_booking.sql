@@ -213,8 +213,8 @@ begin
   return (
     select coalesce(jsonb_agg(jsonb_build_object('startsAt', q.starts_at) order by q.starts_at), '[]'::jsonb)
     from (
-      select distinct (item->>'startsAt')::timestamptz as starts_at
-      from jsonb_array_elements(v_slots) item
+      select distinct (e.value->>'startsAt')::timestamptz as starts_at
+      from jsonb_array_elements(v_slots) as e(value)
     ) q
   );
 end;
@@ -304,13 +304,17 @@ begin
   from public.appointments a
   where a.business_id = v_business_id and a.public_idempotency_key = p_idempotency_key;
   if found then
-    select lm.id into v_membership_id
-    from public.loyalty_memberships lm
-    where lm.business_id = v_business_id
-      and lm.customer_id = v_existing.customer_id
-      and lm.status = 'active'
-    order by lm.joined_at desc
-    limit 1;
+    if p_loyalty_consent is true then
+      select lm.id into v_membership_id
+      from public.loyalty_memberships lm
+      join public.loyalty_programs lp on lp.id = lm.program_id and lp.business_id = lm.business_id
+      where lm.business_id = v_business_id
+        and lm.customer_id = v_existing.customer_id
+        and lm.status = 'active'
+        and lp.status = 'active'
+      order by lm.joined_at desc
+      limit 1;
+    end if;
     if v_membership_id is not null and p_loyalty_consent is true then
       perform private.rotate_public_booking_card_link(v_business_id, v_membership_id, p_card_token_hash, p_card_expires_at);
     end if;
