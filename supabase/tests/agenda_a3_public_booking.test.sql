@@ -46,14 +46,14 @@ select ok(not (public.public_available_slots(repeat('a',64),'a9300000-0000-4000-
 set local role service_role;
 select ok(
  (public.public_create_booking(
-   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select (booking_day::timestamp + time '10:00') at time zone 'UTC' from a3_test_dates),
+   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,((date_trunc('week', current_date + interval '14 days')::date + 7)::timestamp + time '10:00') at time zone 'UTC',
    'Cliente A3','(11) 99999-0000',true,true,false,'A3-TEST-BOOKING-KEY-0001',repeat('c',64),now()+interval '90 days'
  )->>'bookingReference') is not null,
  'booking público cria reserva e referência opaca'
 );
 select ok(
  (public.public_create_booking(
-   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select (booking_day::timestamp + time '10:00') at time zone 'UTC' from a3_test_dates),
+   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,((date_trunc('week', current_date + interval '14 days')::date + 7)::timestamp + time '10:00') at time zone 'UTC',
    'Cliente A3','(11) 99999-0000',true,true,false,'A3-TEST-BOOKING-KEY-0001',repeat('d',64),now()+interval '90 days'
  )->>'bookingReference') is not null,
  'retry idempotente retorna a mesma reserva'
@@ -102,21 +102,21 @@ select ok(
 );
 select ok(
  (public.public_create_booking(
-   repeat('a',64),'b9300000-0000-4000-8000-000000000121',null,(select (booking_day::timestamp + time '10:00') at time zone 'UTC' from a3_test_dates),
+   repeat('a',64),'b9300000-0000-4000-8000-000000000121',null,((date_trunc('week', current_date + interval '14 days')::date + 7)::timestamp + time '10:00') at time zone 'UTC',
    'Cliente A3','5511999990000',true,false,false,'A3-OTHER-TENANT-KEY-0001',repeat('e',64),now()+interval '90 days'
   )->>'error')='service_unavailable',
  'token do tenant A não aceita service id do tenant B'
 );
 select ok(
  (public.public_create_booking(
-   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select (booking_day::timestamp + time '10:00') at time zone 'UTC' from a3_test_dates),
+   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,((date_trunc('week', current_date + interval '14 days')::date + 7)::timestamp + time '10:00') at time zone 'UTC',
    'Cliente A3','5511999990000',false,false,false,'A3-NO-CONSENT-KEY-0001',repeat('f',64),now()+interval '90 days'
  )->>'error')='booking_consent_required',
  'booking sem aceite necessário é recusado'
 );
 select ok(
  (public.public_create_booking(
-   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select (booking_day::timestamp + time '10:00') at time zone 'UTC' from a3_test_dates),
+   repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,((date_trunc('week', current_date + interval '14 days')::date + 7)::timestamp + time '10:00') at time zone 'UTC',
    'Cliente A3','5511999990000',true,false,false,'A3-CONFLICT-KEY-0001',repeat('1',64),now()+interval '90 days'
  )->>'error')='slot_unavailable',
  'slot ocupado é recusado sem revelar cliente ou telefone'
@@ -128,7 +128,7 @@ select is(
 select ok(
  not ((
    select public.public_create_booking(
-     repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select (booking_day::timestamp + time '10:00') at time zone 'UTC' from a3_test_dates),
+     repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,((date_trunc('week', current_date + interval '14 days')::date + 7)::timestamp + time '10:00') at time zone 'UTC',
      'Cliente A3','5511999990000',true,false,false,'A3-OTHER-CONFLICT-KEY-0001',repeat('2',64),now()+interval '90 days'
    )::text
  ) ~ '5511999990000'),
