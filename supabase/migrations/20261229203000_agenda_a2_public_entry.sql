@@ -34,13 +34,13 @@ as $$
 begin
  if auth.uid() is null or auth.uid() <> p_created_by then raise exception 'business_entry_owner_required' using errcode='42501'; end if;
  if p_token_hash !~ '^[a-f0-9]{64}$' then raise exception 'business_entry_invalid_token_hash' using errcode='22023'; end if;
- if not exists(select 1 from public.business_members bm where bm.business_id=p_business_id and bm.user_id=auth.uid() and bm.role in ('owner','admin')) then raise exception 'business_entry_owner_required' using errcode='42501'; end if;
+ if not exists(select 1 from public.business_members bm where bm.business_id=p_business_id and bm.user_id=p_created_by and bm.role in ('owner','admin')) then raise exception 'business_entry_owner_required' using errcode='42501'; end if;
  update public.business_entry_links set revoked_at=now(),rotated_at=now() where business_id=p_business_id and revoked_at is null;
  insert into public.business_entry_links(business_id,token_hash,created_by) values(p_business_id,p_token_hash,auth.uid());
 end;
 $$;
-revoke all on function public.issue_business_entry_link(uuid,text,uuid) from public, anon;
-grant execute on function public.issue_business_entry_link(uuid,text,uuid) to authenticated;
+revoke all on function public.issue_business_entry_link(uuid,text,uuid) from public, anon, authenticated;
+grant execute on function public.issue_business_entry_link(uuid,text,uuid) to service_role;
 
 create or replace function public.revoke_business_entry_link(p_business_id uuid,p_revoked_by uuid)
 returns boolean language plpgsql security definer set search_path = ''
@@ -48,12 +48,12 @@ as $$
 declare changed integer;
 begin
  if auth.uid() is null or auth.uid() <> p_revoked_by then raise exception 'business_entry_owner_required' using errcode='42501'; end if;
- if not exists(select 1 from public.business_members bm where bm.business_id=p_business_id and bm.user_id=auth.uid() and bm.role in ('owner','admin')) then raise exception 'business_entry_owner_required' using errcode='42501'; end if;
+ if not exists(select 1 from public.business_members bm where bm.business_id=p_business_id and bm.user_id=p_revoked_by and bm.role in ('owner','admin')) then raise exception 'business_entry_owner_required' using errcode='42501'; end if;
  update public.business_entry_links set revoked_at=now() where business_id=p_business_id and revoked_at is null;
  get diagnostics changed=row_count;
  return changed>0;
 end;
 $$;
-revoke all on function public.revoke_business_entry_link(uuid,uuid) from public, anon;
-grant execute on function public.revoke_business_entry_link(uuid,uuid) to authenticated;
+revoke all on function public.revoke_business_entry_link(uuid,uuid) from public, anon, authenticated;
+grant execute on function public.revoke_business_entry_link(uuid,uuid) to service_role;
 comment on table public.business_entry_links is 'QR permanente do estabelecimento; somente SHA-256 do token é persistido. Token puro é exibido uma única vez.';
