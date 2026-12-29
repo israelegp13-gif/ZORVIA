@@ -56,3 +56,50 @@ ACTIVE="$(psql "$DB_URL" -X -Atqc "
   exit 1
 }
 echo "OK: duas sessões concorrentes disputaram a mesma faixa; exatamente uma reserva foi persistida."
+
+# Exercise the public booking RPC itself: two distinct idempotency keys race for one slot.
+psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/agenda-a3-concurrency-fixtures.sql >/dev/null
+attempt_public_booking() {
+  local key="$1"
+  psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 -c "
+    select public.public_create_booking(
+      repeat('c',64),
+      'c9300000-0000-4000-8000-000000000021',
+      null,
+      '2099-01-05 10:00:00+00',
+      'Cliente Concorrente',
+      '5511999990000',
+      true,
+      false,
+      false,
+      '$key',
+      null,
+      null
+    )::text;
+  "
+}
+set +e
+attempt_public_booking "A3-CONCURRENT-BOOKING-KEY-A1" >"$TMP_DIR/a3-a.log" 2>&1 &
+PID_A3_A=$!
+attempt_public_booking "A3-CONCURRENT-BOOKING-KEY-B1" >"$TMP_DIR/a3-b.log" 2>&1 &
+PID_A3_B=$!
+wait "$PID_A3_A"; STATUS_A3_A=$?
+wait "$PID_A3_B"; STATUS_A3_B=$?
+set -e
+SUCCESS_A3_A=0
+SUCCESS_A3_B=0
+grep -q '"bookingReference"' "$TMP_DIR/a3-a.log" && SUCCESS_A3_A=1 || true
+grep -q '"bookingReference"' "$TMP_DIR/a3-b.log" && SUCCESS_A3_B=1 || true
+if [[ $((SUCCESS_A3_A + SUCCESS_A3_B)) -ne 1 ]]; then
+  echo "Falha: duas chamadas públicas concorrentes devem confirmar exatamente um agendamento."
+  cat "$TMP_DIR/a3-a.log" "$TMP_DIR/a3-b.log"
+  exit 1
+fi
+A3_APPOINTMENTS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.appointments where business_id='c9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00'")"
+A3_RESERVATIONS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.calendar_reservations where business_id='c9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00' and status='active'")"
+[[ "$A3_APPOINTMENTS" == "1" && "$A3_RESERVATIONS" == "1" ]] || {
+  echo "Falha: a corrida pública deixou appointment/ocupação divergente ($A3_APPOINTMENTS/$A3_RESERVATIONS)."
+  cat "$TMP_DIR/a3-a.log" "$TMP_DIR/a3-b.log"
+  exit 1
+}
+echo "OK: a RPC pública A3 confirmou exatamente um agendamento e uma ocupação sob concorrência."
