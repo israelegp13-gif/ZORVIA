@@ -56,7 +56,7 @@ Deno.serve(async (request) => {
       if (error?.message?.includes("business_entry_owner_required")) return json({ error: "Somente owner ou admin pode gerenciar o QR." }, 403);
       if (error) return json({ error: "Não foi possível gerar o QR." }, 500);
       const publicOrigin = request.headers.get("x-zorvia-origin");
-      if (!publicOrigin || !/^https:\\/\\//.test(publicOrigin)) return json({ error: "Origem pública não configurada." }, 503);
+      if (!publicOrigin || !publicOrigin.startsWith("https://")) return json({ error: "Origem pública não configurada." }, 503);
       return json({ url: new URL("/e/" + raw, publicOrigin).toString() });
     }
     if (body.action === "revoke") {
