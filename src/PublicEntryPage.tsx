@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, Scissors, UserRound, Clock3, ArrowLeft, Sparkles } from "lucide-react";
+import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles } from "lucide-react";
 import { callPublicEntryAccess } from "./lib/public-entry-api";
 import "./public-entry.css";
 type Context = {
