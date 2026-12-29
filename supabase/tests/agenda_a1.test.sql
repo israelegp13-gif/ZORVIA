@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(30);
 
 select has_table('public','appointments','tabela appointments existe');
 select has_table('public','calendar_reservations','fonte de ocupação existe');
@@ -77,6 +77,29 @@ select throws_ok(
  '23503',null,'FK composta bloqueia cliente de outro estabelecimento'
 );
 
+select throws_ok(
+ $insert into public.appointments (
+ id,business_id,customer_id,service_id,professional_id,starts_at,ends_at,
+ service_name_snapshot,duration_minutes_snapshot,price_snapshot,professional_name_snapshot
+ ) values (
+ 'a9100000-0000-4000-8000-000000000043','a9100000-0000-4000-8000-000000000001',
+ 'a9100000-0000-4000-8000-000000000011','b9200000-0000-4000-8000-000000000021',
+ 'a9100000-0000-4000-8000-000000000031','2030-01-11 10:00+00','2030-01-11 11:00+00',
+ 'Serviço B',60,90,'Profissional A')$,
+ '23503',null,'FK composta bloqueia serviço de outro estabelecimento'
+);
+select throws_ok(
+ $insert into public.appointments (
+ id,business_id,customer_id,service_id,professional_id,starts_at,ends_at,
+ service_name_snapshot,duration_minutes_snapshot,price_snapshot,professional_name_snapshot
+ ) values (
+ 'a9100000-0000-4000-8000-000000000044','a9100000-0000-4000-8000-000000000001',
+ 'a9100000-0000-4000-8000-000000000011','a9100000-0000-4000-8000-000000000021',
+ 'b9200000-0000-4000-8000-000000000031','2030-01-11 10:00+00','2030-01-11 11:00+00',
+ 'Serviço A',60,80,'Profissional B')$,
+ '23503',null,'FK composta bloqueia profissional de outro estabelecimento'
+);
+
 insert into public.walk_in_queue (
  id,business_id,customer_id,service_id,queue_date,position
 ) values (
@@ -113,6 +136,12 @@ select lives_ok(
 select is(
  (select status from public.calendar_reservations where appointment_id='a9100000-0000-4000-8000-000000000041'),
  'released','cancelamento libera a faixa na mesma transação'
+);
+select lives_ok(
+ $insert into public.calendar_reservations (business_id,professional_id,reservation_type,starts_at,ends_at,block_reason)
+   values ('a9100000-0000-4000-8000-000000000001','a9100000-0000-4000-8000-000000000031','block',
+   '2030-01-10 10:00+00','2030-01-10 11:00+00','Faixa liberada após cancelamento')$,
+ 'faixa cancelada pode ser ocupada novamente'
 );
 
 set local role authenticated;
