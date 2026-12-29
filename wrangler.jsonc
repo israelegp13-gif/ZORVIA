@@ -16,9 +16,7 @@
       "name": "LOYALTY_CARD_LIMITER",
       "namespace_id": "2026122801",
       "simple": { "limit": 30, "period": 60 }
-    }
-  ],
-  "ratelimits": [
+    },
     {
       "name": "PUBLIC_ENTRY_LIMITER",
       "namespace_id": "2026123001",
