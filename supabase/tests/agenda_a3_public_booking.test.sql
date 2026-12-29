@@ -39,12 +39,9 @@ insert into public.business_entry_links(business_id,token_hash,created_by) value
  ('a9300000-0000-4000-8000-000000000111',repeat('a',64),'a9300000-0000-4000-8000-000000000101'),
  ('b9300000-0000-4000-8000-000000000111',repeat('b',64),'b9300000-0000-4000-8000-000000000101');
 
-create temporary table a3_test_dates as
-select (date_trunc('week', current_date + interval '14 days')::date + 7)::date as booking_day;
-
 select is(public.public_entry_context(repeat('a',64))->'loyaltyProgram'->>'name','Fidelidade A3','contexto expõe apenas nome do programa ativo');
-select ok(jsonb_array_length(public.public_available_slots(repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select booking_day from a3_test_dates))) > 0,'disponibilidade usa expediente e duração');
-select ok(not (public.public_available_slots(repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(select booking_day from a3_test_dates))::text ~* '(phone|email|customer|appointment|calendar_reservation)'),'slots não revelam agenda ou PII');
+select ok(jsonb_array_length(public.public_available_slots(repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(date_trunc('week', current_date + interval '14 days')::date + 7))) > 0,'disponibilidade usa expediente e duração');
+select ok(not (public.public_available_slots(repeat('a',64),'a9300000-0000-4000-8000-000000000121',null,(date_trunc('week', current_date + interval '14 days')::date + 7))::text ~* '(phone|email|customer|appointment|calendar_reservation)'),'slots não revelam agenda ou PII');
 
 set local role service_role;
 select ok(
