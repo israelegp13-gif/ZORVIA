@@ -317,3 +317,16 @@ Cada PR deve incluir migration própria revisada, pgTAP, teste de isolamento ent
 - Não muda as RPCs certificadas do cartão/ledger; integra por uma camada interna testada.
 - A migration e os testes desta Fase A1 estão versionados nesta PR; não foram aplicados em produção.
 - O blueprint descreve desenho e contratos propostos; disponibilidade de funcionalidade só poderá ser declarada após implementação, CI, revisão, deploy autorizado e validação E2E.
+
+
+## 12. Implementação A2 — QR público e catálogo
+
+A PR #31 implementa a camada de entrada pública sem iniciar agendamento:
+- `business_entry_links` persiste somente SHA-256 do token, com um link ativo por estabelecimento e revogação/rotação.
+- `public_entry_context(text)` é SECURITY DEFINER, usa `search_path = ''`, resolve tenant pelo hash e retorna apenas nome/logo/fuso, serviços ativos e nomes de profissionais ativos. EXECUTE é concedido somente a `service_role`.
+- `issue_business_entry_link` e `revoke_business_entry_link` verificam `auth.uid()` e papel owner/admin.
+- Worker same-origin valida Origin, método, Content-Type, tamanho/corpo e rate limit antes de encaminhar para a Edge Function. A falha do rate limiter bloqueia a chamada.
+- A página pública `/e/:token` é mobile-first e não consulta tabelas diretamente.
+- A2 não implementa disponibilidade, agendamento, check-in, CRM público, OTP, WhatsApp ou envio externo.
+
+**Operação:** antes do deploy da Edge Function e do Worker, cadastrar o mesmo segredo `PUBLIC_ENTRY_PROXY_SECRET` como secret do Supabase Function e do Cloudflare Worker, sem versioná-lo. A Edge Function deve ser publicada com `verify_jwt=false`, pois o Worker + segredo de proxy + verificação Auth nas ações de gestão compõem a fronteira de acesso. O endpoint não deve ser ativado em produção antes dessa configuração e de testes de ponta a ponta.

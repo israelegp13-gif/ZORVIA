@@ -31,3 +31,6 @@ enable_signup = true
 
 [functions.loyalty-card-access]
 verify_jwt = false
+
+[functions.public-entry-access]
+verify_jwt = false
