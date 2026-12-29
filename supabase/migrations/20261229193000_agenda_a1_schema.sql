@@ -113,8 +113,8 @@ create table public.calendar_reservations (
     references public.appointments (business_id, id) on delete cascade,
   constraint calendar_reservations_no_overlap
     exclude using gist (
-      business_id with =,
-      professional_id with =,
+      business_id extensions.gist_uuid_ops with =,
+      professional_id extensions.gist_uuid_ops with =,
       tstzrange(starts_at, ends_at, '[)') with &&
     ) where (status = 'active')
 );
