@@ -1,3 +1,7 @@
+/* QRCode for JavaScript — Copyright (c) 2012 davidshimjs.
+ * MIT License. See ./qrcodejs.LICENSE.txt.
+ * Vendored and executed locally; QR payload is never sent to a QR service.
+ */
 /**
  * @fileoverview
  * - Using the 'QRCode for Javascript library'
