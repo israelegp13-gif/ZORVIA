@@ -1,5 +1,5 @@
 begin;
-select plan(19);
+select plan(22);
 select has_table('public','business_entry_links','tabela de QR existe');
 select ok((select relrowsecurity from pg_class where oid='public.business_entry_links'::regclass),'RLS habilitado no QR');
 select ok(not has_table_privilege('anon','public.business_entry_links','SELECT'),'anon não lê tokens');
@@ -7,6 +7,9 @@ select ok(not has_table_privilege('authenticated','public.business_entry_links',
 select ok(not has_function_privilege('anon','public.public_entry_context(text)','EXECUTE'),'anon não executa RPC interna');
 select ok(not has_function_privilege('authenticated','public.public_entry_context(text)','EXECUTE'),'authenticated não executa RPC interna');
 select ok(has_function_privilege('service_role','public.public_entry_context(text)','EXECUTE'),'service_role executa RPC interna');
+select ok((select prosecdef from pg_proc where oid='public.public_entry_context(text)'::regprocedure),'contexto público é SECURITY DEFINER');
+select ok((select prosecdef from pg_proc where oid='public.issue_business_entry_link(uuid,text,uuid)'::regprocedure),'emissão é SECURITY DEFINER');
+select ok((select prosecdef from pg_proc where oid='public.revoke_business_entry_link(uuid,uuid)'::regprocedure),'revogação é SECURITY DEFINER');
 select ok(not has_function_privilege('anon','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'anon não emite QR');
 select ok(not has_function_privilege('authenticated','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'authenticated não chama RPC privilegiada de emissão');
 select ok(has_function_privilege('service_role','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'service_role executa RPC de emissão');
