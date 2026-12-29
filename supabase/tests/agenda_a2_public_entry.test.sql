@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 select has_table('public','business_entry_links','tabela de QR existe');
 select ok((select relrowsecurity from pg_class where oid='public.business_entry_links'::regclass),'RLS habilitado no QR');
 select ok(not has_table_privilege('anon','public.business_entry_links','SELECT'),'anon não lê tokens');
