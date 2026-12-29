@@ -54,19 +54,19 @@ insert into public.calendar_reservations (
 );
 
 select throws_ok(
- $$$insert into public.calendar_reservations (business_id,professional_id,reservation_type,starts_at,ends_at,block_reason)
+ $$insert into public.calendar_reservations (business_id,professional_id,reservation_type,starts_at,ends_at,block_reason)
    values ('a9100000-0000-4000-8000-000000000001','a9100000-0000-4000-8000-000000000031','block',
    '2030-01-10 10:30+00','2030-01-10 11:30+00','Bloqueio conflitante')$$,
  '23P01',null,'bloqueio não pode sobrepor agendamento ativo'
 );
 select lives_ok(
- $$$insert into public.calendar_reservations (business_id,professional_id,reservation_type,starts_at,ends_at,block_reason)
+ $$insert into public.calendar_reservations (business_id,professional_id,reservation_type,starts_at,ends_at,block_reason)
    values ('a9100000-0000-4000-8000-000000000001','a9100000-0000-4000-8000-000000000031','block',
    '2030-01-10 11:00+00','2030-01-10 12:00+00','Faixa adjacente')$$,
  'faixas adjacentes [) são permitidas'
 );
 select throws_ok(
- $$$insert into public.appointments (
+ $$insert into public.appointments (
  id,business_id,customer_id,service_id,professional_id,starts_at,ends_at,
  service_name_snapshot,duration_minutes_snapshot,price_snapshot,professional_name_snapshot
  ) values (
@@ -156,7 +156,7 @@ select is(
  0,'RLS não revela fila de outro estabelecimento'
 );
 select throws_ok(
- $$$insert into public.walk_in_queue (business_id,customer_id,service_id,queue_date,position)
+ $$insert into public.walk_in_queue (business_id,customer_id,service_id,queue_date,position)
  values ('b9200000-0000-4000-8000-000000000001','b9200000-0000-4000-8000-000000000011',
  'b9200000-0000-4000-8000-000000000021','2030-01-10',2)$$,
  '42501',null,'RLS bloqueia escrita no tenant alheio'
