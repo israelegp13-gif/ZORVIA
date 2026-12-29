@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(27);
 
 select has_table('public','appointments','tabela appointments existe');
 select has_table('public','calendar_reservations','fonte de ocupação existe');
@@ -13,6 +13,9 @@ select ok((select relrowsecurity from pg_class where oid='public.professional_bu
 select ok(not has_table_privilege('anon','public.appointments','SELECT'),'anon não lê appointments');
 select ok(not has_table_privilege('anon','public.calendar_reservations','SELECT'),'anon não lê ocupação');
 select ok(not has_table_privilege('anon','public.walk_in_queue','SELECT'),'anon não lê fila');
+select ok(not has_table_privilege('authenticated','public.appointments','INSERT'),'escrita direta em appointments fica fechada até a RPC transacional');
+select ok(not has_table_privilege('authenticated','public.calendar_reservations','INSERT'),'escrita direta em ocupação fica fechada até a RPC transacional');
+select ok(not has_table_privilege('authenticated','public.walk_in_queue','INSERT'),'escrita direta em fila fica fechada até a RPC transacional');
 
 insert into auth.users (id,email,raw_user_meta_data) values
  ('91000000-0000-4000-8000-000000000001','agenda-owner-a@example.test','{"full_name":"Agenda Owner A"}'),
