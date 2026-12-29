@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(19);
 select has_table('public','business_entry_links','tabela de QR existe');
 select ok((select relrowsecurity from pg_class where oid='public.business_entry_links'::regclass),'RLS habilitado no QR');
 select ok(not has_table_privilege('anon','public.business_entry_links','SELECT'),'anon não lê tokens');
@@ -8,9 +8,11 @@ select ok(not has_function_privilege('anon','public.public_entry_context(text)',
 select ok(not has_function_privilege('authenticated','public.public_entry_context(text)','EXECUTE'),'authenticated não executa RPC interna');
 select ok(has_function_privilege('service_role','public.public_entry_context(text)','EXECUTE'),'service_role executa RPC interna');
 select ok(not has_function_privilege('anon','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'anon não emite QR');
-select ok(has_function_privilege('authenticated','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'authenticated pode solicitar QR com validação owner');
+select ok(not has_function_privilege('authenticated','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'authenticated não chama RPC privilegiada de emissão');
+select ok(has_function_privilege('service_role','public.issue_business_entry_link(uuid,text,uuid)','EXECUTE'),'service_role executa RPC de emissão');
 select ok(not has_function_privilege('anon','public.revoke_business_entry_link(uuid,uuid)','EXECUTE'),'anon não revoga QR');
-select ok(has_function_privilege('authenticated','public.revoke_business_entry_link(uuid,uuid)','EXECUTE'),'authenticated pode revogar QR com validação owner');
+select ok(not has_function_privilege('authenticated','public.revoke_business_entry_link(uuid,uuid)','EXECUTE'),'authenticated não chama RPC privilegiada de revogação');
+select ok(has_function_privilege('service_role','public.revoke_business_entry_link(uuid,uuid)','EXECUTE'),'service_role executa RPC de revogação');
 insert into auth.users(id,email,raw_user_meta_data) values
  ('a9100000-0000-4000-8000-000000000101','entry-owner-a@example.test','{"full_name":"Entry Owner A"}'),
  ('b9200000-0000-4000-8000-000000000101','entry-owner-b@example.test','{"full_name":"Entry Owner B"}');
