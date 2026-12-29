@@ -16,8 +16,8 @@ attempt_block() {
     insert into public.calendar_reservations (
       business_id, professional_id, reservation_type, starts_at, ends_at, block_reason
     ) values (
-      'c9300000-0000-4000-8000-000000000001',
-      'c9300000-0000-4000-8000-000000000031',
+      'd9300000-0000-4000-8000-000000000001',
+      'd9300000-0000-4000-8000-000000000031',
       'block',
       '2031-03-10 10:00:00+00',
       '2031-03-10 11:00:00+00',
@@ -44,8 +44,8 @@ fi
 
 ACTIVE="$(psql "$DB_URL" -X -Atqc "
   select count(*) from public.calendar_reservations
-  where business_id='c9300000-0000-4000-8000-000000000001'
-    and professional_id='c9300000-0000-4000-8000-000000000031'
+  where business_id='d9300000-0000-4000-8000-000000000001'
+    and professional_id='d9300000-0000-4000-8000-000000000031'
     and status='active'
     and starts_at='2031-03-10 10:00:00+00'
     and ends_at='2031-03-10 11:00:00+00'
@@ -64,7 +64,7 @@ attempt_public_booking() {
   psql "$DB_URL" -X -Atq -v ON_ERROR_STOP=1 -c "
     select public.public_create_booking(
       repeat('c',64),
-      'c9300000-0000-4000-8000-000000000021',
+      'd9300000-0000-4000-8000-000000000021',
       null,
       '2099-01-05 10:00:00+00',
       'Cliente Concorrente',
@@ -95,8 +95,8 @@ if [[ $((SUCCESS_A3_A + SUCCESS_A3_B)) -ne 1 ]]; then
   cat "$TMP_DIR/a3-a.log" "$TMP_DIR/a3-b.log"
   exit 1
 fi
-A3_APPOINTMENTS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.appointments where business_id='c9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00'")"
-A3_RESERVATIONS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.calendar_reservations where business_id='c9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00' and status='active'")"
+A3_APPOINTMENTS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.appointments where business_id='d9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00'")"
+A3_RESERVATIONS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.calendar_reservations where business_id='d9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00' and status='active'")"
 [[ "$A3_APPOINTMENTS" == "1" && "$A3_RESERVATIONS" == "1" ]] || {
   echo "Falha: a corrida pública deixou appointment/ocupação divergente ($A3_APPOINTMENTS/$A3_RESERVATIONS)."
   cat "$TMP_DIR/a3-a.log" "$TMP_DIR/a3-b.log"
