@@ -1,5 +1,5 @@
 begin;
-select plan(37);
+select plan(38);
 
 select has_table('public','customer_privacy_events','trilha LGPD por finalidade criada');
 select ok((select relrowsecurity from pg_class where oid='public.customer_privacy_events'::regclass),'RLS ativo na trilha LGPD');
@@ -147,8 +147,15 @@ select is(
  1,'consentimento cria membership no programa ativo'
 );
 select ok(
- (select count(*)=1 from public.loyalty_card_links l join public.loyalty_memberships m on m.id=l.membership_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and l.token_hash !~ '[^0-9a-f]'),
- 'cartão persiste apenas hash hexadecimal'
+ (select count(*)=1 from public.loyalty_card_links l join public.loyalty_memberships m on m.id=l.membership_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and l.revoked_at is null and l.token_hash ~ '^[0-9a-f]{64}
+select * from finish();
+rollback;
+),
+ 'cartão ativo persiste apenas hash hexadecimal'
+);
+select is(
+ (select count(*)::integer from public.loyalty_card_links l join public.loyalty_memberships m on m.id=l.membership_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and l.revoked_at is not null),
+ 1,'retry revoga o cartão anterior ao rotacionar o link'
 );
 select * from finish();
 rollback;
