@@ -97,7 +97,7 @@ if [[ $((SUCCESS_A3_A + SUCCESS_A3_B)) -ne 1 ]]; then
   exit 1
 fi
 A3_APPOINTMENTS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.appointments where business_id='d9300000-0000-4000-8000-000000000001' and starts_at='${A3_BOOKING_DAY} 10:00:00+00'")"
-A3_RESERVATIONS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.calendar_reservations where business_id='d9300000-0000-4000-8000-000000000001' and starts_at='2099-01-05 10:00:00+00' and status='active'")"
+A3_RESERVATIONS="$(psql "$DB_URL" -X -Atqc "select count(*) from public.calendar_reservations where business_id='d9300000-0000-4000-8000-000000000001' and starts_at='${A3_BOOKING_DAY} 10:00:00+00' and status='active'")"
 [[ "$A3_APPOINTMENTS" == "1" && "$A3_RESERVATIONS" == "1" ]] || {
   echo "Falha: a corrida pública deixou appointment/ocupação divergente ($A3_APPOINTMENTS/$A3_RESERVATIONS)."
   cat "$TMP_DIR/a3-a.log" "$TMP_DIR/a3-b.log"
