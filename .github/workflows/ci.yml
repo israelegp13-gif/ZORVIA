@@ -54,6 +54,8 @@ jobs:
           sudo apt-get install -y postgresql-client
       - name: Run multi-session concurrency checks
         run: bash scripts/test-loyalty-concurrency.sh
+      - name: Run agenda multi-session concurrency checks
+        run: bash scripts/test-agenda-concurrency.sh
       - name: Stop local Supabase stack
         if: always()
         run: |
