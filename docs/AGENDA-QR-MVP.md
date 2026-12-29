@@ -1,8 +1,8 @@
 # ZORVIA — Blueprint Agenda + QR Code de Entrada (MVP)
 
-**Status:** proposta técnica para revisão; não implementada.  
-**Base analisada:** `main` em `fafa80ee23fe952c5f2da2154e87f5dec8cfe2d4` e schema remoto Supabase consultado em 29/12/2026.  
-**Escopo desta entrega:** blueprint. Nenhuma migration, alteração de dados, função publicada, deploy ou merge faz parte desta PR.
+**Status:** blueprint aprovado; Fase A1 em implementação nesta PR.  
+**Base analisada:** `main` em `bbacf09233fa82c941609401a0bd6803a702ed4d` e schema remoto Supabase consultado em 29/12/2026.  
+**Escopo desta PR:** somente schema A1, RLS, testes e documentação. Não aplicar migration em produção, não publicar função e não fazer merge.
 
 ## 1. Objetivo e princípios
 
@@ -73,7 +73,7 @@ As entidades abaixo são propostas para migrations futuras. Nomes finais podem s
 
 - `id uuid PK`, `business_id uuid NOT NULL`, `customer_id uuid NOT NULL`, `service_id uuid NOT NULL`, `professional_id uuid NOT NULL`.
 - `starts_at timestamptz NOT NULL`, `ends_at timestamptz NOT NULL`; `status` com estados controlados: `confirmed`, `checked_in`, `completed`, `cancelled`, `no_show`.
-- `source`: `public_qr` ou `staff`; snapshots `service_name_snapshot`, `duration_minutes_snapshot`, `price_snapshot`, `professional_name_snapshot`.
+- `source`: `public_qr`, `staff` ou `walk_in`; snapshots `service_name_snapshot`, `duration_minutes_snapshot`, `price_snapshot`, `professional_name_snapshot`.
 - `customer_notes` limitado e opcional; `created_at`, `updated_at`, `cancelled_at`, `cancelled_by`, `cancellation_reason`.
 - FKs compostas (`business_id, customer_id`), (`business_id, service_id`) e (`business_id, professional_id`) impedem referências cruzadas entre tenants.
 - Check `ends_at > starts_at`; horários são `timestamptz), interpretados/exibidos no fuso de `businesses.timezone`.
@@ -81,11 +81,11 @@ As entidades abaixo são propostas para migrations futuras. Nomes finais podem s
 
 ### 3.3 Bloqueios e prevenção de conflito
 
-Proposta: `calendar_reservations` como fonte única de ocupação de profissional, contendo `business_id`, `professional_id`, `starts_at`, `ends_at`, `reservation_type` (`appointment` ou `block`), `appointment_id` opcional, `status` e metadados de bloqueio.
+Implementado em A1: `calendar_reservations` é a fonte única de ocupação de profissional, contendo `business_id`, `professional_id`, `starts_at`, `ends_at`, `reservation_type` (`appointment` ou `block`), `appointment_id` opcional, `status` e metadados de bloqueio.
 
-- Criar extensão `btree_gist` em migration revisada, se ainda não existir.
+- A migration A1 instala `btree_gist` no schema `extensions` (se ainda não existir).
 - Constraint de exclusão GiST sobre `business_id`, `professional_id` e `tstzrange(starts_at, ends_at, '[)')`, ativa para reservas/bloqueios que ocupam agenda.
-- Índice parcial/condição deve excluir apenas registros cancelados/liberados; não liberar sobreposição de atendimento concluído.
+- A exclusion constraint cobre somente `status = 'active'`; cancelamento libera a reserva por trigger transacional, enquanto atendimentos concluídos permanecem históricos sem liberar faixa passada.
 - A criação/remarcação altera appointment e reservation na mesma transação. A constraint do banco é a autoridade final; erro de exclusão vira resposta de “horário acabou de ser reservado”.
 - A RPC bloqueia a linha/recursos relevantes e trata violação de exclusão como conflito esperado. A consulta de disponibilidade é informativa; só a transação de reserva garante a vaga.
 
@@ -95,7 +95,7 @@ Alternativa mais simples é manter o bloqueio como linha especial na própria ta
 
 - `id`, `business_id`, `customer_id`, `service_id`, `preferred_professional_id` opcional, `assigned_professional_id` opcional.
 - `status`: `waiting_validation`, `accepted`, `in_service`, `completed`, `cancelled`, `declined`.
-- `queue_date`, `position` (gerada transacionalmente por estabelecimento/dia), `checked_in_at`, `validated_at`, `validated_by`, observação curta.
+- `queue_date`, `position` (deve ser gerada transacionalmente por estabelecimento/dia na RPC da fase A5), `checked_in_at`, `validated_at`, `validated_by`, observação curta.
 - FKs compostas para garantir o mesmo estabelecimento. Índice único parcial para posição ativa por estabelecimento/data.
 - A fila não ocupa horário futuro até que a profissional aceite/atribua horário. Ao validar, a RPC cria/associa um appointment e uma reservation com horário definido, ou registra o atendimento como iniciado segundo decisão de produto.
 - A tela da profissional mostra apenas fila do próprio estabelecimento e ações permitidas pelo papel.
@@ -289,27 +289,31 @@ Cada PR deve incluir migration própria revisada, pgTAP, teste de isolamento ent
 - cancelamento/remarcação e notificações.
 - cliente de um estabelecimento não consegue inferir dados de outro.
 
-## 10. Pontos abertos — decisão do Israel necessária
+## 10. Decisões do diretor e pontos ainda abertos
 
-1. **Escala profissional:** todos seguem `business_hours` ou cada profissional terá expediente semanal próprio, pausas, folgas e férias? O schema atual só possui horário do estabelecimento.
-2. **“Sem preferência”:** o sistema pode escolher automaticamente a profissional com menor ocupação, ou deve oferecer horários e mostrar/confirmar quem atenderá antes de reservar?
-3. **Identidade por WhatsApp:** sem OTP, não é seguro assumir que quem informa um número é sua titular. Aceitar duplicidade conservadora no CRM até verificação, exigir OTP numa fase com provedor, ou permitir confirmação manual pela equipe? Não faremos merge/edição de cliente existente só por telefone.
-4. **Walk-in e capacidade:** a fila é única por estabelecimento ou separada por serviço/profissional? A profissional pode aceitar cliente sem horário e começar atendimento imediatamente, ou sempre atribui slot?
-5. **Papéis e escopo:** quem pode ver telefone, validar fila, remarcar, cancelar, bloquear e concluir? A matriz atual remota precisa ser confirmada para `owner/admin/manager/professional/attendant`; o schema inicial de `business_members` documentava apenas owner/admin/member.
-6. **Cancelamento pela cliente:** o QR/comprovante permitirá cancelar/remarcar publicamente? Se sim, definir janela limite e mecanismo de prova de posse (token de confirmação separado; não telefone).
-7. **Consentimento e LGPD:** jurídico/produto deve aprovar texto, finalidades, retenção e base legal. O aceite do aviso, autorização de marketing e adesão à fidelidade são decisões separadas; não presumir consentimento como base legal de todo tratamento.
-8. **Cartão digital automático:** confirmar que a adesão opcional à fidelidade pode ser oferecida durante o agendamento e que o link do cartão pode ser entregue na confirmação sem WhatsApp/e-mail (exibição única + opção de salvar/compartilhar).
-9. **Política de duração/intervalo:** serviço usa somente `duration_minutes` ou há tempo de preparação/limpeza antes/depois? A duração atual é inteira entre 5 e 1440 minutos.
-10. **Horários e exceções:** feriados, fechamento excepcional, pausa de almoço e agendamento fora do expediente devem ser configuráveis já no MVP ou podem ficar em PR posterior?
-11. **Notificações internas:** destinatários padrão são todos os owners/managers ou também a profissional responsável? Definir preferências por usuário.
-12. **Retenção e operação:** prazo para manter dados de check-in recusados/cancelados, fila e logs de segurança.
+### Decisões aprovadas pelo Israel
 
-Até essas decisões serem fechadas, as PRs podem avançar com a base isolada e testes de banco, mas não devem fixar comportamento irreversível nas jornadas públicas.
+1. **Expediente:** `business_hours` do estabelecimento é o padrão; ajustes por profissional prevalecem nos dias configurados. A migration A1 cria `professional_business_hours`; ausência de override herda o horário do estabelecimento.
+2. **“Sem preferência”:** a disponibilidade considera profissionais elegíveis e a reserva transacional escolhe uma que ainda tenha o horário livre. O algoritmo de desempate será definido na A3/A4, mantendo a constraint como última autoridade.
+3. **Cancelamento/remarcação pela cliente:** permitido pelo próprio link de confirmação até 2 horas antes. A1 ainda não cria esse token nem RPC; isso fica para A3.
+4. **Cartão digital:** se a cliente aderir voluntariamente a um programa ativo, o cartão será apresentado na própria tela de confirmação. A implementação fica para A6.
+5. **Privacidade/LGPD:** finalidades separadas para dados necessários ao agendamento, adesão à fidelidade e comunicação/marketing. Não converter aviso de privacidade em `communication_consent=true`; a trilha de eventos será implementada em A3.
+6. **Notificações:** notificações internas de agendamento/cancelamento para owner e profissional responsável. A implementação fica em A7.
+
+### Pontos que ainda exigem decisão do Israel
+
+1. **Identidade por WhatsApp:** sem OTP, não é seguro assumir titularidade. A proposta técnica é não fundir nem atualizar cliente existente automaticamente só pelo telefone; definir se a fase A3 aceita cadastro duplicado conservador ou exige confirmação manual.
+2. **Fila walk-in:** a A1 modela fila por estabelecimento/dia, com preferência/atribuição de profissional e posição única ativa. Falta definir se a equipe pode iniciar atendimento imediatamente sem atribuir slot na grade.
+3. **Matriz de permissões:** A1 isola por membro do estabelecimento; RPCs futuras precisam definir ações por owner/admin/manager/professional/attendant, inclusive acesso ao telefone.
+4. **Janela pública de cancelamento/remarcação:** a regra de 2 horas está fechada; falta definir se a cliente pode remarcar mais de uma vez e se a janela é calculada pelo horário local do estabelecimento (proposta: sim, convertido para `timestamptz`).
+5. **Duração/intervalos:** A1 usa `services.duration_minutes` e snapshot de duração. Definir se haverá buffer de preparação/limpeza em fase posterior.
+6. **Exceções de expediente:** feriados, fechamento excepcional e pausas intradiárias não estão no schema A1; decidir se entram na A4 ou numa fase posterior.
+7. **Retenção:** prazo para manter fila recusada/cancelada e logs de segurança ainda precisa de política aprovada.
 
 ## 11. Limites desta proposta
 
 - Não inclui lembretes automáticos, WhatsApp, SMS, e-mail transacional, gateway, cron ou provedor externo.
 - Não altera domínio, DNS, Workers de produção, Edge Functions publicadas ou segredos.
 - Não muda as RPCs certificadas do cartão/ledger; integra por uma camada interna testada.
-- Não executa migrations nem cria tabelas nesta entrega.
+- A migration e os testes desta Fase A1 estão versionados nesta PR; não foram aplicados em produção.
 - O blueprint descreve desenho e contratos propostos; disponibilidade de funcionalidade só poderá ser declarada após implementação, CI, revisão, deploy autorizado e validação E2E.
