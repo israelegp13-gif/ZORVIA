@@ -31,7 +31,9 @@ Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
   if (!proxySecret || request.headers.get("x-zorvia-proxy-secret") !== proxySecret) return json({ error: "Acesso não autorizado." }, 403);
   try {
-    const body = await request.json();
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 2048) return json({ error: "Solicitação muito grande." }, 413);
+    const body = JSON.parse(rawBody);
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Solicitação inválida." }, 400);
     if (body.action === "context") {
       const raw = typeof body.token === "string" ? body.token : "";
