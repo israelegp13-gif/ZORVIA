@@ -1,5 +1,5 @@
 begin;
-select plan(36);
+select plan(37);
 
 select has_table('public','customer_privacy_events','trilha LGPD por finalidade criada');
 select ok((select relrowsecurity from pg_class where oid='public.customer_privacy_events'::regclass),'RLS ativo na trilha LGPD');
@@ -141,6 +141,10 @@ select ok(
 select ok(
  (select count(*)=1 from public.customer_privacy_events e join public.appointments a on a.id=e.appointment_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and e.purpose='marketing_contact' and e.decision='declined'),
  'não há consentimento implícito de comunicação'
+);
+select is(
+ (select count(*)::integer from public.loyalty_memberships m join public.loyalty_programs lp on lp.id=m.program_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and m.status='active' and lp.status='active'),
+ 1,'consentimento cria membership no programa ativo'
 );
 select ok(
  (select count(*)=1 from public.loyalty_card_links l join public.loyalty_memberships m on m.id=l.membership_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and l.token_hash !~ '[^0-9a-f]'),
