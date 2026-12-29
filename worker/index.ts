@@ -44,7 +44,7 @@ async function proxyPublicEntry(request:Request,env:Env,url:URL):Promise<Respons
   if(!success) return json({error:"Muitas tentativas. Aguarde um minuto e tente novamente."},429,url.origin);
  } catch { return json({error:"Proteção temporariamente indisponível."},503,url.origin); }
  if(!env.PUBLIC_ENTRY_PROXY_SECRET) return json({error:"Proteção do endpoint não configurada."},503,url.origin);
- const headers=new Headers({"Content-Type":"application/json","x-zorvia-proxy-secret":env.PUBLIC_ENTRY_PROXY_SECRET});
+ const headers=new Headers({"Content-Type":"application/json","x-zorvia-proxy-secret":env.PUBLIC_ENTRY_PROXY_SECRET,"x-zorvia-origin":url.origin});
  for(const name of ["apikey","Authorization"]) { const value=request.headers.get(name); if(value) headers.set(name,value); }
  try {
   const upstream=await fetch(new URL(publicUpstreamPath,env.SUPABASE_URL),{method:"POST",headers,body:raw,redirect:"manual"});
