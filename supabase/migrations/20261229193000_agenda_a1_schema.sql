@@ -251,8 +251,10 @@ alter table public.walk_in_queue enable row level security;
 
 revoke all on table public.professional_business_hours, public.appointments,
   public.calendar_reservations, public.walk_in_queue from anon, authenticated;
-grant select, insert, update, delete on table public.professional_business_hours,
+grant select on table public.professional_business_hours,
   public.appointments, public.calendar_reservations, public.walk_in_queue to authenticated;
+-- Escritas ficam fechadas até as RPCs transacionais A3–A5; a UI não pode
+-- criar appointment sem ocupação pareada nem alterar estado sem validação.
 
 create policy professional_business_hours_member_all
   on public.professional_business_hours for all to authenticated
