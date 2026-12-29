@@ -172,9 +172,9 @@ begin
     order by p.display_name, p.id
   loop
     select
-      case when pbh.id is not null then pbh.opens_at else bh.opens_at end,
-      case when pbh.id is not null then pbh.closes_at else bh.closes_at end,
-      case when pbh.id is not null then pbh.is_closed else bh.is_closed end
+      case when pbh.id is not null then greatest(bh.opens_at, pbh.opens_at) else bh.opens_at end,
+      case when pbh.id is not null then least(bh.closes_at, pbh.closes_at) else bh.closes_at end,
+      case when pbh.id is not null then (bh.is_closed or pbh.is_closed) else bh.is_closed end
     into v_open, v_close, v_closed
     from public.business_hours bh
     left join public.professional_business_hours pbh
@@ -343,7 +343,6 @@ begin
   if v_local_start::date < (now() at time zone v_timezone)::date
     or v_local_start::date > (now() at time zone v_timezone)::date + 60
     or v_local_end::date <> v_local_start::date
-    or extract(minute from v_local_start)::integer % 15 <> 0
     or extract(second from v_local_start) <> 0 then
     return jsonb_build_object('error', 'slot_unavailable');
   end if;
@@ -357,9 +356,9 @@ begin
     order by p.display_name, p.id
   loop
     select
-      case when pbh.id is not null then pbh.opens_at else bh.opens_at end,
-      case when pbh.id is not null then pbh.closes_at else bh.closes_at end,
-      case when pbh.id is not null then pbh.is_closed else bh.is_closed end
+      case when pbh.id is not null then greatest(bh.opens_at, pbh.opens_at) else bh.opens_at end,
+      case when pbh.id is not null then least(bh.closes_at, pbh.closes_at) else bh.closes_at end,
+      case when pbh.id is not null then (bh.is_closed or pbh.is_closed) else bh.is_closed end
     into v_open, v_close, v_closed
     from public.business_hours bh
     left join public.professional_business_hours pbh
@@ -372,7 +371,8 @@ begin
     if not v_found_hours or coalesce(v_closed, true)
       or v_open is null or v_close is null
       or v_local_start::time < v_open
-      or v_local_end::time > v_close then
+      or v_local_end::time > v_close
+      or mod(extract(epoch from (v_local_start - (v_local_start::date + v_open)))::integer, 900) <> 0 then
       continue;
     end if;
 
