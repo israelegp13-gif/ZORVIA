@@ -1,5 +1,5 @@
 begin;
-select plan(32);
+select plan(36);
 
 select has_table('public','customer_privacy_events','trilha LGPD por finalidade criada');
 select ok((select relrowsecurity from pg_class where oid='public.customer_privacy_events'::regclass),'RLS ativo na trilha LGPD');
@@ -102,10 +102,10 @@ select ok(
 );
 select ok(
  (public.public_create_booking(
-   repeat('b',64),'b9300000-0000-4000-8000-000000000121',null,'2031-03-10 10:00:00+00',
+   repeat('a',64),'b9300000-0000-4000-8000-000000000121',null,'2031-03-10 10:00:00+00',
    'Cliente A3','5511999990000',true,false,false,'A3-OTHER-TENANT-KEY-0001',repeat('e',64),now()+interval '90 days'
- )->>'error')='entry_unavailable',
- 'token de outro tenant não cria reserva por service id externo'
+  )->>'error')='service_unavailable',
+ 'token do tenant A não aceita service id do tenant B'
 );
 select ok(
  (public.public_create_booking(
