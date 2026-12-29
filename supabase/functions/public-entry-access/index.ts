@@ -21,11 +21,11 @@ function token() {
   bytes.forEach((b) => binary += String.fromCharCode(b));
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
 }
-async function userId(request: Request) {
+async function caller(request: Request) {
   const bearer = request.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
   if (!bearer || !publicKey) return null;
   const { data, error } = await verifier.auth.getUser(bearer);
-  return error || !data.user ? null : data.user.id;
+  return error || !data.user ? null : { id: data.user.id, bearer };
 }
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
