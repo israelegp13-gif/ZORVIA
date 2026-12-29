@@ -33,8 +33,8 @@ insert into public.professionals(id,business_id,display_name,is_active) values
 insert into public.business_hours(business_id,day_of_week,opens_at,closes_at,is_closed) values
  ('a9300000-0000-4000-8000-000000000111',1,'09:00','18:00',false),
  ('b9300000-0000-4000-8000-000000000111',1,'09:00','18:00',false);
-insert into public.loyalty_programs(id,business_id,name,status,stamps_required,reward_title,created_by)
-values ('a9300000-0000-4000-8000-000000000141','a9300000-0000-4000-8000-000000000111','Fidelidade A3','active',5,'Benefício A3','a9300000-0000-4000-8000-000000000101');
+insert into public.loyalty_programs(id,business_id,name,status,stamps_required,reward_title,created_by,activated_at)
+values ('a9300000-0000-4000-8000-000000000141','a9300000-0000-4000-8000-000000000111','Fidelidade A3','active',5,'Benefício A3','a9300000-0000-4000-8000-000000000101',now());
 insert into public.business_entry_links(business_id,token_hash,created_by) values
  ('a9300000-0000-4000-8000-000000000111',repeat('a',64),'a9300000-0000-4000-8000-000000000101'),
  ('b9300000-0000-4000-8000-000000000111',repeat('b',64),'b9300000-0000-4000-8000-000000000101');
