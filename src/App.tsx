@@ -6,6 +6,8 @@ import LandingPage from "./LandingPage";
 import LoyaltyPanel from "./LoyaltyPanel";
 import CustomerLoyaltyPanel from "./CustomerLoyaltyPanel";
 import PublicLoyaltyCard from "./PublicLoyaltyCard";
+import PublicEntryPage from "./PublicEntryPage";
+import BusinessEntryQrPanel from "./BusinessEntryQrPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -464,6 +466,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
             <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
           </div>
           <LoyaltyPanel businessId={business.id} />
+          <BusinessEntryQrPanel businessId={business.id} />
           {showForm && <form className="customer-form" onSubmit={createCustomer}>
             <div className="customer-form-heading"><div><h2>Adicionar cliente</h2><p>Cadastre apenas as informações necessárias para o relacionamento.</p></div><button type="button" className="form-close" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
             <div className="customer-fields">
@@ -640,6 +643,7 @@ function Workspace({ session, business, businesses, onBusinessChange, onSignOut,
 
 function App() {
   const cardToken = window.location.pathname === "/cartao" ? window.location.hash.replace(/^#/, "") : "";
+  const publicEntryToken = window.location.pathname.startsWith("/e/") ? window.location.pathname.slice(3).split("/")[0] : "";
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -720,6 +724,7 @@ function App() {
   }
 
   if (cardToken) return <PublicLoyaltyCard token={cardToken} />;
+  if (publicEntryToken) return <PublicEntryPage token={publicEntryToken} />;
   if (!isPlatformRoute) return <LandingPage />;
   if (loading) return <main className="auth-loading"><LoaderCircle className="spin" size={24} /><span>Preparando seu espaço...</span></main>;
   const isPasswordRecovery = window.location.hash.includes("type=recovery");
