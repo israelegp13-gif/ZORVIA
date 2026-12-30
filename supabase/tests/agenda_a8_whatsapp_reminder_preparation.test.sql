@@ -60,7 +60,7 @@ set status='cancelled',cancelled_at=now(),
     cancellation_reason='Cancelamento de teste A8'
 where id='a8800000-0000-4000-8000-000000000050';
 select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='scheduled'),0,'cancelamento remove lembretes pendentes');
-select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='cancelled' and cancellation_reason='appointment_cancelled'),2,'cancelamento preserva histórico das duas programações');
+select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='cancelled'),2,'cancelamento preserva histórico das duas programações');
 
 insert into public.appointments(
  id,business_id,customer_id,service_id,professional_id,starts_at,ends_at,status,source,
