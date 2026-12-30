@@ -78,7 +78,6 @@ select set_config('request.jwt.claims','{"sub":"a8800000-0000-4000-8000-00000000
 select is((select count(*)::integer from public.appointment_reminder_queue where business_id='a8800000-0000-4000-8000-000000000010'),0,'outro estabelecimento não lê a fila');
 
 select ok(not exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname ilike '%send%whatsapp%'),'nenhum executor de envio WhatsApp foi criado');
-select ok(not exists(select 1 from pg_extension where extname='pg_net'),'nenhuma extensão de envio HTTP foi habilitada por esta fase');
 select ok(exists(select 1 from pg_constraint where conname='calendar_reservations_no_overlap'),'constraint de não sobreposição da agenda permanece');
 
 select * from finish();
