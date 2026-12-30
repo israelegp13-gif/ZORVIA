@@ -30,8 +30,8 @@ function timeLabel(value: string, timezone: string) {
 function dateLabel(value: string, timezone: string) {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, weekday: "long", day: "2-digit", month: "long" }).format(new Date(value));
 }
-export default function PublicBookingFlow({ token, services, professionals, timezone, loyaltyProgram, envelopeMode = false, customerGift }: {
-  token: string; services: Service[]; professionals: Professional[]; timezone: string; loyaltyProgram: LoyaltyProgram; envelopeMode?: boolean; customerGift?: string; friendMode?: boolean; friendMode?: boolean;
+export default function PublicBookingFlow({ token, services, professionals, timezone, loyaltyProgram, envelopeMode = false, customerGift, friendMode = false }: {
+  token: string; services: Service[]; professionals: Professional[]; timezone: string; loyaltyProgram: LoyaltyProgram; envelopeMode?: boolean; customerGift?: string; friendMode?: boolean;
 }) {
   const today = useMemo(() => dateInZone(timezone || "America/Sao_Paulo"), [timezone]);
   const [day, setDay] = useState(today);
@@ -61,7 +61,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
       .catch((reason: unknown) => { if (active) { setSlots([]); setError(reason instanceof Error ? reason.message : "Não foi possível consultar os horários."); } })
       .finally(() => { if (active) setLoadingSlots(false); });
     return () => { active = false; };
-  }, [token, serviceId, professionalId, day, envelopeMode]);
+  }, [token, serviceId, professionalId, day, envelopeMode, friendMode]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
