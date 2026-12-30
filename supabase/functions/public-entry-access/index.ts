@@ -34,6 +34,13 @@ Deno.serve(async (request) => {
     if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Solicitação muito grande." }, 413);
     const body = JSON.parse(rawBody);
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Solicitação inválida." }, 400);
+    if (body.action === "friend-issue") {
+      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token)) return json({ error: "Envelope indisponível." }, 404);
+      const { data, error } = await admin.rpc("public_rotate_friend_voucher_token", { p_envelope_token_hash: await sha256(body.token) });
+      if (error) return json({ error: "Não foi possível reemitir o vale." }, 503);
+      if (!data) return json({ error: "Este vale já foi utilizado ou expirou." }, 409);
+      return json({ token: data });
+    }
     if (body.action === "friend-context") {
       if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token)) return json({ error: "Vale indisponível ou expirado." }, 404);
       const { data, error } = await admin.rpc("public_friend_voucher_context", { p_token_hash: await sha256(body.token) });
