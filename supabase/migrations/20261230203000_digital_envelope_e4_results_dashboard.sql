@@ -128,7 +128,7 @@ as $$
 declare
   v_visit public.customer_visits%rowtype;
 begin
-  if not private.is_business_agenda_manager(p_business_id) then
+  if not private.has_business_role(p_business_id, array['owner','admin','manager']::text[]) then
     raise exception 'business_manager_required' using errcode = '42501';
   end if;
   if p_payment_status not in ('pending','paid') then
@@ -175,7 +175,7 @@ declare
   v_today date;
   v_summary jsonb;
 begin
-  if not private.is_business_agenda_manager(p_business_id) then
+  if not private.has_business_role(p_business_id, array['owner','admin','manager']::text[]) then
     raise exception 'business_manager_required' using errcode = '42501';
   end if;
 
