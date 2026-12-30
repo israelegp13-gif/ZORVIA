@@ -147,10 +147,7 @@ select is(
  1,'consentimento cria membership no programa ativo'
 );
 select ok(
- (select count(*)=1 from public.loyalty_card_links l join public.loyalty_memberships m on m.id=l.membership_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and l.revoked_at is null and l.token_hash ~ '^[0-9a-f]{64}
-select * from finish();
-rollback;
-),
+ (select count(*)=1 from public.loyalty_card_links l join public.loyalty_memberships m on m.id=l.membership_id join public.appointments a on a.customer_id=m.customer_id where a.public_idempotency_key='A3-TEST-BOOKING-KEY-0001' and l.revoked_at is null and l.token_hash ~ '^[0-9a-f]{64}$'),
  'cartão ativo persiste apenas hash hexadecimal'
 );
 select is(
