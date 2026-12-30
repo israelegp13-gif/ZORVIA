@@ -9,6 +9,7 @@ type BookingResult = {
   booking: { reference: string; startsAt: string; endsAt: string; serviceName: string; professionalName: string; durationMinutes: number; price: number; timezone: string };
   loyaltyCardPath: string | null;
   giftReserved?: boolean;
+  newCustomerConversion?: boolean;
 };
 function dateInZone(timezone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -30,7 +31,7 @@ function dateLabel(value: string, timezone: string) {
   return new Intl.DateTimeFormat("pt-BR", { timeZone: timezone, weekday: "long", day: "2-digit", month: "long" }).format(new Date(value));
 }
 export default function PublicBookingFlow({ token, services, professionals, timezone, loyaltyProgram, envelopeMode = false, customerGift }: {
-  token: string; services: Service[]; professionals: Professional[]; timezone: string; loyaltyProgram: LoyaltyProgram; envelopeMode?: boolean; customerGift?: string;
+  token: string; services: Service[]; professionals: Professional[]; timezone: string; loyaltyProgram: LoyaltyProgram; envelopeMode?: boolean; customerGift?: string; friendMode?: boolean; friendMode?: boolean;
 }) {
   const today = useMemo(() => dateInZone(timezone || "America/Sao_Paulo"), [timezone]);
   const [day, setDay] = useState(today);
@@ -55,7 +56,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
     let active = true;
     setLoadingSlots(true); setError(""); setSelectedSlot("");
     callPublicEntryAccess<{ slots: { startsAt: string }[] }>({
-      action: envelopeMode ? "envelope-availability" : "availability", token, serviceId, professionalId: professionalId || null, day,
+      action: friendMode ? "friend-availability" : envelopeMode ? "envelope-availability" : "availability", token, serviceId, professionalId: professionalId || null, day,
     }).then((result) => { if (active) setSlots(result.slots ?? []); })
       .catch((reason: unknown) => { if (active) { setSlots([]); setError(reason instanceof Error ? reason.message : "Não foi possível consultar os horários."); } })
       .finally(() => { if (active) setLoadingSlots(false); });
@@ -68,7 +69,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
     setBusy(true); setError("");
     try {
       const result = await callPublicEntryAccess<BookingResult>({
-        action: envelopeMode ? "envelope-book" : "book", token, serviceId, professionalId: professionalId || null,
+        action: friendMode ? "friend-book" : envelopeMode ? "envelope-book" : "book", token, serviceId, professionalId: professionalId || null,
         startsAt: selectedSlot, customerName: name.trim(), whatsapp,
         bookingConsent: true, loyaltyConsent: Boolean(loyaltyProgram?.active && loyaltyConsent),
         marketingConsent, reminderConsent, idempotencyKey,
@@ -83,10 +84,10 @@ export default function PublicBookingFlow({ token, services, professionals, time
     const booking = confirmation.booking;
     return <section className="booking-confirmation" aria-live="polite">
       <div className="booking-confirm-icon"><CheckCircle2 size={30} /></div>
-      <span className="booking-kicker">{envelopeMode ? "MIMO RESERVADO" : "AGENDAMENTO CONFIRMADO"}</span>
-      <h2>{envelopeMode ? "Seu presente tem hora marcada." : "Seu momento já tem data."}</h2>
-      <p className="booking-confirm-intro">{envelopeMode ? "Seu agendamento foi confirmado e o mimo está reservado para ser entregue após a conclusão e o pagamento do serviço." : "O estabelecimento recebeu seu agendamento. Guarde esta confirmação para consultar os detalhes."}</p>
-      {envelopeMode && customerGift && <div className="envelope-reserved-gift"><Sparkles size={18}/><div><strong>Seu mimo</strong><span>{customerGift}</span></div></div>}
+      <span className="booking-kicker">{friendMode ? "VALE DA AMIGA UTILIZADO" : envelopeMode ? "MIMO RESERVADO" : "AGENDAMENTO CONFIRMADO"}</span>
+      <h2>{friendMode ? "Seu primeiro momento já tem data." : envelopeMode ? "Seu presente tem hora marcada." : "Seu momento já tem data."}</h2>
+      <p className="booking-confirm-intro">{friendMode ? "Seu agendamento foi confirmado e o estabelecimento poderá identificar você como cliente no CRM. A participação na fidelidade depende da autorização opcional abaixo." : envelopeMode ? "Seu agendamento foi confirmado e o mimo está reservado para ser entregue após a conclusão e o pagamento do serviço." : "O estabelecimento recebeu seu agendamento. Guarde esta confirmação para consultar os detalhes."}</p>
+      {(envelopeMode || friendMode) && customerGift && <div className="envelope-reserved-gift"><Sparkles size={18}/><div><strong>Seu mimo</strong><span>{customerGift}</span></div></div>}
       <div className="booking-confirm-details">
         <div><span>Serviço</span><strong>{booking.serviceName}</strong></div>
         <div><span>Profissional</span><strong>{booking.professionalName}</strong></div>
@@ -95,6 +96,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
         <div><span>Valor informado</span><strong>{money(Number(booking.price))}</strong></div>
       </div>
       <p className="booking-reference">Código de confirmação: <strong>{booking.reference.slice(0, 8).toUpperCase()}</strong></p>
+      {confirmation.newCustomerConversion !== undefined && <p className="booking-reference">{confirmation.newCustomerConversion ? "Sua primeira visita foi registrada como uma nova cliente indicada." : "Seu cadastro já existia neste estabelecimento; esta visita não será contabilizada como nova conversão."}</p>}
       {confirmation.loyaltyCardPath && <div className="booking-card-received">
         <div className="booking-card-heading"><Sparkles size={18} /><div><strong>Seu cartão digital está pronto</strong><span>Você aderiu ao programa de fidelidade deste espaço.</span></div></div>
         <iframe title="Cartão digital de fidelidade" src={confirmation.loyaltyCardPath} loading="lazy" />
@@ -105,7 +107,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
   }
 
   return <section className="booking-section" id="agendar">
-    <div className="booking-section-head"><span>{envelopeMode ? "LAÇO DIGITAL / SEU PRESENTE" : "03 / AGENDAMENTO"}</span><h2>{envelopeMode ? "Escolha quando receber seu mimo" : "Reserve seu horário"}</h2><p>{envelopeMode ? "Selecione um serviço elegível e um horário real na agenda. Seu mimo fica reservado até a conclusão do atendimento e pagamento." : "Escolha o serviço, encontre um horário livre e confirme seus dados."}</p></div>
+    <div className="booking-section-head"><span>{friendMode ? "LAÇO DIGITAL / VALE DA AMIGA" : envelopeMode ? "LAÇO DIGITAL / SEU PRESENTE" : "03 / AGENDAMENTO"}</span><h2>{friendMode ? "Agende sua primeira visita" : envelopeMode ? "Escolha quando receber seu mimo" : "Reserve seu horário"}</h2><p>{friendMode ? "Escolha um serviço participante e um horário livre. O vale é individual e pode ser utilizado uma única vez." : envelopeMode ? "Selecione um serviço elegível e um horário real na agenda. Seu mimo fica reservado até a conclusão do atendimento e pagamento." : "Escolha o serviço, encontre um horário livre e confirme seus dados."}</p></div>
     <form className="booking-form" onSubmit={submit}>
       <div className="booking-field">
         <label htmlFor="booking-service">1. Serviço</label>
