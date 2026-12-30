@@ -4,7 +4,7 @@ export interface Database {
   public: {
     Tables: {
       businesses: {
-        Row: { id: string; name: string; slug: string; created_by: string; segment: string | null; onboarding_step: number; onboarding_completed_at: string | null; created_at: string; updated_at: string };
+        Row: { id: string; name: string; slug: string; created_by: string; segment: string | null; timezone: string; onboarding_step: number; onboarding_completed_at: string | null; created_at: string; updated_at: string };
         Insert: { id?: string; name: string; slug: string; created_by: string; segment?: string | null; onboarding_step?: number; onboarding_completed_at?: string | null; created_at?: string; updated_at?: string };
         Update: { id?: string; name?: string; slug?: string; created_by?: string; segment?: string | null; onboarding_step?: number; onboarding_completed_at?: string | null; created_at?: string; updated_at?: string };
         Relationships: [];
