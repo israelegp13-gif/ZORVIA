@@ -64,9 +64,9 @@ export interface Database {
         Relationships: [];
       };
       customer_visits: {
-        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string; reversed_at: string | null; reversed_by: string | null; reversal_reason: string | null; source_appointment_id: string | null };
-        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null; source_appointment_id?: string | null };
-        Update: { id?: string; business_id?: string; customer_id?: string; service_name?: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by?: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null };
+        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string; reversed_at: string | null; reversed_by: string | null; reversal_reason: string | null; source_appointment_id: string | null; payment_status: "pending" | "paid"; paid_at: string | null };
+        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null; source_appointment_id?: string | null; payment_status?: "pending" | "paid"; paid_at?: string | null };
+        Update: { id?: string; business_id?: string; customer_id?: string; service_name?: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by?: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null; source_appointment_id?: string | null; payment_status?: "pending" | "paid"; paid_at?: string | null };
         Relationships: [];
       };
       business_hours: {
@@ -195,6 +195,31 @@ export interface Database {
       staff_decline_walk_in_queue: {
         Args: { p_business_id: string; p_queue_id: string; p_reason: string };
         Returns: string;
+      };
+      set_customer_visit_payment_status: {
+        Args: { p_business_id: string; p_visit_id: string; p_payment_status: "pending" | "paid" };
+        Returns: { id: string; payment_status: "pending" | "paid"; paid_at: string | null };
+      };
+      get_digital_envelope_campaign_results: {
+        Args: { p_business_id: string; p_campaign_id?: string | null; p_from?: string | null; p_to?: string | null };
+        Returns: {
+          period: { from: string; to: string; timezone: string };
+          summary: {
+            envelopes_total: number;
+            envelopes_opened: number;
+            returns: number;
+            vouchers_issued: number;
+            vouchers_used: number;
+            vouchers_expired: number;
+            new_friends_converted: number;
+            gifts_reserved: number;
+            gifts_delivered: number;
+            completed_visits: number;
+            paid_visits: number;
+            pending_payment_visits: number;
+            paid_revenue: number;
+          };
+        };
       };
     };
     Enums: Record<string, never>;
