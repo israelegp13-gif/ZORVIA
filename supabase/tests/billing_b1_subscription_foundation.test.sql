@@ -1,5 +1,5 @@
 begin;
-select plan(39);
+select plan(46);
 
 select has_table('public','subscription_plans','catálogo de planos existe');
 select has_table('public','business_subscriptions','assinaturas por estabelecimento existem');
@@ -84,7 +84,7 @@ select throws_ok(
 
 reset role;
 update public.business_subscriptions
-set status='active',trial_started_at=null,trial_ends_at=null,
+set status='active',
     current_period_starts_at=now(),current_period_ends_at=now()+interval '1 month'
 where business_id='b1000000-0000-4000-8000-000000000010';
 select is((select status from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),'active','transição para ativa aceita');
@@ -96,7 +96,7 @@ update public.business_subscriptions
 set status='canceled',canceled_at=now()
 where business_id='b1000000-0000-4000-8000-000000000010';
 select is((select status from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),'canceled','estado cancelado aceito');
-select is((select count(*)::integer from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010' and trial_started_at is not null),0,'snapshot de trial foi encerrado no teste de transição');
+select ok((select trial_started_at is not null and trial_ends_at is not null from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),'histórico de trial permanece após conversão para assinatura paga');
 
 select * from finish();
 rollback;
