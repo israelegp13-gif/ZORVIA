@@ -30,9 +30,10 @@ begin
   select e.* into v_envelope
   from public.digital_envelopes e
   join public.digital_envelope_campaigns c on c.business_id=e.business_id and c.id=e.campaign_id
+  join public.businesses b on b.id=e.business_id
   where e.token_hash=p_token_hash
     and e.status in ('sealed','opened','reserved')
-    and c.status in ('active','scheduled') and current_date between c.starts_on and c.ends_on
+    and c.status in ('active','scheduled') and (now() at time zone b.timezone)::date between c.starts_on and c.ends_on
   for update of e;
   if not found then return null; end if;
 
@@ -40,7 +41,7 @@ begin
   where id=v_envelope.id and status='sealed';
   update public.digital_envelope_campaigns set status='active'
   where business_id=v_envelope.business_id and id=v_envelope.campaign_id
-    and status='scheduled' and starts_on<=current_date;
+    and status='scheduled' and starts_on<=(now() at time zone v_business.timezone)::date;
 
   select * into v_campaign from public.digital_envelope_campaigns
   where business_id=v_envelope.business_id and id=v_envelope.campaign_id;
@@ -135,7 +136,7 @@ begin
   join public.digital_envelope_campaigns c on c.business_id=v.business_id and c.id=v.campaign_id
   where v.token_hash=p_token_hash and v.status='issued'
     and v.expires_at>now() and c.status in ('active','scheduled')
-    and current_date between c.starts_on and c.ends_on
+    and (now() at time zone b.timezone)::date between c.starts_on and c.ends_on
   for update of v;
   if not found then return null; end if;
   select * into v_campaign from public.digital_envelope_campaigns
@@ -175,7 +176,7 @@ begin
   join public.digital_envelope_campaigns c on c.business_id=v.business_id and c.id=v.campaign_id
   join public.businesses b on b.id=v.business_id
   where v.token_hash=p_token_hash and v.status='issued' and v.expires_at>now()
-    and c.status in ('active','scheduled') and current_date between c.starts_on and c.ends_on;
+    and c.status in ('active','scheduled') and (now() at time zone b.timezone)::date between c.starts_on and c.ends_on;
   if not found then return '[]'::jsonb; end if;
   if p_day is null or p_day<(now() at time zone v_timezone)::date
     or p_day>(now() at time zone v_timezone)::date+60 then raise exception 'invalid_booking_day'; end if;
@@ -275,7 +276,7 @@ begin
     return jsonb_build_object('error','friend_voucher_unavailable');
   end if;
 
-  if v_campaign.status not in ('active','scheduled') or current_date not between v_campaign.starts_on and v_campaign.ends_on
+  if v_campaign.status not in ('active','scheduled') or (now() at time zone v_timezone)::date not between v_campaign.starts_on and v_campaign.ends_on
     or v_voucher.expires_at<=now() then return jsonb_build_object('error','friend_voucher_expired'); end if;
   if exists(select 1 from public.digital_friend_vouchers x where x.business_id=v_voucher.business_id
     and x.campaign_id=v_voucher.campaign_id and x.referred_customer_id in (
