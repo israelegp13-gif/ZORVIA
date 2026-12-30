@@ -16,10 +16,16 @@ for (const file of files) {
   versions.add(match[1]);
 
   const sql = await readFile(join(directory, file), "utf8");
-  if (/\bas\s+\$(?!\$)/i.test(sql)) {
+  if (/\bas\s+\$(?!\$|[A-Za-z_][A-Za-z0-9_]*\$)/i.test(sql)) {
     throw new Error(`Delimitador dollar-quote incompleto em ${file}. Use $$...$$.`);
   }
   const dollarQuotes = sql.match(/\$\$/g) ?? [];
+  const taggedDollarQuotes = [...sql.matchAll(/(\$[A-Za-z_][A-Za-z0-9_]*\$)/g)].map(([delimiter]) => delimiter);
+  const taggedCounts = new Map();
+  for (const delimiter of taggedDollarQuotes) taggedCounts.set(delimiter, (taggedCounts.get(delimiter) ?? 0) + 1);
+  if ([...taggedCounts.values()].some((count) => count % 2 !== 0)) {
+    throw new Error(`Quantidade ímpar de delimitadores SQL nomeados em ${file}.`);
+  }
   if (dollarQuotes.length % 2 !== 0) {
     throw new Error(`Quantidade ímpar de delimitadores $$ em ${file}.`);
   }
