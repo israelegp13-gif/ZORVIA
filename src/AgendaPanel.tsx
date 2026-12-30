@@ -217,6 +217,22 @@ export default function AgendaPanel({ businessId, userId }: { businessId: string
     finally { setBusy(false); }
   }
 
+  async function completeAppointment(appointment: Appointment) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { data, error: actionError } = await getSupabaseClient().rpc("staff_complete_appointment", {
+        p_business_id: businessId, p_appointment_id: appointment.id,
+      });
+      if (actionError) throw actionError;
+      const loyaltyStatus = data?.loyalty?.status;
+      setNotice(loyaltyStatus === "recorded"
+        ? "Atendimento concluído. Visita registrada e fidelidade atualizada automaticamente."
+        : "Atendimento concluído. Histórico registrado; nenhuma nova adesão elegível para carimbo.");
+      setRefreshKey((value) => value + 1);
+    } catch (actionError) { setError(friendlyError(actionError)); }
+    finally { setBusy(false); }
+  }
+
   async function releaseBlock(block: Block) {
     setBusy(true); setError(""); setNotice("");
     try {
@@ -267,8 +283,8 @@ export default function AgendaPanel({ businessId, userId }: { businessId: string
                       const item = event.appointment!;
                       const customer = customers.find((entry) => entry.id === item.customer_id);
                       return <article className="agenda-event appointment" key={event.id}>
-                        <div className="agenda-event-time">{localInputTime(item.starts_at, timezone)} — {localInputTime(item.ends_at, timezone)}</div><strong>{customer?.full_name ?? "Cliente"}</strong><span>{item.service_name_snapshot} · {item.duration_minutes_snapshot} min</span><small>{item.status === "checked_in" ? "Em atendimento" : "Confirmado"}</small>
-                        {item.status === "confirmed" && <div className="agenda-event-actions"><button type="button" onClick={() => openReschedule(item)}>Remarcar</button><button type="button" className="danger" onClick={() => { setCancelTarget(item); setCancelReason(""); setDialog("cancel"); }}>Cancelar</button></div>}
+                        <div className="agenda-event-time">{localInputTime(item.starts_at, timezone)} — {localInputTime(item.ends_at, timezone)}</div><strong>{customer?.full_name ?? "Cliente"}</strong><span>{item.service_name_snapshot} · {item.duration_minutes_snapshot} min</span><small>{item.status === "completed" ? "Concluído" : item.status === "checked_in" ? "Em atendimento" : "Confirmado"}</small>
+                        {(item.status === "confirmed" || item.status === "checked_in") && <div className="agenda-event-actions"><button type="button" onClick={() => void completeAppointment(item)} disabled={busy}>Concluir</button>{item.status === "confirmed" && <><button type="button" onClick={() => openReschedule(item)}>Remarcar</button><button type="button" className="danger" onClick={() => { setCancelTarget(item); setCancelReason(""); setDialog("cancel"); }}>Cancelar</button></>}</div>}
                       </article>;
                     })}</div> : <div className="agenda-no-events">Sem compromissos</div>}
                   </section>;
