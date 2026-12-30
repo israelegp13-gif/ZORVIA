@@ -67,11 +67,11 @@ select lives_ok(
  '2030-02-04 14:00+00','2030-02-04 15:00+00','Pausa administrativa')$$,
  'bloqueio é criado quando a faixa está livre');
 select throws_ok(
- $select public.staff_reschedule_appointment(
+ $$select public.staff_reschedule_appointment(
  'a4400000-0000-4000-8000-000000000010',
  (select id from public.appointments where starts_at='2030-02-04 12:00+00' and business_id='a4400000-0000-4000-8000-000000000010'),
  'a4400000-0000-4000-8000-000000000022','a4400000-0000-4000-8000-000000000031',
- '2030-02-04 14:30+00')$,
+ '2030-02-04 14:30+00')$$,
  '23P01','agenda_slot_unavailable','remarcação também respeita bloqueios ativos');
 select is(
  (select reservation_type from public.calendar_reservations where starts_at='2030-02-04 14:00+00' and business_id='a4400000-0000-4000-8000-000000000010'),
