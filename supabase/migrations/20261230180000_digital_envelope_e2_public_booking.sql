@@ -458,3 +458,81 @@ end;
 $$;
 revoke all on function public.public_create_booking(text,uuid,uuid,timestamptz,text,text,boolean,boolean,boolean,text,text,timestamptz) from public,anon,authenticated;
 grant execute on function public.public_create_booking(text,uuid,uuid,timestamptz,text,text,boolean,boolean,boolean,text,text,timestamptz) to service_role;
+
+-- Preserve A8 reminder consent wrapper while resolving envelope bookings.
+create or replace function public.public_create_booking(
+  p_token_hash text,
+  p_service_id uuid,
+  p_professional_id uuid,
+  p_starts_at timestamptz,
+  p_customer_name text,
+  p_customer_phone text,
+  p_booking_consent boolean,
+  p_loyalty_consent boolean,
+  p_marketing_consent boolean,
+  p_idempotency_key text,
+  p_card_token_hash text,
+  p_card_expires_at timestamptz,
+  p_reminder_consent boolean
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_result jsonb;
+  v_business_id uuid;
+  v_appointment_id uuid;
+  v_customer_id uuid;
+begin
+  v_result := public.public_create_booking(
+    p_token_hash,p_service_id,p_professional_id,p_starts_at,
+    p_customer_name,p_customer_phone,p_booking_consent,
+    p_loyalty_consent,p_marketing_consent,p_idempotency_key,
+    p_card_token_hash,p_card_expires_at
+  );
+  if v_result is null or v_result ? 'error' then return v_result; end if;
+
+  select b.id into v_business_id
+  from public.business_entry_links l
+  join public.businesses b on b.id=l.business_id
+  where l.token_hash=p_token_hash and l.revoked_at is null;
+  if v_business_id is null then
+    select e.business_id into v_business_id
+    from public.digital_envelopes e
+    where e.token_hash=p_token_hash
+      and e.reserved_appointment_id=(v_result->>'bookingReference')::uuid
+      and e.status='reserved';
+  end if;
+  if v_business_id is null then return v_result; end if;
+
+  select a.id,a.customer_id into v_appointment_id,v_customer_id
+  from public.appointments a
+  where a.business_id=v_business_id
+    and a.public_reference=(v_result->>'bookingReference')::uuid;
+  if not found then return v_result; end if;
+
+  if not exists (
+    select 1 from public.customer_privacy_events e
+    where e.appointment_id=v_appointment_id and e.purpose='whatsapp_reminders'
+  ) then
+    insert into public.customer_privacy_events(
+      business_id,customer_id,appointment_id,purpose,decision,notice_version
+    ) values (
+      v_business_id,v_customer_id,v_appointment_id,'whatsapp_reminders',
+      case when p_reminder_consent then 'accepted' else 'declined' end,
+      '2026-12-30-a8-v1'
+    );
+
+    update public.appointments
+    set whatsapp_reminder_consent_at=case when p_reminder_consent then now() else null end,
+        whatsapp_reminder_consent_version=case when p_reminder_consent then '2026-12-30-a8-v1' else null end
+    where id=v_appointment_id and business_id=v_business_id;
+  end if;
+  return v_result;
+end;
+$$;
+
+revoke all on function public.public_create_booking(text,uuid,uuid,timestamptz,text,text,boolean,boolean,boolean,text,text,timestamptz,boolean) from public,anon,authenticated;
+grant execute on function public.public_create_booking(text,uuid,uuid,timestamptz,text,text,boolean,boolean,boolean,text,text,timestamptz,boolean) to service_role;
