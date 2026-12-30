@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  Banknote,
   CalendarCheck,
   CheckCircle2,
   Clock3,
@@ -29,7 +28,6 @@ type Summary = {
   pending_payment_visits: number;
   paid_revenue: number | string;
 };
-type ResultsResponse = { period: { from: string; to: string; timezone: string }; summary: Summary };
 
 function dateValue(offset = 0) {
   const date = new Date();
@@ -74,27 +72,28 @@ export default function DigitalEnvelopeResultsPanel({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
-    const supabase = getSupabaseClient();
-    supabase.rpc("get_digital_envelope_campaign_results", {
-      p_business_id: businessId,
-      p_campaign_id: campaignId || null,
-      p_from: from || null,
-      p_to: to || null,
-    }).then(({ data, error: rpcError }) => {
-      if (!active) return;
-      if (rpcError) throw rpcError;
-      const result = data as ResultsResponse | null;
-      setSummary(result?.summary ?? emptySummary);
-    }).catch((reason: unknown) => {
-      if (active) {
-        setSummary(emptySummary);
-        setError(reason instanceof Error ? reason.message : "Não foi possível carregar os resultados.");
+    async function loadResults() {
+      setLoading(true);
+      setError("");
+      try {
+        const { data, error: rpcError } = await getSupabaseClient().rpc("get_digital_envelope_campaign_results", {
+          p_business_id: businessId,
+          p_campaign_id: campaignId || null,
+          p_from: from || null,
+          p_to: to || null,
+        });
+        if (rpcError) throw rpcError;
+        if (active) setSummary(data?.summary ?? emptySummary);
+      } catch (reason) {
+        if (active) {
+          setSummary(emptySummary);
+          setError(reason instanceof Error ? reason.message : "Não foi possível carregar os resultados.");
+        }
+      } finally {
+        if (active) setLoading(false);
       }
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
+    }
+    void loadResults();
     return () => { active = false; };
   }, [businessId, campaignId, from, to]);
 
