@@ -71,3 +71,43 @@
 .envelope-reserved-gift span{color:#B9B4C5;font-size:11px}
 @media(max-width:560px){.envelope-hero{margin:16px 14px 0;padding:28px 18px}.envelope-gifts{padding:0 14px;grid-template-columns:1fr}.envelope-gift{padding:16px}}
 @media(prefers-reduced-motion:reduce){.envelope-hero *{animation:none!important;transition:none!important}}
+
+.envelope-manager{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start}
+.envelope-manager-form,.envelope-manager-campaigns,.envelope-issued{grid-column:1/-1;display:grid;gap:14px}
+.envelope-manager-form>label,.envelope-manager-dates label,.envelope-manager-gifts label{display:grid;gap:7px;color:#E9E5F2;font-size:11px;font-weight:650}
+.envelope-manager-form input:not([type=checkbox]),.envelope-manager-dates input{width:100%;min-width:0;border:1px solid rgba(184,168,245,.2);border-radius:7px;background:#171321;color:#F4F2F8;padding:12px;font:12px Inter,sans-serif}
+.envelope-manager-dates,.envelope-manager-gifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.envelope-manager-dates label{grid-template-columns:auto 1fr;align-items:center}
+.envelope-manager-dates input{grid-column:1/-1}
+.envelope-manager-gifts label>span{display:flex;align-items:center;gap:6px;color:#B8A8F5}
+.envelope-manager-services{display:grid;gap:10px;padding:16px;border:1px solid rgba(184,168,245,.14);border-radius:9px;background:rgba(23,19,33,.55)}
+.envelope-manager-services>strong,.envelope-manager-campaigns>strong{font:700 13px Manrope;color:#F4F2F8}
+.envelope-manager-services>p{margin:-4px 0 2px;color:#9B96A8;font-size:10px}
+.envelope-manager-services>label{display:grid;grid-template-columns:16px 1fr auto;align-items:center;gap:9px;color:#E9E5F2;font-size:11px}
+.envelope-manager-services input{accent-color:#8065E8}
+.envelope-manager-services small{color:#9B96A8;font-size:10px}
+.envelope-campaign-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px;border:1px solid rgba(184,168,245,.14);border-radius:9px;background:#211c2e}
+.envelope-campaign-row>div:first-child{display:grid;gap:5px;min-width:0}
+.envelope-campaign-row>div:first-child strong{font:700 12px Manrope;color:#F4F2F8}
+.envelope-campaign-row span,.envelope-campaign-row small{color:#9B96A8;font-size:10px}
+.envelope-campaign-actions{display:grid;justify-items:end;gap:8px;flex:0 0 auto}
+.envelope-campaign-actions [data-status=active]{color:#A8DDB8}
+.envelope-campaign-actions [data-status=draft]{color:#B8A8F5}
+.envelope-campaign-actions button,.envelope-issued-head button{padding:9px 12px;border:0;border-radius:6px;background:#8065E8;color:#fff;font:650 10px Inter;cursor:pointer}
+.envelope-campaign-actions button:disabled{opacity:.55}
+.envelope-issued{padding-top:14px;border-top:1px solid rgba(184,168,245,.14)}
+.envelope-issued-head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.envelope-issued-head>div{display:grid;gap:5px}
+.envelope-issued-head strong{font:700 13px Manrope;color:#F4F2F8}
+.envelope-issued-head span,.envelope-issued-note{color:#9B96A8;font-size:10px;line-height:1.6}
+.envelope-issued-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.envelope-issued-card{display:grid;justify-items:center;gap:7px;padding:13px;border:1px solid rgba(184,168,245,.15);border-radius:9px;background:#F4F2F8;color:#171321;text-align:center;break-inside:avoid}
+.envelope-issued-qr{width:176px;height:176px;display:grid;place-items:center}
+.envelope-issued-qr svg,.envelope-issued-qr canvas,.envelope-issued-qr img{max-width:100%;height:auto}
+.envelope-issued-card>strong{font:700 11px Manrope}
+.envelope-issued-card>span{font:650 10px Inter;color:#8065E8}
+.envelope-issued-card>small{max-width:100%;overflow-wrap:anywhere;font:8px Inter;color:#625d6c}
+.envelope-issued-note{margin:0}
+@media(max-width:680px){.envelope-manager-dates,.envelope-manager-gifts{grid-template-columns:1fr}.envelope-campaign-row{align-items:flex-start;flex-direction:column}.envelope-campaign-actions{width:100%;justify-items:stretch}.envelope-issued-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.envelope-issued-card{padding:9px}.envelope-issued-qr{width:140px;height:140px}}
+@media(max-width:420px){.envelope-issued-grid{grid-template-columns:1fr}}
+@media print{body *{visibility:hidden}.envelope-issued,.envelope-issued *{visibility:visible}.envelope-issued{position:absolute;left:0;top:0;width:100%;padding:0}.envelope-issued-grid{grid-template-columns:repeat(3,1fr)}.envelope-issued-card{border:1px solid #bbb;page-break-inside:avoid}}
