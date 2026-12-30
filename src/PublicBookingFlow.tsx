@@ -7,7 +7,8 @@ type Professional = { id: string; name: string };
 type LoyaltyProgram = { active: boolean; name: string; description: string | null } | null;
 type BookingResult = {
   booking: { reference: string; startsAt: string; endsAt: string; serviceName: string; professionalName: string; durationMinutes: number; price: number; timezone: string };
-  loyaltyCardPath: string | null;\n  giftReserved?: boolean;
+  loyaltyCardPath: string | null;
+  giftReserved?: boolean;
 };
 function dateInZone(timezone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
@@ -84,7 +85,8 @@ export default function PublicBookingFlow({ token, services, professionals, time
       <div className="booking-confirm-icon"><CheckCircle2 size={30} /></div>
       <span className="booking-kicker">{envelopeMode ? "MIMO RESERVADO" : "AGENDAMENTO CONFIRMADO"}</span>
       <h2>{envelopeMode ? "Seu presente tem hora marcada." : "Seu momento já tem data."}</h2>
-      <p className="booking-confirm-intro">{envelopeMode ? "Seu agendamento foi confirmado e o mimo está reservado para ser entregue após a conclusão e o pagamento do serviço." : "O estabelecimento recebeu seu agendamento. Guarde esta confirmação para consultar os detalhes."}</p>\n      {envelopeMode && customerGift && <div className="envelope-reserved-gift"><Sparkles size={18}/><div><strong>Seu mimo</strong><span>{customerGift}</span></div></div>}
+      <p className="booking-confirm-intro">{envelopeMode ? "Seu agendamento foi confirmado e o mimo está reservado para ser entregue após a conclusão e o pagamento do serviço." : "O estabelecimento recebeu seu agendamento. Guarde esta confirmação para consultar os detalhes."}</p>
+      {envelopeMode && customerGift && <div className="envelope-reserved-gift"><Sparkles size={18}/><div><strong>Seu mimo</strong><span>{customerGift}</span></div></div>}
       <div className="booking-confirm-details">
         <div><span>Serviço</span><strong>{booking.serviceName}</strong></div>
         <div><span>Profissional</span><strong>{booking.professionalName}</strong></div>
