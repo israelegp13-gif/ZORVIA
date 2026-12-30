@@ -8,6 +8,7 @@ import CustomerLoyaltyPanel from "./CustomerLoyaltyPanel";
 import PublicLoyaltyCard from "./PublicLoyaltyCard";
 import PublicEntryPage from "./PublicEntryPage";
 import DigitalEnvelopePage from "./DigitalEnvelopePage";
+import DigitalEnvelopePanel from "./DigitalEnvelopePanel";
 import BusinessEntryQrPanel from "./BusinessEntryQrPanel";
 import AgendaPanel from "./AgendaPanel";
 import WalkInQueuePanel from "./WalkInQueuePanel";
@@ -476,6 +477,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
           <AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} />
           <LoyaltyPanel businessId={business.id} />
           <BusinessEntryQrPanel businessId={business.id} />
+          <DigitalEnvelopePanel businessId={business.id} />
           {showForm && <form className="customer-form" onSubmit={createCustomer}>
             <div className="customer-form-heading"><div><h2>Adicionar cliente</h2><p>Cadastre apenas as informações necessárias para o relacionamento.</p></div><button type="button" className="form-close" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
             <div className="customer-fields">
