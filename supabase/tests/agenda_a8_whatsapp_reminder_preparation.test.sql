@@ -38,8 +38,12 @@ insert into public.appointments(
  'a8800000-0000-4000-8000-000000000050','a8800000-0000-4000-8000-000000000010',
  'a8800000-0000-4000-8000-000000000020','a8800000-0000-4000-8000-000000000030',
  'a8800000-0000-4000-8000-000000000040',now()+interval '4 days',now()+interval '4 days 1 hour',
- 'confirmed','public_qr','Serviço A8',60,0,'Profissional A8',now(),'2026-12-30-a8-v1'
+ 'confirmed','public_qr','Serviço A8',60,0,'Profissional A8',null,null
 );
+insert into public.customer_privacy_events(business_id,customer_id,appointment_id,purpose,decision,notice_version)
+values ('a8800000-0000-4000-8000-000000000010','a8800000-0000-4000-8000-000000000020','a8800000-0000-4000-8000-000000000050','whatsapp_reminders','accepted','2026-12-30-a8-v1');
+update public.appointments set whatsapp_reminder_consent_at=now(),whatsapp_reminder_consent_version='2026-12-30-a8-v1'
+where id='a8800000-0000-4000-8000-000000000050';
 select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='scheduled'),1,'consentimento gera exatamente um lembrete');
 select is((select reminder_kind from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='scheduled'),'appointment_24h','agenda com antecedência usa modelo de 24 horas');
 select ok((select scheduled_for>=send_window_starts_at and scheduled_for<send_window_ends_at from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='scheduled'),'horário calculado respeita janela');
