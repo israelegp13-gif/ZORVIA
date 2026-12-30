@@ -53,7 +53,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 
 create or replace function public.staff_complete_appointment(
   p_business_id uuid,
