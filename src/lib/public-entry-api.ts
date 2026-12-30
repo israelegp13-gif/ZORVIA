@@ -1,7 +1,7 @@
 import { getSupabaseClient } from "./supabase";
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 type PublicEntryAction =
-  | { action: "context" | "envelope-context" | "friend-context"; token: string }
+  | { action: "context" | "envelope-context" | "friend-context" | "friend-issue"; token: string }
   | { action: "issue" | "revoke"; businessId: string }
   | { action: "availability" | "envelope-availability" | "friend-availability"; token: string; serviceId: string; professionalId: string | null; day: string }
   | { action: "book" | "envelope-book" | "friend-book"; token: string; serviceId: string; professionalId: string | null; startsAt: string; customerName: string; whatsapp: string; bookingConsent: true; loyaltyConsent: boolean; marketingConsent: boolean; reminderConsent: boolean; idempotencyKey: string }
