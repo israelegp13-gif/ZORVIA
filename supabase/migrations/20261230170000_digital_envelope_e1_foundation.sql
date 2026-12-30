@@ -331,14 +331,14 @@ begin
   end loop;
 
   for i in 1..v_campaign.quantity_total loop
-    v_token := encode(gen_random_bytes(32),'hex');
+    v_token := encode(extensions.gen_random_bytes(32),'hex');
     insert into public.digital_envelopes(business_id,campaign_id,envelope_number,token_hash)
-    values (v_campaign.business_id,v_campaign.id,i,encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex'))
+    values (v_campaign.business_id,v_campaign.id,i,encode(extensions.digest(convert_to(v_token,'UTF8'),'sha256'),'hex'))
     returning id into v_envelope_id;
 
-    v_placeholder := encode(gen_random_bytes(32),'hex');
+    v_placeholder := encode(extensions.gen_random_bytes(32),'hex');
     insert into public.digital_friend_vouchers(business_id,campaign_id,envelope_id,token_hash)
-    values (v_campaign.business_id,v_campaign.id,v_envelope_id,encode(digest(convert_to(v_placeholder,'UTF8'),'sha256'),'hex'));
+    values (v_campaign.business_id,v_campaign.id,v_envelope_id,encode(extensions.digest(convert_to(v_placeholder,'UTF8'),'sha256'),'hex'));
 
     v_envelopes := v_envelopes || jsonb_build_array(jsonb_build_object('id',v_envelope_id,'token',v_token,'number',i));
   end loop;
@@ -378,9 +378,9 @@ begin
   if v_envelope.status <> 'sealed' or v_envelope.claimed_customer_id is not null then
     raise exception 'digital_envelope_token_rotation_not_allowed';
   end if;
-  v_token := encode(gen_random_bytes(32),'hex');
+  v_token := encode(extensions.gen_random_bytes(32),'hex');
   update public.digital_envelopes
-  set token_hash=encode(digest(convert_to(v_token,'UTF8'),'sha256'),'hex')
+  set token_hash=encode(extensions.digest(convert_to(v_token,'UTF8'),'sha256'),'hex')
   where id=v_envelope.id;
   insert into public.audit_events(business_id,actor_user_id,action,entity_type,entity_id,metadata)
   values (v_envelope.business_id,v_actor,'digital_envelope_token_rotated','digital_envelope',v_envelope.id,'{}'::jsonb);
