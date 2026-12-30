@@ -41,7 +41,7 @@ create or replace function private.release_cancelled_appointment_reservation()
 returns trigger
 language plpgsql
 set search_path = ''
-as $
+as $$
 begin
   if new.status in ('cancelled','completed','no_show')
      and old.status not in ('cancelled','completed','no_show') then
