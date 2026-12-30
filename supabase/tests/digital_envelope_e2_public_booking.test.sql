@@ -1,5 +1,5 @@
 begin;
-select plan(21);
+select plan(26);
 
 select has_function('public','public_digital_envelope_context',array['text'],'contexto público do envelope existe');
 select ok(has_function_privilege('service_role','public.public_digital_envelope_context(text)','EXECUTE'),'somente backend executa contexto público');
