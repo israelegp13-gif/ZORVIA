@@ -3,6 +3,24 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 export interface Database {
   public: {
     Tables: {
+      subscription_plans: {
+        Row: { code: "essencial" | "profissional" | "premium"; name: string; amount_cents: number; currency: "BRL"; billing_interval: "month"; trial_days: number; features: Record<string, boolean>; is_active: boolean; sort_order: number; created_at: string; updated_at: string };
+        Insert: { code: "essencial" | "profissional" | "premium"; name: string; amount_cents: number; features: Record<string, boolean>; currency?: "BRL"; billing_interval?: "month"; trial_days?: number; is_active?: boolean; sort_order?: number };
+        Update: { name?: string; amount_cents?: number; features?: Record<string, boolean>; is_active?: boolean; sort_order?: number };
+        Relationships: [];
+      };
+      business_subscriptions: {
+        Row: { id: string; business_id: string; plan_code: "essencial" | "profissional" | "premium"; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; currency: "BRL"; billing_interval: "month"; trial_started_at: string | null; trial_ends_at: string | null; current_period_starts_at: string; current_period_ends_at: string; past_due_since: string | null; canceled_at: string | null; provider: "asaas" | "mercadopago" | "stripe" | null; provider_customer_id: string | null; provider_subscription_id: string | null; created_by: string; created_at: string; updated_at: string };
+        Insert: { business_id: string; plan_code: "essencial" | "profissional" | "premium"; status?: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; created_by: string };
+        Update: { status?: "trial" | "active" | "past_due" | "canceled"; provider?: "asaas" | "mercadopago" | "stripe" | null; provider_customer_id?: string | null; provider_subscription_id?: string | null };
+        Relationships: [];
+      };
+      billing_checkout_sessions: {
+        Row: { id: string; business_id: string; created_by: string; plan_code: "essencial" | "profissional" | "premium"; provider: "asaas"; payment_method: "credit_card" | "boleto_pix"; status: "creating" | "pending" | "paid" | "canceled" | "expired" | "failed"; amount_cents: number; external_reference: string; provider_checkout_id: string | null; provider_customer_id: string | null; provider_subscription_id: string | null; provider_payment_id: string | null; checkout_url: string | null; expires_at: string | null; error_code: string | null; created_at: string; updated_at: string };
+        Insert: { business_id: string; created_by: string; plan_code: "essencial" | "profissional" | "premium"; payment_method: "credit_card" | "boleto_pix"; amount_cents: number; external_reference: string };
+        Update: { status?: "creating" | "pending" | "paid" | "canceled" | "expired" | "failed"; provider_checkout_id?: string | null; provider_customer_id?: string | null; provider_subscription_id?: string | null; provider_payment_id?: string | null; checkout_url?: string | null; expires_at?: string | null; error_code?: string | null };
+        Relationships: [];
+      };
       businesses: {
         Row: { id: string; name: string; slug: string; created_by: string; segment: string | null; timezone: string; onboarding_step: number; onboarding_completed_at: string | null; created_at: string; updated_at: string };
         Insert: { id?: string; name: string; slug: string; created_by: string; segment?: string | null; onboarding_step?: number; onboarding_completed_at?: string | null; created_at?: string; updated_at?: string };
@@ -120,6 +138,8 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      start_business_trial: { Args: { target_business_id: string; target_plan_code: "essencial" | "profissional" | "premium" }; Returns: string };
+      business_feature_enabled: { Args: { target_business_id: string; target_feature: string }; Returns: boolean };
       create_business_with_owner: {
         Args: { p_name: string; p_slug: string; p_segment?: string | null };
         Returns: string;
