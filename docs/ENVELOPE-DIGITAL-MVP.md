@@ -1,6 +1,6 @@
-# ZORVIA — Laço Digital (nome provisório) — Blueprint MVP
+# ZORVIA — Laço Digital — Blueprint MVP
 
-**Nome de trabalho:** Laço Digital, uma experiência proprietária ZORVIA de reconhecimento e indicação. Nome comercial sujeito à validação de marca; não reproduz nomes, textos ou interfaces de terceiros.
+**Nome aprovado:** Laço Digital, uma experiência proprietária ZORVIA de reconhecimento e indicação. A disponibilidade jurídica da marca ainda deve ser validada antes do lançamento.
 
 **Status:** blueprint para implementação faseada. E1 é a fundação de dados, segurança e limites. Este documento não ativa campanhas, não cria envelopes para clientes, não aplica migrations e não publica funcionalidades.
 
@@ -95,7 +95,7 @@ RPCs de escrita privilegiada validam owner/admin, assinatura e limites no servid
 - Receita não será atribuída ao mimo sem vínculo de visita e confirmação operacional; sem promessas de ROI.
 - RLS e agregações sempre filtradas por tenant. Dados públicos não alimentam painel.
 
-## 5. Limites por plano — proposta técnica inicial
+## 5. Limites aprovados por plano
 
 A agenda e o QR público são requisitos da jornada. Como o plano Essencial não inclui esses recursos, a proposta inicial é:
 
@@ -111,7 +111,7 @@ Regras de contagem propostas:
 - A ativação é serializada por estabelecimento para impedir duas campanhas concorrentes de ultrapassarem o limite.
 - O limite é validado novamente no servidor; esconder botão na interface não é controle de acesso.
 
-**Os números acima são uma proposta inicial, não uma política comercial já aprovada.** E1 os registra no catálogo de limites do plano para permitir ajuste posterior sem mudar o modelo. Israel deve confirmar os números antes da liberação comercial.
+**Aprovado por Israel:** Essencial 0/0; Profissional 1 campanha e 100 envelopes por mês; Premium 5 campanhas e 500 envelopes por mês.
 
 ## 6. Fases e critérios de aceite
 
@@ -137,15 +137,15 @@ Regras de contagem propostas:
 - Funil e métricas auditáveis por campanha.
 - Retornos e amigas convertidas definidos por atendimento concluído e pago, não por clique ou simples reserva.
 
-## 7. Decisões de produto para Israel
+## 7. Padrões de produto aprovados por Israel
 
-1. **Nome público:** aprovar “Laço Digital” ou escolher outro nome proprietário; validar disponibilidade de marca antes de lançamento.
-2. **Limites comerciais:** confirmar 1/100 no Profissional e 5/500 no Premium, ou indicar novas cotas.
-3. **Entrega do mimo:** padrão recomendado é reservar na confirmação do agendamento e entregar após conclusão + pagamento do serviço. Confirmar se a cliente recebe o mimo no primeiro atendimento agendado ou se a amiga precisa concluir a visita para liberar o mimo dela.
-4. **Prazo do vale da amiga:** proposta de 30 dias após emissão, limitado ao fim da campanha; confirmar ou ajustar.
-5. **Primeira visita:** confirmar que cliente já existente no CRM não qualifica como amiga convertida (recomendado: não qualifica).
-6. **Serviços elegíveis:** seleção de um ou mais serviços ativos e com preço > 0; confirmar se todos os serviços pagos devem qualificar ou apenas os escolhidos.
-7. **Fidelidade da amiga:** manter adesão explícita, separada do agendamento e marketing, como exige a arquitetura de privacidade.
+1. **Nome:** Laço Digital.
+2. **Limites:** Essencial 0 campanhas/0 envelopes; Profissional 1 campanha/100 envelopes por mês; Premium 5 campanhas/500 envelopes por mês.
+3. **Mimo:** reservado no agendamento e entregue após conclusão e pagamento do serviço elegível.
+4. **Vale da amiga:** validade de 30 dias, limitada ao fim da campanha.
+5. **Conversão nova:** amiga que já é cliente do estabelecimento não conta como nova conversão.
+6. **Serviços elegíveis:** a dona escolhe um ou mais serviços ativos e pagos.
+7. **Fidelidade:** adesão da amiga somente com consentimento explícito, separado do agendamento e do marketing.
 
 ## 8. Fora do escopo desta rodada
 
