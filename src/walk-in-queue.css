@@ -1,0 +1,28 @@
+.walkin-panel{margin:1.5rem 0;padding:1.5rem;border:1px solid rgba(124,105,173,.2);border-radius:22px;background:#fff;box-shadow:0 12px 36px rgba(36,25,65,.045)}
+.walkin-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;margin-bottom:1.25rem}
+.walkin-heading h2{margin:.35rem 0;color:#211b31;font-size:1.35rem}
+.walkin-heading p{margin:0;color:#777082;font-size:.9rem;line-height:1.5}
+.walkin-empty{display:flex;align-items:center;gap:.6rem;padding:1.25rem;border:1px dashed #d9d1e6;border-radius:14px;color:#777082;font-size:.88rem}
+.walkin-list{display:grid;gap:.7rem}
+.walkin-item{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:.85rem;padding:1rem;border:1px solid #eeeaf3;border-radius:15px;background:#fcfbfe}
+.walkin-position{display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:#eee8f8;color:#624b91;font-weight:800}
+.walkin-main{display:grid;gap:.18rem;min-width:0}
+.walkin-main strong{color:#2d273b;font-size:.93rem}
+.walkin-main span{color:#5f586d;font-size:.82rem}
+.walkin-main small,.walkin-state small{color:#8b8498;font-size:.72rem}
+.walkin-state{display:grid;gap:.2rem;text-align:right;color:#7458a7;font-size:.75rem;font-weight:750}
+.walkin-actions{grid-column:2/-1;display:flex;gap:.5rem;flex-wrap:wrap}
+.walkin-actions button,.walkin-agenda-link{display:inline-flex;align-items:center;gap:.35rem;padding:.55rem .75rem;border:1px solid #d8cde9;border-radius:10px;background:#f6f2fb;color:#644b91;font:inherit;font-size:.76rem;font-weight:700;cursor:pointer;text-decoration:none}
+.walkin-actions .walkin-decline{border-color:#ead7d5;background:#fff7f6;color:#a45d58}
+.walkin-agenda-link{grid-column:2/-1;justify-self:start}
+.walkin-modal-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:1rem;background:rgba(25,19,36,.56);backdrop-filter:blur(5px)}
+.walkin-modal{width:min(100%,480px);max-height:90vh;overflow:auto;padding:1.4rem;border:1px solid #e8e1ef;border-radius:20px;background:#fff;box-shadow:0 24px 70px rgba(20,12,33,.22)}
+.walkin-modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem}
+.walkin-modal-head h3{margin:.35rem 0;color:#292337;font-size:1.2rem}
+.walkin-modal-head>button{border:0;background:transparent;color:#716a7b;cursor:pointer}
+.walkin-modal-customer{margin:.5rem 0 1.1rem;color:#6c6578;font-size:.86rem}
+.walkin-modal>label{display:grid;gap:.45rem;margin:1rem 0;color:#393247;font-size:.84rem;font-weight:650}
+.walkin-modal input,.walkin-modal select,.walkin-modal textarea{width:100%;min-height:46px;padding:.7rem .8rem;border:1px solid #ded8e8;border-radius:10px;background:#fff;color:#292337;font:inherit}
+.walkin-modal textarea{min-height:90px;resize:vertical}
+.walkin-modal-hint{display:flex;gap:.45rem;align-items:flex-start;color:#7c7489;font-size:.78rem;line-height:1.5}
+@media(max-width:640px){.walkin-panel{padding:1rem}.walkin-heading{flex-direction:column}.walkin-item{grid-template-columns:42px minmax(0,1fr);gap:.65rem}.walkin-state{grid-column:2;text-align:left}.walkin-actions,.walkin-agenda-link{grid-column:2}}

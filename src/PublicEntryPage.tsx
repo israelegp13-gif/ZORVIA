@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles } from "lucide-react";
 import { callPublicEntryAccess } from "./lib/public-entry-api";
 import PublicBookingFlow from "./PublicBookingFlow";
+import PublicQueueFlow from "./PublicQueueFlow";
 import "./public-entry.css";
 type Context = {
  business: { name: string; logoUrl: string | null; timezone: string };
@@ -39,6 +40,7 @@ export default function PublicEntryPage({token}:{token:string}) {
    {context.professionals.length?<div className="entry-team-grid">{context.professionals.map(p=><article className="entry-professional" key={p.id}><span><UserRound size={19}/></span><strong>{p.name}</strong></article>)}</div>:<div className="entry-empty">Nossa equipe estará disponível em breve.</div>}
   </section>
   <PublicBookingFlow token={token} services={context.services} professionals={context.professionals} timezone={context.business.timezone} loyaltyProgram={context.loyaltyProgram}/>
+  <PublicQueueFlow token={token} services={context.services} professionals={context.professionals}/>
   <footer className="entry-footer"><span>Uma experiência de relacionamento impulsionada por <strong>ZORVIA</strong></span><small>Esta página apresenta apenas informações públicas do estabelecimento.</small></footer>
  </main>;
 }

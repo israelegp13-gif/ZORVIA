@@ -94,6 +94,12 @@ export interface Database {
         Relationships: [];
       };
     };
+      walk_in_queue: {
+        Row: { id: string; business_id: string; customer_id: string; service_id: string; preferred_professional_id: string | null; assigned_professional_id: string | null; status: "waiting_validation" | "accepted" | "in_service" | "completed" | "cancelled" | "declined"; queue_date: string; position: number; checked_in_at: string; validated_at: string | null; validated_by: string | null; notes: string | null; created_at: string; updated_at: string; appointment_id: string | null; public_reference: string; public_idempotency_key: string | null; queue_consent_at: string | null; queue_notice_version: string | null; source: "public_qr" | "staff" };
+        Insert: { id?: string; business_id: string; customer_id: string; service_id: string; preferred_professional_id?: string | null; assigned_professional_id?: string | null; status?: "waiting_validation" | "accepted" | "in_service" | "completed" | "cancelled" | "declined"; queue_date: string; position: number; checked_in_at?: string; validated_at?: string | null; validated_by?: string | null; notes?: string | null; created_at?: string; updated_at?: string; appointment_id?: string | null; public_reference?: string; public_idempotency_key?: string | null; queue_consent_at?: string | null; queue_notice_version?: string | null; source?: "public_qr" | "staff" };
+        Update: { id?: string; business_id?: string; customer_id?: string; service_id?: string; preferred_professional_id?: string | null; assigned_professional_id?: string | null; status?: "waiting_validation" | "accepted" | "in_service" | "completed" | "cancelled" | "declined"; queue_date?: string; position?: number; checked_in_at?: string; validated_at?: string | null; validated_by?: string | null; notes?: string | null; created_at?: string; updated_at?: string; appointment_id?: string | null; public_reference?: string; public_idempotency_key?: string | null; queue_consent_at?: string | null; queue_notice_version?: string | null; source?: "public_qr" | "staff" };
+        Relationships: [];
+      };
     Views: Record<string, never>;
     Functions: {
       create_business_with_owner: {
@@ -150,6 +156,18 @@ export interface Database {
       };
       staff_release_calendar_block: {
         Args: { p_business_id: string; p_block_id: string };
+        Returns: string;
+      };
+      public_join_walk_in_queue: {
+        Args: { p_token_hash: string; p_service_id: string; p_preferred_professional_id: string | null; p_customer_name: string; p_customer_phone: string; p_queue_consent: boolean; p_idempotency_key: string };
+        Returns: { queueReference: string; queueDate: string; position: number; status: string } | { error: string };
+      };
+      staff_accept_walk_in_queue: {
+        Args: { p_business_id: string; p_queue_id: string; p_professional_id: string; p_starts_at: string; p_customer_notes?: string | null };
+        Returns: string;
+      };
+      staff_decline_walk_in_queue: {
+        Args: { p_business_id: string; p_queue_id: string; p_reason: string };
         Returns: string;
       };
     };
