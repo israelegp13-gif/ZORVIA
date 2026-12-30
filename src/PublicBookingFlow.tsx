@@ -59,7 +59,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
       .catch((reason: unknown) => { if (active) { setSlots([]); setError(reason instanceof Error ? reason.message : "Não foi possível consultar os horários."); } })
       .finally(() => { if (active) setLoadingSlots(false); });
     return () => { active = false; };
-  }, [token, serviceId, professionalId, day]);
+  }, [token, serviceId, professionalId, day, envelopeMode]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
