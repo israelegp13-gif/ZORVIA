@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(16);
 select has_function('public','staff_complete_appointment',array['uuid','uuid'],'RPC de conclusão existe');
 select has_column('public','customer_visits','source_appointment_id','visita referencia o agendamento de origem');
 select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='customer_visits_one_per_appointment_uidx'),'índice único garante uma visita por appointment');
