@@ -330,3 +330,18 @@ A PR #31 implementa a camada de entrada pública sem iniciar agendamento:
 - A2 não implementa disponibilidade, agendamento, check-in, CRM público, OTP, WhatsApp ou envio externo.
 
 **Operação:** antes do deploy da Edge Function e do Worker, cadastrar o mesmo segredo `PUBLIC_ENTRY_PROXY_SECRET` como secret do Supabase Function e do Cloudflare Worker, sem versioná-lo. A Edge Function deve ser publicada com `verify_jwt=false`, pois o Worker + segredo de proxy + verificação Auth nas ações de gestão compõem a fronteira de acesso. O endpoint não deve ser ativado em produção antes dessa configuração e de testes de ponta a ponta.
+
+## 13. Implementação A3 — agendamento público e CRM
+
+A branch `feat/agenda-a3-public-booking` implementa a jornada de reserva pela página pública do QR:
+- A página mobile-first permite escolher serviço, profissional ou “sem preferência”, data e horário retornado pela disponibilidade.
+- A disponibilidade é calculada no banco usando fuso do estabelecimento, expediente da loja intersectado com ajustes da profissional, duração cadastrada do serviço e toda ocupação ativa em `calendar_reservations` (agendamentos e bloqueios).
+- A RPC de booking recalcula tenant, serviço, duração, profissional, expediente e fim do horário. A exclusion constraint GiST permanece como autoridade final para duas chamadas simultâneas.
+- O booking cria cliente no CRM, appointment, calendar reservation e eventos de privacidade na mesma transação. A idempotência é por estabelecimento e chave aleatória.
+- A página nunca consulta tabelas diretamente; Worker aplica limite por IP + hash do QR e valida origem, método, tamanho e payload. A Edge Function chama RPCs SECURITY DEFINER liberadas apenas a `service_role`.
+- Consentimentos são separados: tratamento necessário ao agendamento, adesão opcional à fidelidade e marketing/comunicação opcional. `customers.communication_consent` recebe somente a escolha de marketing.
+- Com programa ativo e adesão afirmativa, a transação cria `loyalty_memberships` e persiste somente o hash do cartão. A Edge Function devolve o token individual uma única vez para exibição do cartão na confirmação; nenhuma mensagem externa é enviada.
+- Telefone é normalizado e armazenado no CRM, mas nunca aparece na resposta pública, não pode ser pesquisado e não é usado para descobrir/associar cadastro existente.
+- Sem OTP/verificação de titularidade, cada nova chave de agendamento cria um registro CRM próprio, mesmo quando o WhatsApp já exista. Retry com a mesma chave não duplica o agendamento. Isso evita sequestro/mesclagem indevida de cadastro por telefone.
+
+**Limites A3:** não inclui cancelamento/remarcação pública, agenda interna, check-in/fila, notificação interna, WhatsApp/SMS/e-mail externo ou integração com provedor. A migration A3 permanece apenas na branch/PR até aprovação e aplicação autorizada.

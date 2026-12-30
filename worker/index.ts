@@ -24,21 +24,24 @@ async function proxyPublicEntry(request:Request,env:Env,url:URL):Promise<Respons
  if(request.method!=="POST") return json({error:"Método não permitido."},405,url.origin);
  if(!(request.headers.get("Content-Type")??"").toLowerCase().startsWith("application/json")) return json({error:"Tipo de conteúdo inválido."},415,url.origin);
  const length=Number(request.headers.get("Content-Length")??"0");
- if(length>2048) return json({error:"Solicitação muito grande."},413,url.origin);
+ if(length>8192) return json({error:"Solicitação muito grande."},413,url.origin);
  let raw:string, body:Record<string,unknown>;
  try {
   raw=await request.text();
-  if(new TextEncoder().encode(raw).byteLength>2048) return json({error:"Solicitação muito grande."},413,url.origin);
+  if(new TextEncoder().encode(raw).byteLength>8192) return json({error:"Solicitação muito grande."},413,url.origin);
   const parsed=JSON.parse(raw);
   if(!parsed || typeof parsed!=="object" || Array.isArray(parsed)) throw new Error("invalid");
   body=parsed as Record<string,unknown>;
  } catch { return json({error:"Solicitação inválida."},400,url.origin); }
  const action=body.action;
- if(!["context","issue","revoke"].includes(String(action))) return json({error:"Ação inválida."},400,url.origin);
- if(action==="context" && (typeof body.token!=="string" || !/^[A-Za-z0-9_-]{40,60}$/.test(body.token))) return json({error:"Link indisponível ou revogado."},404,url.origin);
- if((action==="issue" || action==="revoke") && (typeof body.businessId!=="string" || !/^[0-9a-f-]{36}$/i.test(body.businessId))) return json({error:"Dados inválidos."},400,url.origin);
+ if(!["context","issue","revoke","availability","book"].includes(String(action))) return json({error:"Ação inválida."},400,url.origin);
+ const validUuid=(value:unknown)=>typeof value==="string" && /^[0-9a-f-]{36}$/i.test(value);
+ if(["context","availability","book"].includes(String(action)) && (typeof body.token!=="string" || !/^[A-Za-z0-9_-]{40,60}$/.test(body.token))) return json({error:"Link indisponível ou revogado."},404,url.origin);
+ if(action==="availability" && (!validUuid(body.serviceId) || (body.professionalId!==null && body.professionalId!==undefined && !validUuid(body.professionalId)) || typeof body.day!=="string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.day))) return json({error:"Dados de disponibilidade inválidos."},400,url.origin);
+ if(action==="book" && (!validUuid(body.serviceId) || (body.professionalId!==null && body.professionalId!==undefined && !validUuid(body.professionalId)) || typeof body.startsAt!=="string" || !Number.isFinite(Date.parse(body.startsAt)) || typeof body.customerName!=="string" || body.customerName.trim().length<2 || body.customerName.trim().length>120 || typeof body.whatsapp!=="string" || body.whatsapp.length>30 || body.bookingConsent!==true || typeof body.loyaltyConsent!=="boolean" || typeof body.marketingConsent!=="boolean" || typeof body.idempotencyKey!=="string" || !/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey))) return json({error:"Confira os dados e os consentimentos obrigatórios."},400,url.origin);
+ if((action==="issue" || action==="revoke") && !validUuid(body.businessId)) return json({error:"Dados inválidos."},400,url.origin);
  const ip=request.headers.get("CF-Connecting-IP")??"unknown";
- const tokenHash=action==="context" ? await sha256(String(body.token)) : "management";
+ const tokenHash=["context","availability","book"].includes(String(action)) ? await sha256(String(body.token)) : "management";
  try {
   const {success}=await env.PUBLIC_ENTRY_LIMITER.limit({key:`public-entry:${ip}:${tokenHash}`});
   if(!success) return json({error:"Muitas tentativas. Aguarde um minuto e tente novamente."},429,url.origin);

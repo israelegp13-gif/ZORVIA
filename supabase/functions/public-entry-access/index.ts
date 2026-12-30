@@ -1,8 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.0";
-
-const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
-  status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" },
-});
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer" } });
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const proxySecret = Deno.env.get("PUBLIC_ENTRY_PROXY_SECRET");
@@ -10,7 +7,6 @@ if (!serviceKey || !proxySecret) throw new Error("Public entry backend is not co
 const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const publicKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
 const verifier = createClient(url, publicKey, { auth: { persistSession: false, autoRefreshToken: false } });
-
 async function sha256(value: string) {
   const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -27,32 +23,82 @@ async function caller(request: Request) {
   const { data, error } = await verifier.auth.getUser(bearer);
   return error || !data.user ? null : { id: data.user.id };
 }
+const uuid = (value: unknown) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
+const validToken = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{40,60}$/.test(value);
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
   if (!proxySecret || request.headers.get("x-zorvia-proxy-secret") !== proxySecret) return json({ error: "Acesso não autorizado." }, 403);
   try {
     const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 2048) return json({ error: "Solicitação muito grande." }, 413);
+    if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Solicitação muito grande." }, 413);
     const body = JSON.parse(rawBody);
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Solicitação inválida." }, 400);
     if (body.action === "context") {
-      const raw = typeof body.token === "string" ? body.token : "";
-      if (!/^[A-Za-z0-9_-]{40,60}$/.test(raw)) return json({ error: "Link indisponível ou revogado." }, 404);
-      const { data, error } = await admin.rpc("public_entry_context", { p_token_hash: await sha256(raw) });
+      if (!validToken(body.token)) return json({ error: "Link indisponível ou revogado." }, 404);
+      const { data, error } = await admin.rpc("public_entry_context", { p_token_hash: await sha256(body.token) });
       if (error) return json({ error: "Não foi possível carregar o estabelecimento." }, 503);
       if (!data) return json({ error: "Link indisponível ou revogado." }, 404);
       return json(data);
     }
+    if (body.action === "availability") {
+      if (!validToken(body.token) || !uuid(body.serviceId) ||
+          (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) ||
+          typeof body.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.day)) {
+        return json({ error: "Dados de disponibilidade inválidos." }, 400);
+      }
+      const { data, error } = await admin.rpc("public_available_slots", {
+        p_token_hash: await sha256(body.token), p_service_id: body.serviceId,
+        p_professional_id: body.professionalId ?? null, p_day: body.day,
+      });
+      if (error) return json({ error: "Não foi possível consultar os horários." }, 503);
+      return json({ slots: Array.isArray(data) ? data : [] });
+    }
+    if (body.action === "book") {
+      if (!validToken(body.token) || !uuid(body.serviceId) ||
+          (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) ||
+          typeof body.startsAt !== "string" || !Number.isFinite(Date.parse(body.startsAt)) ||
+          typeof body.customerName !== "string" || body.customerName.trim().length < 2 || body.customerName.trim().length > 120 ||
+          typeof body.whatsapp !== "string" || body.whatsapp.length > 30 ||
+          body.bookingConsent !== true || typeof body.loyaltyConsent !== "boolean" ||
+          typeof body.marketingConsent !== "boolean" ||
+          typeof body.idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey)) {
+        return json({ error: "Confira os dados e os consentimentos obrigatórios." }, 400);
+      }
+      const cardToken = token();
+      const cardTokenHash = await sha256(cardToken);
+      const cardExpiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await admin.rpc("public_create_booking", {
+        p_token_hash: await sha256(body.token), p_service_id: body.serviceId,
+        p_professional_id: body.professionalId ?? null, p_starts_at: new Date(body.startsAt).toISOString(),
+        p_customer_name: body.customerName.trim(), p_customer_phone: body.whatsapp,
+        p_booking_consent: true, p_loyalty_consent: body.loyaltyConsent,
+        p_marketing_consent: body.marketingConsent, p_idempotency_key: body.idempotencyKey,
+        p_card_token_hash: cardTokenHash, p_card_expires_at: cardExpiresAt,
+      });
+      if (error) return json({ error: "Não foi possível confirmar o agendamento." }, 503);
+      if (data?.error) {
+        const status = data.error === "slot_unavailable" ? 409 : data.error === "entry_unavailable" ? 404 : data.error === "service_unavailable" ? 409 : 400;
+        const message = data.error === "slot_unavailable" ? "Esse horário acabou de ficar indisponível. Escolha outro." :
+          data.error === "entry_unavailable" ? "Link indisponível ou revogado." :
+          data.error === "service_unavailable" ? "Esse serviço não está disponível." :
+          data.error === "invalid_whatsapp" ? "Informe um WhatsApp válido." :
+          data.error === "invalid_customer_name" ? "Confira o nome informado." :
+          "Não foi possível concluir o agendamento.";
+        return json({ error: message }, status);
+      }
+      const membershipId = typeof data?.loyaltyMembershipId === "string" ? data.loyaltyMembershipId : null;
+      return json({
+        booking: { reference: data.bookingReference, startsAt: data.startsAt, endsAt: data.endsAt, serviceName: data.serviceName, professionalName: data.professionalName, durationMinutes: data.durationMinutes, price: data.price, timezone: data.timezone },
+        loyaltyCardPath: membershipId ? "/cartao#" + cardToken : null,
+      });
+    }
     const user = await caller(request);
     if (!user) return json({ error: "Acesso não autorizado." }, 403);
-    const uid = user.id;
     const businessId = typeof body.businessId === "string" ? body.businessId : "";
-    if (!/^[0-9a-f-]{36}$/i.test(businessId)) return json({ error: "Dados inválidos." }, 400);
+    if (!uuid(businessId)) return json({ error: "Dados inválidos." }, 400);
     if (body.action === "issue") {
       const raw = token();
-      const { error } = await admin.rpc("issue_business_entry_link", {
-        p_business_id: businessId, p_token_hash: await sha256(raw), p_created_by: uid,
-      });
+      const { error } = await admin.rpc("issue_business_entry_link", { p_business_id: businessId, p_token_hash: await sha256(raw), p_created_by: user.id });
       if (error?.message?.includes("business_entry_owner_required")) return json({ error: "Somente owner ou admin pode gerenciar o QR." }, 403);
       if (error) return json({ error: "Não foi possível gerar o QR." }, 500);
       const publicOrigin = request.headers.get("x-zorvia-origin");
@@ -60,7 +106,7 @@ Deno.serve(async (request) => {
       return json({ url: new URL("/e/" + raw, publicOrigin).toString() });
     }
     if (body.action === "revoke") {
-      const { data, error } = await admin.rpc("revoke_business_entry_link", { p_business_id: businessId, p_revoked_by: uid });
+      const { data, error } = await admin.rpc("revoke_business_entry_link", { p_business_id: businessId, p_revoked_by: user.id });
       if (error?.message?.includes("business_entry_owner_required")) return json({ error: "Somente owner ou admin pode revogar o QR." }, 403);
       if (error) return json({ error: "Não foi possível revogar o QR." }, 500);
       return json({ revoked: Boolean(data) });
