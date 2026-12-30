@@ -235,7 +235,7 @@ begin
     from campaign_appointments ca
     join public.appointments a
       on a.business_id=ca.business_id and a.id=ca.appointment_id
-    where (a.starts_at at time zone v_timezone)::date between v_from and v_to
+    where (a.created_at at time zone v_timezone)::date between v_from and v_to
   ),
   customer_returns as (
     select distinct e.id
