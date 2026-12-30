@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(29);
 
 select has_function('public','public_friend_voucher_context',array['text'],'contexto do vale da amiga existe');
 select has_function('public','public_friend_available_slots',array['text','uuid','uuid','date'],'consulta de horários do vale existe');
