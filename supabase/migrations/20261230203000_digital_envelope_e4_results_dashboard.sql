@@ -32,7 +32,7 @@ $$;
 
 drop trigger if exists customer_visits_sync_paid_at on public.customer_visits;
 create trigger customer_visits_sync_paid_at
-before insert or update of payment_status, paid_at on public.customer_visits
+before insert or update on public.customer_visits
 for each row execute function private.sync_customer_visit_paid_at();
 
 create or replace function public.public_digital_envelope_context(p_token_hash text)
