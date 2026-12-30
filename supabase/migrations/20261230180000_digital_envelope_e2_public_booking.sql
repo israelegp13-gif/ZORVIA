@@ -501,8 +501,9 @@ begin
   if v_business_id is null then
     select e.business_id into v_business_id
     from public.digital_envelopes e
+    join public.appointments a on a.business_id=e.business_id and a.id=e.reserved_appointment_id
     where e.token_hash=p_token_hash
-      and e.reserved_appointment_id=(v_result->>'bookingReference')::uuid
+      and a.public_reference=(v_result->>'bookingReference')::uuid
       and e.status='reserved';
   end if;
   if v_business_id is null then return v_result; end if;
