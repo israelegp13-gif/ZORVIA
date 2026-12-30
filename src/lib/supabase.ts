@@ -75,6 +75,24 @@ export interface Database {
         Update: { id?: string; business_id?: string; day_of_week?: number; opens_at?: string | null; closes_at?: string | null; is_closed?: boolean; created_at?: string; updated_at?: string };
         Relationships: [];
       };
+      professional_business_hours: {
+        Row: { id: string; business_id: string; professional_id: string; day_of_week: number; opens_at: string | null; closes_at: string | null; is_closed: boolean; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; professional_id: string; day_of_week: number; opens_at?: string | null; closes_at?: string | null; is_closed?: boolean; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; professional_id?: string; day_of_week?: number; opens_at?: string | null; closes_at?: string | null; is_closed?: boolean; created_at?: string; updated_at?: string };
+        Relationships: [];
+      };
+      appointments: {
+        Row: { id: string; business_id: string; customer_id: string; service_id: string; professional_id: string; starts_at: string; ends_at: string; status: "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show"; source: "public_qr" | "staff" | "walk_in"; service_name_snapshot: string; duration_minutes_snapshot: number; price_snapshot: number; professional_name_snapshot: string; customer_notes: string | null; created_at: string; updated_at: string; cancelled_at: string | null; cancelled_by: string | null; cancellation_reason: string | null; public_reference?: string; public_idempotency_key?: string | null };
+        Insert: { id?: string; business_id: string; customer_id: string; service_id: string; professional_id: string; starts_at: string; ends_at: string; status?: "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show"; source?: "public_qr" | "staff" | "walk_in"; service_name_snapshot: string; duration_minutes_snapshot: number; price_snapshot?: number; professional_name_snapshot: string; customer_notes?: string | null; created_at?: string; updated_at?: string; cancelled_at?: string | null; cancelled_by?: string | null; cancellation_reason?: string | null; public_reference?: string; public_idempotency_key?: string | null };
+        Update: { id?: string; business_id?: string; customer_id?: string; service_id?: string; professional_id?: string; starts_at?: string; ends_at?: string; status?: "confirmed" | "checked_in" | "completed" | "cancelled" | "no_show"; source?: "public_qr" | "staff" | "walk_in"; service_name_snapshot?: string; duration_minutes_snapshot?: number; price_snapshot?: number; professional_name_snapshot?: string; customer_notes?: string | null; created_at?: string; updated_at?: string; cancelled_at?: string | null; cancelled_by?: string | null; cancellation_reason?: string | null; public_reference?: string; public_idempotency_key?: string | null };
+        Relationships: [];
+      };
+      calendar_reservations: {
+        Row: { id: string; business_id: string; professional_id: string; appointment_id: string | null; reservation_type: "appointment" | "block"; starts_at: string; ends_at: string; status: "active" | "released"; block_reason: string | null; created_by: string | null; created_at: string };
+        Insert: { id?: string; business_id: string; professional_id: string; appointment_id?: string | null; reservation_type: "appointment" | "block"; starts_at: string; ends_at: string; status?: "active" | "released"; block_reason?: string | null; created_by?: string | null; created_at?: string };
+        Update: { id?: string; business_id?: string; professional_id?: string; appointment_id?: string | null; reservation_type?: "appointment" | "block"; starts_at?: string; ends_at?: string; status?: "active" | "released"; block_reason?: string | null; created_by?: string | null; created_at?: string };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -113,6 +131,26 @@ export interface Database {
       reverse_customer_visit: {
         Args: { p_visit_id: string; p_reason: string };
         Returns: { status: string; visit_id: string; reversed_at?: string; loyalty_reversals?: unknown[] };
+      };
+      staff_create_appointment: {
+        Args: { p_business_id: string; p_customer_id: string; p_service_id: string; p_professional_id: string; p_starts_at: string; p_customer_notes?: string | null };
+        Returns: string;
+      };
+      staff_reschedule_appointment: {
+        Args: { p_business_id: string; p_appointment_id: string; p_service_id: string; p_professional_id: string; p_starts_at: string };
+        Returns: string;
+      };
+      staff_cancel_appointment: {
+        Args: { p_business_id: string; p_appointment_id: string; p_reason: string };
+        Returns: string;
+      };
+      staff_create_calendar_block: {
+        Args: { p_business_id: string; p_professional_id: string; p_starts_at: string; p_ends_at: string; p_reason: string };
+        Returns: string;
+      };
+      staff_release_calendar_block: {
+        Args: { p_business_id: string; p_block_id: string };
+        Returns: string;
       };
     };
     Enums: Record<string, never>;
