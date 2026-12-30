@@ -99,7 +99,13 @@ export interface Database {
         Insert: { id?: string; business_id: string; customer_id: string; service_id: string; preferred_professional_id?: string | null; assigned_professional_id?: string | null; status?: "waiting_validation" | "accepted" | "in_service" | "completed" | "cancelled" | "declined"; queue_date: string; position: number; checked_in_at?: string; validated_at?: string | null; validated_by?: string | null; notes?: string | null; created_at?: string; updated_at?: string; appointment_id?: string | null; public_reference?: string; public_idempotency_key?: string | null; queue_consent_at?: string | null; queue_notice_version?: string | null; source?: "public_qr" | "staff" };
         Update: { id?: string; business_id?: string; customer_id?: string; service_id?: string; preferred_professional_id?: string | null; assigned_professional_id?: string | null; status?: "waiting_validation" | "accepted" | "in_service" | "completed" | "cancelled" | "declined"; queue_date?: string; position?: number; checked_in_at?: string; validated_at?: string | null; validated_by?: string | null; notes?: string | null; created_at?: string; updated_at?: string; appointment_id?: string | null; public_reference?: string; public_idempotency_key?: string | null; queue_consent_at?: string | null; queue_notice_version?: string | null; source?: "public_qr" | "staff" };
         Relationships: [];
+        internal_notifications: {
+        Row: { id: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title: string; body: string; entity_type: "appointment" | "walk_in_queue"; entity_id: string; event_key: string; read_at: string | null; created_at: string };
+        Insert: { id?: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title: string; body: string; entity_type: "appointment" | "walk_in_queue"; entity_id: string; event_key: string; read_at?: string | null; created_at?: string };
+        Update: { id?: string; business_id?: string; recipient_user_id?: string; event_type?: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title?: string; body?: string; entity_type?: "appointment" | "walk_in_queue"; entity_id?: string; event_key?: string; read_at?: string | null; created_at?: string };
+        Relationships: [];
       };
+    };
     Views: Record<string, never>;
     Functions: {
       create_business_with_owner: {
@@ -137,6 +143,10 @@ export interface Database {
       reverse_customer_visit: {
         Args: { p_visit_id: string; p_reason: string };
         Returns: { status: string; visit_id: string; reversed_at?: string; loyalty_reversals?: unknown[] };
+      };
+      mark_internal_notification_read: {
+        Args: { p_business_id: string; p_notification_id: string };
+        Returns: boolean;
       };
       staff_create_appointment: {
         Args: { p_business_id: string; p_customer_id: string; p_service_id: string; p_professional_id: string; p_starts_at: string; p_customer_notes?: string | null };
