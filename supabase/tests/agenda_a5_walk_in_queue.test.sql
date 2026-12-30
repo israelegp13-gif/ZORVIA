@@ -1,5 +1,5 @@
 begin;
-select plan(23);
+select plan(21);
 select has_function('public','public_join_walk_in_queue',array['text','uuid','uuid','text','text','boolean','text'],'RPC público de entrada na fila existe');
 select has_function('public','staff_accept_walk_in_queue',array['uuid','uuid','uuid','timestamp with time zone','text'],'RPC de validação e atribuição existe');
 select has_function('public','staff_decline_walk_in_queue',array['uuid','uuid','text'],'RPC de recusa existe');
