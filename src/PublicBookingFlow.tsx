@@ -7,7 +7,7 @@ type Professional = { id: string; name: string };
 type LoyaltyProgram = { active: boolean; name: string; description: string | null } | null;
 type BookingResult = {
   booking: { reference: string; startsAt: string; endsAt: string; serviceName: string; professionalName: string; durationMinutes: number; price: number; timezone: string };
-  loyaltyCardPath: string | null;
+  loyaltyCardPath: string | null;\n  giftReserved?: boolean;
 };
 function dateInZone(timezone: string) {
   const parts = new Intl.DateTimeFormat("en-CA", { timeZone: timezone, year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
