@@ -51,6 +51,9 @@ select set_config('test.a5.second', public.public_join_walk_in_queue(
  repeat('a',64),'a5500000-0000-4000-8000-000000000021',null,
  'Segunda Cliente A5','11987654322',true,'a5-second-idempotency-0002'
 )::text,true);
+update public.walk_in_queue
+set queue_date='2030-03-04'
+where business_id='a5500000-0000-4000-8000-000000000010';
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a5500000-0000-4000-8000-000000000001',true);
