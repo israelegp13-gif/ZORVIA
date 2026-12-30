@@ -317,3 +317,10 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
 .reminder-template span{color:#898397;font-size:8px}
 .reminder-template p{margin:9px 0 0;color:#B9B4C5;font-size:9px;line-height:1.6}
 @media(max-width:650px){.reminder-prep-panel{padding:18px 14px}.reminder-prep-heading{align-items:flex-start}.reminder-prep-heading h2{font-size:16px}.reminder-template-grid{grid-template-columns:1fr}.reminder-prep-row{align-items:flex-start;flex-wrap:wrap}.reminder-prep-copy{flex-basis:calc(100% - 22px)}.reminder-status{margin-left:18px}}
+
+.visit-payment-status{flex:0 0 auto;padding:5px 8px;border:1px solid rgba(184,168,245,.18);border-radius:999px;color:#B8A8F5;font-size:9px;white-space:nowrap}
+.visit-payment-status.paid{border-color:rgba(168,221,184,.28);background:rgba(97,180,133,.08);color:#A8DDB8}
+.visit-payment-button{display:inline-flex;align-items:center;justify-content:center;min-height:30px;padding:5px 8px;border:1px solid rgba(168,221,184,.28);border-radius:8px;background:rgba(97,180,133,.07);color:#A8DDB8;font-size:10px;white-space:nowrap;cursor:pointer}
+.visit-payment-button:hover:not(:disabled){background:rgba(97,180,133,.14);border-color:rgba(168,221,184,.5)}
+.visit-payment-button:disabled{opacity:.5;cursor:wait}
+@media(max-width:650px){.visit-row{flex-wrap:wrap}.visit-main{flex:1 1 calc(100% - 48px)}.visit-payment-status{margin-left:46px}.visit-payment-button,.visit-reverse-button{flex:1 1 auto}}
