@@ -31,7 +31,7 @@ begin
   from public.digital_envelopes e
   join public.digital_envelope_campaigns c on c.business_id=e.business_id and c.id=e.campaign_id
   where e.token_hash=p_token_hash
-    and e.status in ('sealed','opened')
+    and e.status in ('sealed','opened','reserved')
     and c.status in ('active','scheduled') and current_date between c.starts_on and c.ends_on
   for update of e;
   if not found then return null; end if;
@@ -86,6 +86,36 @@ begin
   );
 end;
 $$;
+
+
+create or replace function public.public_rotate_friend_voucher_token(p_envelope_token_hash text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $
+declare
+  v_envelope public.digital_envelopes%rowtype;
+  v_voucher public.digital_friend_vouchers%rowtype;
+  v_token text;
+begin
+  select e.* into v_envelope
+  from public.digital_envelopes e
+  where e.token_hash=p_envelope_token_hash and e.status in ('sealed','opened','reserved')
+  for update;
+  if not found then return null; end if;
+  select v.* into v_voucher
+  from public.digital_friend_vouchers v
+  where v.business_id=v_envelope.business_id and v.envelope_id=v_envelope.id
+  for update;
+  if not found or v_voucher.status<>'issued' or v_voucher.expires_at<=now() then return null; end if;
+  v_token:=encode(extensions.gen_random_bytes(32),'hex');
+  update public.digital_friend_vouchers
+  set token_hash=encode(extensions.digest(convert_to(v_token,'UTF8'),'sha256'),'hex')
+  where id=v_voucher.id;
+  return v_token;
+end;
+$;
 
 create or replace function public.public_friend_voucher_context(p_token_hash text)
 returns jsonb
@@ -336,9 +366,11 @@ begin
 end;
 $$;
 
+revoke all on function public.public_rotate_friend_voucher_token(text) from public,anon,authenticated;
 revoke all on function public.public_friend_voucher_context(text) from public,anon,authenticated;
 revoke all on function public.public_friend_available_slots(text,uuid,uuid,date) from public,anon,authenticated;
 revoke all on function public.public_friend_create_booking(text,uuid,uuid,timestamptz,text,text,boolean,boolean,boolean,boolean,text,text,timestamptz) from public,anon,authenticated;
+grant execute on function public.public_rotate_friend_voucher_token(text) to service_role;
 grant execute on function public.public_friend_voucher_context(text) to service_role;
 grant execute on function public.public_friend_available_slots(text,uuid,uuid,date) to service_role;
 grant execute on function public.public_friend_create_booking(text,uuid,uuid,timestamptz,text,text,boolean,boolean,boolean,boolean,text,text,timestamptz) to service_role;
