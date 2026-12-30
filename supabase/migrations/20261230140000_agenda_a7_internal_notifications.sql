@@ -211,7 +211,8 @@ begin
       new.business_id, new.professional_id, 'appointment_rescheduled',
       'Agendamento remarcado', v_body, 'appointment', new.id,
       'appointment:' || new.id::text || ':rescheduled:' ||
-        to_char(new.starts_at at time zone 'UTC','YYYYMMDDHH24MISS.US')
+        to_char(new.starts_at at time zone 'UTC','YYYYMMDDHH24MISS.US') || ':' ||
+        to_char(new.ends_at at time zone 'UTC','YYYYMMDDHH24MISS.US')
     );
   end if;
   return new;
