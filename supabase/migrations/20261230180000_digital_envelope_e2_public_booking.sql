@@ -358,9 +358,26 @@ begin
     end if;
 
     begin
-      insert into public.customers(business_id, full_name, phone, communication_consent)
-      values (v_business_id, v_name, v_phone, coalesce(p_marketing_consent, false))
-      returning id into v_customer_id;
+      if v_is_envelope then
+        select c.id into v_customer_id
+        from public.customers c
+        where c.business_id=v_business_id and c.phone=v_phone
+        order by c.created_at
+        limit 1
+        for update;
+        if v_customer_id is not null and exists (
+          select 1 from public.digital_envelopes e
+          where e.business_id=v_business_id and e.campaign_id=v_campaign_id
+            and e.claimed_customer_id=v_customer_id
+        ) then
+          return jsonb_build_object('error','envelope_unavailable');
+        end if;
+      end if;
+      if v_customer_id is null then
+        insert into public.customers(business_id, full_name, phone, communication_consent)
+        values (v_business_id, v_name, v_phone, coalesce(p_marketing_consent, false))
+        returning id into v_customer_id;
+      end if;
 
       insert into public.appointments(
         business_id, customer_id, service_id, professional_id, starts_at, ends_at,
@@ -413,7 +430,9 @@ begin
 
       v_success := true;
       exit;
-    exception when exclusion_violation then
+    exception when unique_violation then
+      if v_is_envelope then return jsonb_build_object('error','envelope_unavailable'); else raise; end if;
+    when exclusion_violation then
       v_customer_id := null;
       v_appointment_id := null;
       v_membership_id := null;
