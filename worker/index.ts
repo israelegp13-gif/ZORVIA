@@ -34,7 +34,7 @@ async function proxyPublicEntry(request:Request,env:Env,url:URL):Promise<Respons
   body=parsed as Record<string,unknown>;
  } catch { return json({error:"Solicitação inválida."},400,url.origin); }
  const action=body.action;
- if(!["context","envelope-context","friend-context","friend-availability","friend-book","issue","revoke","availability","envelope-availability","book","envelope-book","queue"].includes(String(action))) return json({error:"Ação inválida."},400,url.origin);
+ if(!["context","envelope-context","friend-context","friend-availability","friend-book","friend-issue","issue","revoke","availability","envelope-availability","book","envelope-book","queue"].includes(String(action))) return json({error:"Ação inválida."},400,url.origin);
  const validUuid=(value:unknown)=>typeof value==="string" && /^[0-9a-f-]{36}$/i.test(value);
  const envelopeActions=["envelope-context","envelope-availability","envelope-book","friend-context","friend-availability","friend-book"];
  if(envelopeActions.includes(String(action)) && (typeof body.token!=="string" || !/^[a-f0-9]{64}$/.test(body.token))) return json({error:"Envelope indisponível ou já utilizado."},404,url.origin);
