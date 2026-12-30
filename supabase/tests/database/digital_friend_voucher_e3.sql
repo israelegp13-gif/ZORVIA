@@ -1,6 +1,7 @@
 begin;
-select plan(29);
+select plan(32);
 
+select has_function('public','public_rotate_friend_voucher_token',array['text'],'reemitir vale da amiga com token do envelope');
 select has_function('public','public_friend_voucher_context',array['text'],'contexto do vale da amiga existe');
 select has_function('public','public_friend_available_slots',array['text','uuid','uuid','date'],'consulta de horários do vale existe');
 select has_function('public','public_friend_create_booking',array['text','uuid','uuid','timestamp with time zone','text','text','boolean','boolean','boolean','boolean','text','text','timestamp with time zone'],'booking do vale existe');
@@ -51,6 +52,10 @@ select
  public.public_digital_envelope_context(repeat('c',64))->'friendVoucher'->>'token' as consent_friend_token;
 
 select ok((select new_friend_token is not null from e3_tokens),'envelope emite link individual da amiga');
+create temporary table e3_old_friend_token as select consent_friend_token from e3_tokens;
+update e3_tokens set consent_friend_token=public.public_rotate_friend_voucher_token(repeat('c',64));
+select ok((select consent_friend_token is not null from e3_tokens),'link da amiga pode ser reemitido com rotação segura');
+select ok(public.public_friend_voucher_context(encode(extensions.digest(convert_to((select consent_friend_token from e3_old_friend_token),'UTF8'),'sha256'),'hex')) is null,'rotação invalida o link anterior');
 select is((select status from public.digital_friend_vouchers where envelope_id='e3000000-0000-4000-8000-000000000051'),'issued','vale passa a issued');
 select ok((select expires_at>now() and expires_at<=now()+interval '30 days' from public.digital_friend_vouchers where envelope_id='e3000000-0000-4000-8000-000000000051'),'validade não excede 30 dias');
 select ok((select expires_at<=((current_date+21)::timestamp at time zone 'UTC') from public.digital_friend_vouchers where envelope_id='e3000000-0000-4000-8000-000000000051'),'validade é limitada ao fim da campanha');
