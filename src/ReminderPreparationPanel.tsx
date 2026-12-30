@@ -24,6 +24,7 @@ export default function ReminderPreparationPanel({ businessId }: { businessId: s
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
+  const [restricted, setRestricted] = useState(false);
 
   const load = useCallback(async (quiet = false) => {
     if (quiet) setRefreshing(true);
@@ -41,7 +42,9 @@ export default function ReminderPreparationPanel({ businessId }: { businessId: s
         .or(`business_id.is.null,business_id.eq.${businessId}`)
         .order("template_key"),
     ]);
-    if (queueResult.error && !/permission denied|row-level security/i.test(queueResult.error.message)) setError(queueResult.error.message);
+    const queueAccessDenied = Boolean(queueResult.error && /permission denied|row-level security/i.test(queueResult.error.message));
+    setRestricted(queueAccessDenied);
+    if (queueResult.error && !queueAccessDenied) setError(queueResult.error.message);
     if (templateResult.error && !/permission denied|row-level security/i.test(templateResult.error.message)) setError(templateResult.error.message);
     setReminders(queueResult.data ?? []);
     setTemplates(templateResult.data ?? []);
@@ -67,13 +70,13 @@ export default function ReminderPreparationPanel({ businessId }: { businessId: s
         </button>
       </div>
       <div className="reminder-prep-stats">
-        <div><strong>{loading ? "—" : scheduled}</strong><span>Programados</span></div>
-        <div><strong>{loading ? "—" : cancelled}</strong><span>Cancelados</span></div>
+        <div><strong>{loading || restricted ? "—" : scheduled}</strong><span>Programados</span></div>
+        <div><strong>{loading || restricted ? "—" : cancelled}</strong><span>Cancelados</span></div>
         <div><strong>{templates.length || "—"}</strong><span>Modelos disponíveis</span></div>
       </div>
       {error && <div className="form-alert error" role="alert">{error}</div>}
       <div className="reminder-prep-subhead"><h3><Clock3 size={15}/> Fila de preparação</h3><small>Janela local: 09h às 18h</small></div>
-      {loading ? <div className="reminder-prep-empty">Carregando fila...</div> : reminders.length ? (
+      {loading ? <div className="reminder-prep-empty">Carregando fila...</div> : restricted ? <div className="reminder-prep-empty">A fila é restrita às funções owner, admin e manager deste estabelecimento.</div> : reminders.length ? (
         <div className="reminder-prep-list">
           {reminders.map((item) => (
             <article className="reminder-prep-row" key={item.id}>
