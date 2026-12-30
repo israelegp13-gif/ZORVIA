@@ -32,7 +32,7 @@ begin
   join public.digital_envelope_campaigns c on c.business_id=e.business_id and c.id=e.campaign_id
   join public.businesses b on b.id=e.business_id
   where e.token_hash=p_token_hash
-    and e.status in ('sealed','opened','reserved')
+    and e.status in ('sealed','opened')
     and c.status in ('active','scheduled') and (now() at time zone b.timezone)::date between c.starts_on and c.ends_on
   for update of e;
   if not found then return null; end if;
@@ -104,7 +104,7 @@ declare
 begin
   select e.* into v_envelope
   from public.digital_envelopes e
-  where e.token_hash=p_envelope_token_hash and e.status in ('sealed','opened','reserved')
+  where e.token_hash=p_envelope_token_hash and e.status in ('sealed','opened')
   for update;
   if not found then return null; end if;
   select v.* into v_voucher
@@ -134,6 +134,7 @@ begin
   select v.* into v_voucher
   from public.digital_friend_vouchers v
   join public.digital_envelope_campaigns c on c.business_id=v.business_id and c.id=v.campaign_id
+  join public.businesses b on b.id=v.business_id
   where v.token_hash=p_token_hash and v.status='issued'
     and v.expires_at>now() and c.status in ('active','scheduled')
     and (now() at time zone b.timezone)::date between c.starts_on and c.ends_on
