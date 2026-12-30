@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CalendarDays, CheckCircle2, Gift, LoaderCircle, Plus, Sparkles } from "lucide-react";
 import QRCode from "./lib/qrcode.js";
 import { getSupabaseClient } from "./lib/supabase";
+import DigitalEnvelopeResultsPanel from "./DigitalEnvelopeResultsPanel";
 
 type Service = { id: string; name: string; price: number | string; duration_minutes: number };
 type Campaign = { id: string; name: string; status: string; starts_on: string; ends_on: string; quantity_total: number; customer_gift: string; friend_gift: string };
@@ -152,6 +153,7 @@ export default function DigitalEnvelopePanel({ businessId }: { businessId: strin
       </article>)}</div>
       <p className="envelope-issued-note">Por segurança, os tokens puros não são armazenados. Se fechar ou atualizar esta tela, estes QR Codes não poderão ser recuperados.</p>
     </div>}
+    <DigitalEnvelopeResultsPanel businessId={businessId} campaigns={campaigns} />
     {notice && <p className="entry-manager-notice"><CheckCircle2 size={14}/>{notice}</p>}
     {error && <p className="entry-manager-error">{error}</p>}
   </section>;

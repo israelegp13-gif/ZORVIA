@@ -219,7 +219,7 @@ const weekDays = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Q
 
 
 type CustomerRecord = { id: string; full_name: string; email: string | null; phone: string | null; notes: string | null; communication_consent: boolean; created_at: string };
-type VisitRecord = { id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | string | null; notes: string | null; reversed_at?: string | null; reversal_reason?: string | null };
+type VisitRecord = { id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | string | null; notes: string | null; payment_status: "pending" | "paid"; paid_at: string | null; reversed_at?: string | null; reversal_reason?: string | null };
 type ServiceOption = { id: string; name: string; price: number | string };
 type ProfessionalOption = { id: string; display_name: string };
 
@@ -257,6 +257,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
     return local.toISOString().slice(0, 16);
   });
   const [visitAmount, setVisitAmount] = useState("");
+  const [visitPaymentStatus, setVisitPaymentStatus] = useState<"pending" | "paid">("pending");
   const [visitNotes, setVisitNotes] = useState("");
   const [query, setQuery] = useState("");
   const [showForm, setShowForm] = useState(false);
@@ -334,6 +335,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
     setVisitServiceId("");
     setVisitProfessionalId("");
     setVisitAmount("");
+    setVisitPaymentStatus("pending");
     setVisitNotes("");
     const now = new Date();
     setVisitOccurredAt(new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16));
@@ -348,7 +350,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
       try {
         const { data, error: visitsError } = await getSupabaseClient()
           .from("customer_visits")
-          .select("id,service_name,professional_name,occurred_at,amount,notes,reversed_at,reversal_reason")
+          .select("id,service_name,professional_name,occurred_at,amount,notes,payment_status,paid_at,reversed_at,reversal_reason")
           .eq("business_id", business.id)
           .eq("customer_id", customerId)
           .order("occurred_at", { ascending: false });
@@ -385,19 +387,40 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
           professional_name: professional?.display_name ?? null,
           occurred_at: new Date(visitOccurredAt).toISOString(),
           amount: parsedAmount,
+          payment_status: visitPaymentStatus,
           notes: visitNotes.trim() || null,
           created_by: session.user.id,
         })
-        .select("id,service_name,professional_name,occurred_at,amount,notes")
+        .select("id,service_name,professional_name,occurred_at,amount,notes,payment_status,paid_at")
         .single();
       if (visitError) throw visitError;
       const { data: loyaltyResult, error: loyaltyError } = await getSupabaseClient().rpc("record_loyalty_visit", { p_visit_id: data.id });
       setLoyaltyRefreshKey((value) => value + 1);
       setVisits((items) => [data, ...items].sort((a, b) => new Date(b.occurred_at).getTime() - new Date(a.occurred_at).getTime()));
-      setVisitServiceId(""); setVisitProfessionalId(""); setVisitAmount(""); setVisitNotes("");
+      setVisitServiceId(""); setVisitProfessionalId(""); setVisitAmount(""); setVisitPaymentStatus("pending"); setVisitNotes("");
       setNotice(loyaltyError ? "Atendimento salvo no histórico. A atualização da fidelidade precisa ser verificada." : loyaltyResult?.status === "recorded" ? "Atendimento registrado e progresso de fidelidade atualizado." : "Atendimento registrado no histórico.");
     } catch (visitError) {
       setError(visitError instanceof Error ? visitError.message : "Não foi possível registrar o atendimento.");
+    } finally { setVisitBusy(false); }
+  }
+
+  async function updateVisitPaymentStatus(visit: VisitRecord) {
+    if (visitBusy || visit.reversed_at) return;
+    setVisitBusy(true); setError(""); setNotice("");
+    const nextStatus = visit.payment_status === "paid" ? "pending" : "paid";
+    try {
+      const { data, error: paymentError } = await getSupabaseClient().rpc("set_customer_visit_payment_status", {
+        p_business_id: business.id,
+        p_visit_id: visit.id,
+        p_payment_status: nextStatus,
+      });
+      if (paymentError) throw paymentError;
+      if (!data) throw new Error("Não foi possível confirmar o estado do pagamento.");
+      const result = data;
+      setVisits((items) => items.map((item) => item.id === visit.id ? { ...item, payment_status: result.payment_status, paid_at: result.paid_at } : item));
+      setNotice(result.payment_status === "paid" ? "Pagamento confirmado. A receita recebida foi atualizada." : "Pagamento voltou para pendente. A receita recebida foi recalculada.");
+    } catch (paymentError) {
+      setError(paymentError instanceof Error ? paymentError.message : "Não foi possível atualizar o pagamento.");
     } finally { setVisitBusy(false); }
   }
 
@@ -518,13 +541,14 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
                     <label>Profissional<select value={visitProfessionalId} onChange={(event) => setVisitProfessionalId(event.target.value)}><option value="">Não especificada</option>{professionals.map((item) => <option key={item.id} value={item.id}>{item.display_name}</option>)}</select></label>
                     <label>Data e horário<input type="datetime-local" value={visitOccurredAt} onChange={(event) => setVisitOccurredAt(event.target.value)} required /></label>
                     <label>Valor cobrado (R$)<input inputMode="numeric" value={visitAmount} onChange={(event) => setVisitAmount(formatMoneyInput(event.target.value))} placeholder="0,00" maxLength={15} /><small>As casas decimais são preenchidas automaticamente.</small></label>
+                    <label>Pagamento<select value={visitPaymentStatus} onChange={(event) => setVisitPaymentStatus(event.target.value as "pending" | "paid")}><option value="pending">Pendente de confirmação</option><option value="paid">Pago</option></select><small>Confirme como pago somente após receber o valor.</small></label>
                     <label className="visit-notes">Observações<textarea value={visitNotes} onChange={(event) => setVisitNotes(event.target.value)} maxLength={1000} placeholder="Detalhes relevantes deste atendimento" /></label>
                   </div>
                   {error && <div className="form-alert error" role="alert">{error}</div>}
                   <button className="dashboard-primary" type="submit" disabled={visitBusy}>{visitBusy ? <><LoaderCircle className="spin" size={16} /> Registrando...</> : <><Plus size={16} /> Registrar atendimento</>}</button>
                 </form>
                 <div className="visit-list">
-                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className={`visit-row${visit.reversed_at ? " visit-row-reversed" : ""}`} key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.reversed_at && <small className="visit-reversed-label">Estornado • {visit.reversal_reason}</small>}{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong>{visit.reversed_at ? <span className="visit-reversed-badge">Estornado</span> : <button type="button" className="visit-reverse-button" disabled={visitBusy} onClick={() => openReversalDialog(visit)} aria-label={`Estornar atendimento: ${visit.service_name}`} title="Estornar atendimento"><RotateCcw size={14} /> <span>Estornar</span></button>}</article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
+                  {visitsLoading ? <div className="visit-empty">Carregando histórico...</div> : visits.length ? visits.map((visit) => <article className={`visit-row${visit.reversed_at ? " visit-row-reversed" : ""}`} key={visit.id}><span className="visit-icon"><CalendarDays size={17} /></span><div className="visit-main"><strong>{visit.service_name}</strong><span>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(visit.occurred_at))}{visit.professional_name ? ` • ${visit.professional_name}` : ""}</span>{visit.reversed_at && <small className="visit-reversed-label">Estornado • {visit.reversal_reason}</small>}{visit.notes && <small>{visit.notes}</small>}</div><strong className="visit-amount">{visit.amount === null ? "—" : new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(Number(visit.amount))}</strong>{visit.reversed_at ? <span className="visit-reversed-badge">Estornado</span> : <><span className={`visit-payment-status ${visit.payment_status}`}>{visit.payment_status === "paid" ? "Pago" : "Pagamento pendente"}</span><button type="button" className="visit-payment-button" disabled={visitBusy} onClick={() => void updateVisitPaymentStatus(visit)}>{visit.payment_status === "paid" ? "Marcar pendente" : "Confirmar pagamento"}</button><button type="button" className="visit-reverse-button" disabled={visitBusy} onClick={() => openReversalDialog(visit)} aria-label={`Estornar atendimento: ${visit.service_name}`} title="Estornar atendimento"><RotateCcw size={14} /> <span>Estornar</span></button></>}</article>) : <div className="visit-empty">Ainda não há atendimentos registrados para esta cliente.</div>}
                 </div>
                 {reversalTarget && <div className="visit-reversal-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !visitBusy) setReversalTarget(null); }}>
                   <section className="visit-reversal-dialog" role="dialog" aria-modal="true" aria-labelledby="visit-reversal-title">
