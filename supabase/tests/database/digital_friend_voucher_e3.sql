@@ -40,7 +40,7 @@ insert into public.digital_friend_vouchers(business_id,campaign_id,envelope_id,t
  ('e3000000-0000-4000-8000-000000000010','e3000000-0000-4000-8000-000000000041','e3000000-0000-4000-8000-000000000052',repeat('e',64)),
  ('e3000000-0000-4000-8000-000000000010','e3000000-0000-4000-8000-000000000041','e3000000-0000-4000-8000-000000000053',repeat('f',64));
 insert into public.customers(id,business_id,full_name,phone,communication_consent) values
- ('e3000000-0000-4000-8000-000000000061','e3000000-0000-4000-8000-000000000010','Amiga já cadastrada','55619999990002',false);
+ ('e3000000-0000-4000-8000-000000000061','e3000000-0000-4000-8000-000000000010','Amiga já cadastrada','5561999990002',false);
 insert into public.loyalty_programs(id,business_id,name,description,status,reward_title,created_by,activated_at) values
  ('e3000000-0000-4000-8000-000000000071','e3000000-0000-4000-8000-000000000010','Fidelidade E3','Programa opcional','active','Mimo de retorno','e3000000-0000-4000-8000-000000000001',now());
 
