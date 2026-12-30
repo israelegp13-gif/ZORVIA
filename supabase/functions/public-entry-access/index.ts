@@ -34,6 +34,31 @@ Deno.serve(async (request) => {
     if (new TextEncoder().encode(rawBody).byteLength > 8192) return json({ error: "Solicitação muito grande." }, 413);
     const body = JSON.parse(rawBody);
     if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "Solicitação inválida." }, 400);
+    if (body.action === "friend-context") {
+      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token)) return json({ error: "Vale indisponível ou expirado." }, 404);
+      const { data, error } = await admin.rpc("public_friend_voucher_context", { p_token_hash: await sha256(body.token) });
+      if (error) return json({ error: "Não foi possível carregar o vale da amiga." }, 503);
+      if (!data) return json({ error: "Este vale já foi utilizado, expirou ou não está mais disponível." }, 404);
+      return json(data);
+    }
+    if (body.action === "friend-availability") {
+      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token) || !uuid(body.serviceId) || (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) || typeof body.day !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(body.day)) return json({ error: "Dados de disponibilidade inválidos." }, 400);
+      const { data, error } = await admin.rpc("public_friend_available_slots", { p_token_hash: await sha256(body.token), p_service_id: body.serviceId, p_professional_id: body.professionalId ?? null, p_day: body.day });
+      if (error) return json({ error: "Não foi possível consultar os horários." }, 503);
+      return json({ slots: Array.isArray(data) ? data : [] });
+    }
+    if (body.action === "friend-book") {
+      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token) || !uuid(body.serviceId) || (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) || typeof body.startsAt !== "string" || !Number.isFinite(Date.parse(body.startsAt)) || typeof body.customerName !== "string" || body.customerName.trim().length < 2 || body.customerName.trim().length > 120 || typeof body.whatsapp !== "string" || body.whatsapp.length > 30 || body.bookingConsent !== true || typeof body.loyaltyConsent !== "boolean" || typeof body.marketingConsent !== "boolean" || typeof body.reminderConsent !== "boolean" || typeof body.idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey)) return json({ error: "Confira os dados e os consentimentos obrigatórios." }, 400);
+      const cardToken = token();
+      const { data, error } = await admin.rpc("public_friend_create_booking", { p_token_hash: await sha256(body.token), p_service_id: body.serviceId, p_professional_id: body.professionalId ?? null, p_starts_at: new Date(body.startsAt).toISOString(), p_customer_name: body.customerName.trim(), p_customer_phone: body.whatsapp, p_booking_consent: true, p_loyalty_consent: body.loyaltyConsent, p_marketing_consent: body.marketingConsent, p_reminder_consent: body.reminderConsent, p_idempotency_key: body.idempotencyKey, p_card_token_hash: body.loyaltyConsent ? await sha256(cardToken) : null, p_card_expires_at: body.loyaltyConsent ? new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString() : null });
+      if (error) return json({ error: "Não foi possível confirmar o agendamento." }, 503);
+      if (data?.error) {
+        const status = data.error === "slot_unavailable" ? 409 : data.error === "friend_voucher_expired" ? 410 : 409;
+        const message = data.error === "slot_unavailable" ? "Esse horário acabou de ficar indisponível. Escolha outro." : data.error === "friend_voucher_expired" ? "Este vale expirou ou a campanha foi encerrada." : data.error === "friend_already_referred" ? "Este WhatsApp já utilizou um vale desta campanha." : data.error === "service_unavailable" ? "Esse serviço não está disponível." : "Este vale já foi utilizado ou não está mais disponível.";
+        return json({ error: message }, status);
+      }
+      return json({ booking: { reference: data.bookingReference, startsAt: data.startsAt, endsAt: data.endsAt, serviceName: data.serviceName, professionalName: data.professionalName, durationMinutes: data.durationMinutes, price: data.price, timezone: data.timezone }, loyaltyCardPath: data.loyaltyMembershipId ? "/cartao#" + cardToken : null, newCustomerConversion: Boolean(data.newCustomerConversion) });
+    }
     if (body.action === "envelope-context") {
       if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token)) return json({ error: "Envelope indisponível ou já utilizado." }, 404);
       const { data, error } = await admin.rpc("public_digital_envelope_context", { p_token_hash: await sha256(body.token) });
