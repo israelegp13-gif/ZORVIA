@@ -44,7 +44,13 @@ export default function NotificationsPanel({ businessId }: { businessId: string 
     }
   }, [businessId]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void load(true);
+    }, 30_000);
+    return () => window.clearInterval(interval);
+  }, [load]);
 
   async function markRead(id: string) {
     setError("");
