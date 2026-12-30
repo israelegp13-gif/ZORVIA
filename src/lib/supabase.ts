@@ -64,8 +64,8 @@ export interface Database {
         Relationships: [];
       };
       customer_visits: {
-        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string; reversed_at: string | null; reversed_by: string | null; reversal_reason: string | null };
-        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null };
+        Row: { id: string; business_id: string; customer_id: string; service_name: string; professional_name: string | null; occurred_at: string; amount: number | null; notes: string | null; created_by: string; created_at: string; updated_at: string; reversed_at: string | null; reversed_by: string | null; reversal_reason: string | null; source_appointment_id: string | null };
+        Insert: { id?: string; business_id: string; customer_id: string; service_name: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null; source_appointment_id?: string | null };
         Update: { id?: string; business_id?: string; customer_id?: string; service_name?: string; professional_name?: string | null; occurred_at?: string; amount?: number | null; notes?: string | null; created_by?: string; created_at?: string; updated_at?: string; reversed_at?: string | null; reversed_by?: string | null; reversal_reason?: string | null };
         Relationships: [];
       };
@@ -145,6 +145,10 @@ export interface Database {
       staff_reschedule_appointment: {
         Args: { p_business_id: string; p_appointment_id: string; p_service_id: string; p_professional_id: string; p_starts_at: string };
         Returns: string;
+      };
+      staff_complete_appointment: {
+        Args: { p_business_id: string; p_appointment_id: string };
+        Returns: { status: string; appointment_id: string; visit_id: string; loyalty: { status: string; rewards_issued: string[] } };
       };
       staff_cancel_appointment: {
         Args: { p_business_id: string; p_appointment_id: string; p_reason: string };
