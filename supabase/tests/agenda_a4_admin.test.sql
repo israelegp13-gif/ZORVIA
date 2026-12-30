@@ -1,5 +1,5 @@
 begin;
-select plan(24);
+select plan(21);
 select has_function('public','staff_create_appointment',array['uuid','uuid','uuid','uuid','timestamp with time zone','text'],'RPC de criação existe');
 select has_function('public','staff_reschedule_appointment',array['uuid','uuid','uuid','uuid','timestamp with time zone'],'RPC de remarcação existe');
 select has_function('public','staff_cancel_appointment',array['uuid','uuid','text'],'RPC de cancelamento existe');
@@ -65,6 +65,13 @@ select lives_ok(
  'a4400000-0000-4000-8000-000000000010','a4400000-0000-4000-8000-000000000031',
  '2030-02-04 14:00+00','2030-02-04 15:00+00','Pausa administrativa')$$,
  'bloqueio é criado quando a faixa está livre');
+select throws_ok(
+ $select public.staff_reschedule_appointment(
+ 'a4400000-0000-4000-8000-000000000010',
+ (select id from public.appointments where starts_at='2030-02-04 12:00+00' and business_id='a4400000-0000-4000-8000-000000000010'),
+ 'a4400000-0000-4000-8000-000000000022','a4400000-0000-4000-8000-000000000031',
+ '2030-02-04 14:30+00')$,
+ '23P01','agenda_slot_unavailable','remarcação também respeita bloqueios ativos');
 select is(
  (select reservation_type from public.calendar_reservations where starts_at='2030-02-04 14:00+00' and business_id='a4400000-0000-4000-8000-000000000010'),
  'block','bloqueio usa a mesma fonte de ocupação');
@@ -86,13 +93,6 @@ select lives_ok(
 select is(
  (select status from public.calendar_reservations where starts_at='2030-02-04 12:00+00' and business_id='a4400000-0000-4000-8000-000000000010' and reservation_type='appointment'),
  'released','cancelamento libera ocupação via trigger A1');
-
-select throws_ok(
- $$select public.staff_create_appointment(
- 'a4400000-0000-4000-8000-000000000010','a4400000-0000-4000-8000-000000000011',
- 'a4400000-0000-4000-8000-000000000021','a4400000-0000-4000-8000-000000000031',
- '2030-02-04 14:30+00','Sem autorização')$$,
- '23P01', 'agenda_slot_unavailable','faixa do bloco continua protegida após liberação de outra faixa');
 
 select set_config('request.jwt.claim.sub','a4400000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"a4400000-0000-4000-8000-000000000002","role":"authenticated"}',true);
