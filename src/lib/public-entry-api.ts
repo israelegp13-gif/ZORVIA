@@ -1,10 +1,10 @@
 import { getSupabaseClient } from "./supabase";
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 type PublicEntryAction =
-  | { action: "context"; token: string }
+  | { action: "context" | "envelope-context"; token: string }
   | { action: "issue" | "revoke"; businessId: string }
-  | { action: "availability"; token: string; serviceId: string; professionalId: string | null; day: string }
-  | { action: "book"; token: string; serviceId: string; professionalId: string | null; startsAt: string; customerName: string; whatsapp: string; bookingConsent: true; loyaltyConsent: boolean; marketingConsent: boolean; reminderConsent: boolean; idempotencyKey: string }
+  | { action: "availability" | "envelope-availability"; token: string; serviceId: string; professionalId: string | null; day: string }
+  | { action: "book" | "envelope-book"; token: string; serviceId: string; professionalId: string | null; startsAt: string; customerName: string; whatsapp: string; bookingConsent: true; loyaltyConsent: boolean; marketingConsent: boolean; reminderConsent: boolean; idempotencyKey: string }
   | { action: "queue"; token: string; serviceId: string; professionalId: string | null; customerName: string; whatsapp: string; queueConsent: true; idempotencyKey: string };
 export async function callPublicEntryAccess<T>(body: PublicEntryAction): Promise<T> {
   if (!publishableKey) throw new Error("Chave pública do Supabase não configurada.");
