@@ -100,7 +100,7 @@ select is((select status from public.business_subscriptions where business_id='b
 select ok((select trial_started_at is not null and trial_ends_at is not null from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),'histórico de trial permanece após conversão para assinatura paga');
 
 select throws_ok(
- $delete from public.businesses where id='b1000000-0000-4000-8000-000000000010'$,
+ 'delete from public.businesses where id=''b1000000-0000-4000-8000-000000000010''',
  '23503',null,'estabelecimento com histórico de assinatura não pode ser apagado em cascata'
 );
 
