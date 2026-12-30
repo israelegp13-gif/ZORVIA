@@ -81,12 +81,12 @@ select is((public.public_friend_create_booking(
  encode(extensions.digest(convert_to((select new_friend_token from e3_tokens),'UTF8'),'sha256'),'hex'),
  'e3000000-0000-4000-8000-000000000021',null,
  (((date_trunc('week',current_date+interval '14 days')::date+7)::timestamp+time '10:00') at time zone 'UTC'),
- 'Amiga Nova E3','61999990001',true,false,false,false,'E3-BOOKING-NEW-CLIENT-001',null,null)->>'bookingReference',
+ 'Amiga Nova E3','61999990001',true,false,false,false,'E3-BOOKING-NEW-CLIENT-001',null,null))->>'bookingReference',
  (select result->>'bookingReference' from e3_booking_one),'retry idempotente retorna a reserva original');
 select is((public.public_friend_create_booking(
  encode(extensions.digest(convert_to((select new_friend_token from e3_tokens),'UTF8'),'sha256'),'hex'),'e3000000-0000-4000-8000-000000000021',null,
  (((date_trunc('week',current_date+interval '14 days')::date+7)::timestamp+time '11:00') at time zone 'UTC'),
- 'Outra amiga','61999990003',true,false,false,false,'E3-BOOKING-DUPLICATE-002',null,null)->>'error',
+ 'Outra amiga','61999990003',true,false,false,false,'E3-BOOKING-DUPLICATE-002',null,null))->>'error',
  'friend_voucher_unavailable','segunda utilização do vale é bloqueada');
 
 create temporary table e3_booking_existing as
