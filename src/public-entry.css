@@ -111,3 +111,5 @@
 @media(max-width:680px){.envelope-manager-dates,.envelope-manager-gifts{grid-template-columns:1fr}.envelope-campaign-row{align-items:flex-start;flex-direction:column}.envelope-campaign-actions{width:100%;justify-items:stretch}.envelope-issued-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.envelope-issued-card{padding:9px}.envelope-issued-qr{width:140px;height:140px}}
 @media(max-width:420px){.envelope-issued-grid{grid-template-columns:1fr}}
 @media print{body *{visibility:hidden}.envelope-issued,.envelope-issued *{visibility:visible}.envelope-issued{position:absolute;left:0;top:0;width:100%;padding:0}.envelope-issued-grid{grid-template-columns:repeat(3,1fr)}.envelope-issued-card{border:1px solid #bbb;page-break-inside:avoid}}
+
+.envelope-hero-mark img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
