@@ -25,13 +25,13 @@ insert into public.professionals(id,business_id,display_name,is_active) values
 set local role authenticated;
 select set_config('request.jwt.claim.sub','a4400000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"a4400000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select set_config('test.a4.created_appointment_id', public.staff_create_appointment(
+ 'a4400000-0000-4000-8000-000000000010','a4400000-0000-4000-8000-000000000011',
+ 'a4400000-0000-4000-8000-000000000021','a4400000-0000-4000-8000-000000000031',
+ '2030-02-04 10:00+00','Criado via A4')::text, true);
 select is(
- (select a.duration_minutes_snapshot
-  from public.appointments a
-  where a.id = (select public.staff_create_appointment(
-   'a4400000-0000-4000-8000-000000000010','a4400000-0000-4000-8000-000000000011',
-   'a4400000-0000-4000-8000-000000000021','a4400000-0000-4000-8000-000000000031',
-   '2030-02-04 10:00+00','Criado via A4'))),
+ (select duration_minutes_snapshot from public.appointments
+  where id = current_setting('test.a4.created_appointment_id')::uuid),
  60,'criação calcula duração a partir do serviço');
 select is(
  (select count(*)::integer from public.calendar_reservations
