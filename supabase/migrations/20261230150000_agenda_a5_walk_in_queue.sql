@@ -183,6 +183,7 @@ declare
   v_professional public.professionals%rowtype;
   v_appointment_id uuid;
   v_ends_at timestamptz;
+  v_timezone text;
 begin
   if not private.can_operate_walk_in_queue(p_business_id,p_professional_id) then
     raise exception 'walk_in_operator_required' using errcode='42501';
@@ -197,6 +198,11 @@ begin
   for update;
   if not found or v_queue.status<>'waiting_validation' then
     raise exception 'walk_in_queue_unavailable' using errcode='P0002';
+  end if;
+  select coalesce(b.timezone,'America/Sao_Paulo') into v_timezone
+  from public.businesses b where b.id=p_business_id;
+  if (p_starts_at at time zone v_timezone)::date <> v_queue.queue_date then
+    raise exception 'walk_in_same_day_required' using errcode='22023';
   end if;
   select s.* into v_service from public.services s
   where s.id=v_queue.service_id and s.business_id=p_business_id and s.is_active=true;
