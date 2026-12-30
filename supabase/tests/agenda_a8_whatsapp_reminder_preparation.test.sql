@@ -54,7 +54,11 @@ update public.appointments set starts_at=starts_at+interval '1 day',ends_at=ends
 where id='a8800000-0000-4000-8000-000000000050';
 select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='cancelled' and cancellation_reason='appointment_rescheduled'),1,'remarcação cancela a programação antiga');
 select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='scheduled'),1,'remarcação cria nova programação');
-update public.appointments set status='cancelled' where id='a8800000-0000-4000-8000-000000000050';
+update public.appointments
+set status='cancelled',cancelled_at=now(),
+    cancelled_by='a8800000-0000-4000-8000-000000000001',
+    cancellation_reason='Cancelamento de teste A8'
+where id='a8800000-0000-4000-8000-000000000050';
 select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='scheduled'),0,'cancelamento remove lembretes pendentes');
 select is((select count(*)::integer from public.appointment_reminder_queue where appointment_id='a8800000-0000-4000-8000-000000000050' and status='cancelled' and cancellation_reason='appointment_cancelled'),2,'cancelamento preserva histórico das duas programações');
 
