@@ -31,7 +31,7 @@ values
 
 create table public.business_subscriptions (
   id uuid primary key default gen_random_uuid(),
-  business_id uuid not null references public.businesses(id) on delete cascade,
+  business_id uuid not null references public.businesses(id) on delete restrict,
   plan_code text not null references public.subscription_plans(code) on delete restrict,
   status text not null default 'trial'
     check (status in ('trial','active','past_due','canceled')),
