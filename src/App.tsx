@@ -6,7 +6,7 @@ import LandingPage from "./LandingPage";
 import LoyaltyPanel from "./LoyaltyPanel";
 import CustomerLoyaltyPanel from "./CustomerLoyaltyPanel";
 import PublicLoyaltyCard from "./PublicLoyaltyCard";
-import PublicEntryPage from "./PublicEntryPage";
+import PublicEntryPage from "./PublicEntryPage";\nimport DigitalEnvelopePage from "./DigitalEnvelopePage";
 import BusinessEntryQrPanel from "./BusinessEntryQrPanel";
 import AgendaPanel from "./AgendaPanel";
 import WalkInQueuePanel from "./WalkInQueuePanel";
@@ -651,7 +651,7 @@ function Workspace({ session, business, businesses, onBusinessChange, onSignOut,
 
 function App() {
   const cardToken = window.location.pathname === "/cartao" ? window.location.hash.replace(/^#/, "") : "";
-  const publicEntryToken = window.location.pathname.startsWith("/e/") ? window.location.pathname.slice(3).split("/")[0] : "";
+  const publicEntryToken = window.location.pathname.startsWith("/e/") ? window.location.pathname.slice(3).split("/")[0] : "";\n  const digitalEnvelopeToken = window.location.pathname.startsWith("/l/") ? window.location.pathname.slice(3).split("/")[0] : "";
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -732,7 +732,7 @@ function App() {
   }
 
   if (cardToken) return <PublicLoyaltyCard token={cardToken} />;
-  if (publicEntryToken) return <PublicEntryPage token={publicEntryToken} />;
+  if (digitalEnvelopeToken) return <DigitalEnvelopePage token={digitalEnvelopeToken} />;\n  if (publicEntryToken) return <PublicEntryPage token={publicEntryToken} />;
   if (!isPlatformRoute) return <LandingPage />;
   if (loading) return <main className="auth-loading"><LoaderCircle className="spin" size={24} /><span>Preparando seu espaço...</span></main>;
   const isPasswordRecovery = window.location.hash.includes("type=recovery");
