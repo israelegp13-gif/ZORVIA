@@ -43,11 +43,12 @@ as $$
         bm.role in ('owner','admin','manager','attendant')
         or (
           bm.role = 'professional'
+          and p_professional_id is not null
           and exists (
             select 1 from public.professionals p
             where p.business_id = p_business_id
               and p.user_id = (select auth.uid())
-              and (p_professional_id is null or p.id = p_professional_id)
+              and p.id = p_professional_id
           )
         )
       )
