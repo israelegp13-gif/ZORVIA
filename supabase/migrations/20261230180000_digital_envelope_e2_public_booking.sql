@@ -18,12 +18,15 @@ begin
   join public.digital_envelope_campaigns c on c.business_id=e.business_id and c.id=e.campaign_id
   where e.token_hash=p_token_hash
     and e.status in ('sealed','opened')
-    and c.status='active' and current_date between c.starts_on and c.ends_on
+    and c.status in ('active','scheduled') and current_date between c.starts_on and c.ends_on
   for update of e;
   if not found then return null; end if;
 
   update public.digital_envelopes set status='opened'
   where id=v_envelope.id and status='sealed';
+  update public.digital_envelope_campaigns set status='active'
+  where business_id=v_envelope.business_id and id=v_envelope.campaign_id
+    and status='scheduled' and starts_on<=current_date;
 
   select * into v_campaign from public.digital_envelope_campaigns
   where business_id=v_envelope.business_id and id=v_envelope.campaign_id;
@@ -85,7 +88,7 @@ begin
     join public.digital_envelope_campaigns c on c.business_id=e.business_id and c.id=e.campaign_id
     join public.businesses b on b.id=e.business_id
     where e.token_hash=p_token_hash and e.status in ('sealed','opened')
-      and c.status='active' and current_date between c.starts_on and c.ends_on;
+      and c.status in ('active','scheduled') and current_date between c.starts_on and c.ends_on;
     if not found then return '[]'::jsonb; end if;
     v_is_envelope := true;
   end if;
@@ -251,7 +254,7 @@ begin
     join public.digital_envelope_campaigns c on c.business_id=e.business_id and c.id=e.campaign_id
     join public.businesses b on b.id=e.business_id
     where e.token_hash=p_token_hash and e.status in ('sealed','opened','reserved')
-      and c.status='active' and current_date between c.starts_on and c.ends_on
+      and c.status in ('active','scheduled') and current_date between c.starts_on and c.ends_on
     for update of e;
     if not found then return jsonb_build_object('error', 'entry_unavailable'); end if;
     v_is_envelope := true;
