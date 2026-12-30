@@ -66,6 +66,8 @@ begin
           status='issued',expires_at=v_expiry,issued_at=now()
       where id=v_voucher.id;
     end if;
+  elsif v_voucher.status='issued' then
+    v_expiry := v_voucher.expires_at;
   end if;
 
   return jsonb_build_object(
