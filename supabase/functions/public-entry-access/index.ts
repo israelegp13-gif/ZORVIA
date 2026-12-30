@@ -24,7 +24,7 @@ async function caller(request: Request) {
   return error || !data.user ? null : { id: data.user.id };
 }
 const uuid = (value: unknown) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
-const validToken = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{40,60}$/.test(value);
+const validToken = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{40,60}$/.test(value);\nconst validEnvelopeToken = (value: unknown) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
   if (!proxySecret || request.headers.get("x-zorvia-proxy-secret") !== proxySecret) return json({ error: "Acesso não autorizado." }, 403);
