@@ -22,8 +22,6 @@ create table public.whatsapp_reminder_templates (
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint whatsapp_reminder_templates_system_or_business_check
-    check (business_id is null or business_id is not null)
 );
 create unique index whatsapp_reminder_templates_system_key_uidx
   on public.whatsapp_reminder_templates(template_key) where business_id is null;
