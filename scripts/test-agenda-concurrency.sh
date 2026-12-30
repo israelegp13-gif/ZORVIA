@@ -16,8 +16,8 @@ attempt_block() {
     insert into public.calendar_reservations (
       business_id, professional_id, reservation_type, starts_at, ends_at, block_reason
     ) values (
-      'd9300000-0000-4000-8000-000000000001',
-      'd9300000-0000-4000-8000-000000000031',
+      'c9300000-0000-4000-8000-000000000001',
+      'c9300000-0000-4000-8000-000000000031',
       'block',
       '2031-03-10 10:00:00+00',
       '2031-03-10 11:00:00+00',
@@ -44,8 +44,8 @@ fi
 
 ACTIVE="$(psql "$DB_URL" -X -Atqc "
   select count(*) from public.calendar_reservations
-  where business_id='d9300000-0000-4000-8000-000000000001'
-    and professional_id='d9300000-0000-4000-8000-000000000031'
+  where business_id='c9300000-0000-4000-8000-000000000001'
+    and professional_id='c9300000-0000-4000-8000-000000000031'
     and status='active'
     and starts_at='2031-03-10 10:00:00+00'
     and ends_at='2031-03-10 11:00:00+00'
