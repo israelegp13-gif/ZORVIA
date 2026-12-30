@@ -95,7 +95,7 @@ returns text
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $e3$
 declare
   v_envelope public.digital_envelopes%rowtype;
   v_voucher public.digital_friend_vouchers%rowtype;
@@ -117,7 +117,7 @@ begin
   where id=v_voucher.id;
   return v_token;
 end;
-$;
+$e3$;
 
 create or replace function public.public_friend_voucher_context(p_token_hash text)
 returns jsonb
