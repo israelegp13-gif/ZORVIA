@@ -1,5 +1,5 @@
 begin;
-select plan(16);
+select plan(17);
 select has_function('public','staff_complete_appointment',array['uuid','uuid'],'RPC de conclusão existe');
 select has_column('public','customer_visits','source_appointment_id','visita referencia o agendamento de origem');
 select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='customer_visits_one_per_appointment_uidx'),'índice único garante uma visita por appointment');
@@ -33,6 +33,7 @@ select set_config('request.jwt.claims','{"sub":"a6600000-0000-4000-8000-00000000
 
 select lives_ok($$select public.staff_complete_appointment('a6600000-0000-4000-8000-000000000010','a6600000-0000-4000-8000-000000000070')$$,'concluir appointment cria visita e processa fidelidade');
 select is((select status from public.appointments where id='a6600000-0000-4000-8000-000000000070'),'completed','appointment passa para completed');
+select is((select status from public.calendar_reservations where appointment_id='a6600000-0000-4000-8000-000000000070'),'released','conclusão libera a reserva da agenda');
 select is((select count(*)::integer from public.customer_visits where source_appointment_id='a6600000-0000-4000-8000-000000000070'),1,'existe uma única visita vinculada');
 select is((select count(*)::integer from public.loyalty_ledger where event_type='stamp' and source_visit_id=(select id from public.customer_visits where source_appointment_id='a6600000-0000-4000-8000-000000000070')),1,'conclusão gera exatamente um carimbo');
 select lives_ok($$select public.staff_complete_appointment('a6600000-0000-4000-8000-000000000010','a6600000-0000-4000-8000-000000000070')$$,'retry de conclusão é aceito');
