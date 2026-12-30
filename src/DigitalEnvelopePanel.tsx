@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { CalendarDays, CheckCircle2, Gift, LoaderCircle, Plus, QrCode, Sparkles } from "lucide-react";
+import { CalendarDays, CheckCircle2, Gift, LoaderCircle, Plus, Sparkles } from "lucide-react";
 import QRCode from "./lib/qrcode.js";
 import { getSupabaseClient } from "./lib/supabase";
 
@@ -81,7 +81,8 @@ export default function DigitalEnvelopePanel({ businessId }: { businessId: strin
     event.preventDefault();
     setBusy(true); setError(""); setNotice(""); setIssued([]);
     try {
-      const { data, error: rpcError } = await getSupabaseClient().rpc("create_digital_envelope_campaign", {
+      const rpc = getSupabaseClient().rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+      const { data, error: rpcError } = await rpc("create_digital_envelope_campaign", {
         target_business_id: businessId,
         target_name: campaignName.trim(),
         target_starts_on: startsOn,
@@ -91,7 +92,7 @@ export default function DigitalEnvelopePanel({ businessId }: { businessId: strin
         target_friend_gift: friendGift.trim(),
         target_service_ids: selectedServices,
       });
-      if (rpcError) throw rpcError;
+      if (rpcError) throw new Error(rpcError.message);
       await refresh();
       setNotice("Rascunho criado. Confira o período e os serviços antes de ativar.");
       setIssuedCampaignId(typeof data === "string" ? data : "");
@@ -102,8 +103,9 @@ export default function DigitalEnvelopePanel({ businessId }: { businessId: strin
   async function activate(campaignId: string) {
     setBusy(true); setError(""); setNotice(""); setIssued([]);
     try {
-      const { data, error: rpcError } = await getSupabaseClient().rpc("activate_digital_envelope_campaign", { target_campaign_id: campaignId });
-      if (rpcError) throw rpcError;
+      const rpc = getSupabaseClient().rpc as unknown as (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+      const { data, error: rpcError } = await rpc("activate_digital_envelope_campaign", { target_campaign_id: campaignId });
+      if (rpcError) throw new Error(rpcError.message);
       const result = data as { status: string; envelopes: IssuedEnvelope[] } | null;
       if (!result || !Array.isArray(result.envelopes) || result.envelopes.length === 0) throw new Error("A ativação não retornou os QR Codes.");
       setIssued(result.envelopes);
