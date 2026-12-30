@@ -101,7 +101,7 @@ begin
   where s.id = p_service_id and s.business_id = v_business_id and s.is_active = true
     and (not v_is_envelope or exists (
       select 1 from public.digital_envelope_campaign_services cs
-      where cs.business_id=v_business_id and cs.campaign_id=v_campaign_id and cs.service_id=s.id
+      where cs.business_id=v_business_id and cs.campaign_id=v_campaign_id and cs.service_id=s.id and s.price>0
     ));
   if not found then return '[]'::jsonb; end if;
   v_dow := extract(dow from p_day)::integer;
@@ -304,7 +304,7 @@ begin
   where s.id = p_service_id and s.business_id = v_business_id and s.is_active = true
     and (not v_is_envelope or exists (
       select 1 from public.digital_envelope_campaign_services cs
-      where cs.business_id=v_business_id and cs.campaign_id=v_campaign_id and cs.service_id=s.id
+      where cs.business_id=v_business_id and cs.campaign_id=v_campaign_id and cs.service_id=s.id and s.price>0
     ));
   if not found then return jsonb_build_object('error', 'service_unavailable'); end if;
 
@@ -359,19 +359,25 @@ begin
 
     begin
       if v_is_envelope then
-        select c.id into v_customer_id
-        from public.customers c
-        where c.business_id=v_business_id and c.phone=v_phone
-        order by c.created_at
-        limit 1
-        for update;
-        if v_customer_id is not null and exists (
-          select 1 from public.digital_envelopes e
-          where e.business_id=v_business_id and e.campaign_id=v_campaign_id
-            and e.claimed_customer_id=v_customer_id
+        perform pg_advisory_xact_lock(hashtextextended(v_business_id::text || ':' || v_campaign_id::text || ':' || v_phone,0));
+        if exists (
+          select 1
+          from public.customers c
+          join public.digital_envelopes e
+            on e.business_id=c.business_id and e.claimed_customer_id=c.id
+          where c.business_id=v_business_id
+            and e.campaign_id=v_campaign_id
+            and regexp_replace(coalesce(c.phone,''),'[^0-9]','','g')=v_phone
         ) then
           return jsonb_build_object('error','envelope_unavailable');
         end if;
+        select c.id into v_customer_id
+        from public.customers c
+        where c.business_id=v_business_id
+          and regexp_replace(coalesce(c.phone,''),'[^0-9]','','g')=v_phone
+        order by c.created_at
+        limit 1
+        for update;
       end if;
       if v_customer_id is null then
         insert into public.customers(business_id, full_name, phone, communication_consent)
