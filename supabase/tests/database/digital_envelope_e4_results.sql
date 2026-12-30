@@ -63,6 +63,8 @@ insert into public.digital_friend_vouchers(
  'e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041','e4400000-0000-4000-8000-000000000052',repeat('e',64),'expired',now()-interval '1 hour',null,null,now()-interval '1 day',null,false,null
 );
 
+select set_config('request.jwt.claim.sub','e4400000-0000-4000-8000-000000000001',true);
+
 create temporary table e4_initial_results as
 select public.get_digital_envelope_campaign_results(
  'e4400000-0000-4000-8000-000000000010',
@@ -84,7 +86,6 @@ select is((select (result->'summary'->>'paid_visits')::integer from e4_initial_r
 select is((select (result->'summary'->>'pending_payment_visits')::integer from e4_initial_results),1,'visitas concluídas pendentes permanecem separadas');
 select is((select (result->'summary'->>'paid_revenue')::numeric from e4_initial_results),150::numeric,'receita soma somente visitas pagas e não estornadas; agendamento isolado não entra');
 
-select set_config('request.jwt.claim.sub','e4400000-0000-4000-8000-000000000001',true);
 set local role authenticated;
 
 select is(public.set_customer_visit_payment_status(
