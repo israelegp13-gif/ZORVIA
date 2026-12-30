@@ -24,7 +24,8 @@ async function caller(request: Request) {
   return error || !data.user ? null : { id: data.user.id };
 }
 const uuid = (value: unknown) => typeof value === "string" && /^[0-9a-f-]{36}$/i.test(value);
-const validToken = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{40,60}$/.test(value);\nconst validEnvelopeToken = (value: unknown) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+const validToken = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{40,60}$/.test(value);
+const validEnvelopeToken = (value: unknown) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 Deno.serve(async (request) => {
   if (request.method !== "POST") return json({ error: "Método não permitido." }, 405);
   if (!proxySecret || request.headers.get("x-zorvia-proxy-secret") !== proxySecret) return json({ error: "Acesso não autorizado." }, 403);
@@ -48,7 +49,7 @@ Deno.serve(async (request) => {
       return json(data);
     }
     if (body.action === "availability" || body.action === "envelope-availability") {
-      if (!validToken(body.token) || !uuid(body.serviceId) ||
+      if (!(body.action === "envelope-availability" ? validEnvelopeToken(body.token) : validToken(body.token)) || !uuid(body.serviceId) ||
           (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) ||
           typeof body.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.day)) {
         return json({ error: "Dados de disponibilidade inválidos." }, 400);
@@ -61,7 +62,7 @@ Deno.serve(async (request) => {
       return json({ slots: Array.isArray(data) ? data : [] });
     }
     if (body.action === "book" || body.action === "envelope-book") {
-      if (!validToken(body.token) || !uuid(body.serviceId) ||
+      if (!(body.action === "envelope-book" ? validEnvelopeToken(body.token) : validToken(body.token)) || !uuid(body.serviceId) ||
           (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) ||
           typeof body.startsAt !== "string" || !Number.isFinite(Date.parse(body.startsAt)) ||
           typeof body.customerName !== "string" || body.customerName.trim().length < 2 || body.customerName.trim().length > 120 ||
@@ -88,7 +89,8 @@ Deno.serve(async (request) => {
         const status = data.error === "slot_unavailable" ? 409 : data.error === "entry_unavailable" ? 404 : data.error === "service_unavailable" || data.error === "envelope_unavailable" ? 409 : 400;
         const message = data.error === "slot_unavailable" ? "Esse horário acabou de ficar indisponível. Escolha outro." :
           data.error === "entry_unavailable" ? "Link indisponível ou revogado." :
-          data.error === "service_unavailable" ? "Esse serviço não está disponível." :\n          data.error === "envelope_unavailable" ? "Este envelope já foi utilizado ou reservado." :
+          data.error === "service_unavailable" ? "Esse serviço não está disponível." :
+          data.error === "envelope_unavailable" ? "Este envelope já foi utilizado ou reservado." :
           data.error === "invalid_whatsapp" ? "Informe um WhatsApp válido." :
           data.error === "invalid_customer_name" ? "Confira o nome informado." :
           "Não foi possível concluir o agendamento.";
@@ -98,6 +100,7 @@ Deno.serve(async (request) => {
       return json({
         booking: { reference: data.bookingReference, startsAt: data.startsAt, endsAt: data.endsAt, serviceName: data.serviceName, professionalName: data.professionalName, durationMinutes: data.durationMinutes, price: data.price, timezone: data.timezone },
         loyaltyCardPath: membershipId ? "/cartao#" + cardToken : null,
+        giftReserved: body.action === "envelope-book",
       });
     }
     if (body.action === "queue") {
