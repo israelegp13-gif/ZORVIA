@@ -92,6 +92,43 @@ Deno.serve(async (request) => {
         loyaltyCardPath: membershipId ? "/cartao#" + cardToken : null,
       });
     }
+    if (body.action === "queue") {
+      if (!validToken(body.token) || !uuid(body.serviceId) ||
+          (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) ||
+          typeof body.customerName !== "string" || body.customerName.trim().length < 2 || body.customerName.trim().length > 120 ||
+          typeof body.whatsapp !== "string" || body.whatsapp.length > 30 ||
+          body.queueConsent !== true ||
+          typeof body.idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey)) {
+        return json({ error: "Confira os dados e aceite o aviso para entrar na fila." }, 400);
+      }
+      const { data, error } = await admin.rpc("public_join_walk_in_queue", {
+        p_token_hash: await sha256(body.token),
+        p_service_id: body.serviceId,
+        p_preferred_professional_id: body.professionalId ?? null,
+        p_customer_name: body.customerName.trim(),
+        p_customer_phone: body.whatsapp,
+        p_queue_consent: true,
+        p_idempotency_key: body.idempotencyKey,
+      });
+      if (error) return json({ error: "Não foi possível entrar na fila agora." }, 503);
+      if (data?.error) {
+        const status = data.error === "entry_unavailable" ? 404 :
+          data.error === "service_unavailable" || data.error === "professional_unavailable" ? 409 : 400;
+        const message = data.error === "entry_unavailable" ? "Link indisponível ou revogado." :
+          data.error === "service_unavailable" ? "Este serviço não está disponível." :
+          data.error === "professional_unavailable" ? "Esta profissional não está disponível." :
+          data.error === "invalid_whatsapp" ? "Informe um WhatsApp válido." :
+          data.error === "invalid_customer_name" ? "Confira o nome informado." :
+          "Confira os dados e tente novamente.";
+        return json({ error: message }, status);
+      }
+      return json({ queue: {
+        reference: data.queueReference,
+        queueDate: data.queueDate,
+        position: data.position,
+        status: data.status,
+      } });
+    }
     const user = await caller(request);
     if (!user) return json({ error: "Acesso não autorizado." }, 403);
     const businessId = typeof body.businessId === "string" ? body.businessId : "";
