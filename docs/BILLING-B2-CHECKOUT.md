@@ -22,8 +22,8 @@
 - Webhooks, reconciliação, inadimplência, cancelamento e ativação efetiva pertencem à B3/B4.
 
 ## Configuração posterior
-1. Criar conta Asaas Sandbox em https://sandbox.asaas.com.
-2. Gerar chave API exclusiva do Sandbox.
+1. Criar uma conta Sandbox independente em https://sandbox.asaas.com. Para homologação, o Asaas informa que não é necessário enviar documentos reais; os dados comerciais de teste devem apenas respeitar o formato dos campos. Portanto, um CNPJ real não é pré-requisito para começar os testes.
+2. Gerar uma chave API exclusiva do Sandbox na área Integrações. A chave é exibida uma única vez; não a envie pelo chat nem a coloque no Git.
 3. Cadastrar ASAAS_API_KEY como secret da Edge Function no Supabase (nunca como VITE_ ou variável pública).
 4. Implantar a função e a migration B2 após merge/aprovação.
 5. Configurar webhooks na etapa B3 e testar cartão e boleto com dados de teste do Asaas.
