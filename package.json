@@ -11,7 +11,8 @@
     "check:migrations": "node scripts/check-migrations.mjs",
     "test:db": "supabase test db",
     "test:db:concurrency": "bash scripts/test-loyalty-concurrency.sh",
-    "test:agenda:concurrency": "bash scripts/test-agenda-concurrency.sh"
+    "test:agenda:concurrency": "bash scripts/test-agenda-concurrency.sh",
+    "test:friend-voucher:concurrency": "bash scripts/test-friend-voucher-e3-concurrency.sh"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

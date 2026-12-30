@@ -56,6 +56,8 @@ jobs:
         run: bash scripts/test-loyalty-concurrency.sh
       - name: Run agenda multi-session concurrency checks
         run: bash scripts/test-agenda-concurrency.sh
+      - name: Run friend voucher multi-session concurrency checks
+        run: bash scripts/test-friend-voucher-e3-concurrency.sh
       - name: Stop local Supabase stack
         if: always()
         run: |
