@@ -11,6 +11,7 @@ import BusinessEntryQrPanel from "./BusinessEntryQrPanel";
 import AgendaPanel from "./AgendaPanel";
 import WalkInQueuePanel from "./WalkInQueuePanel";
 import NotificationsPanel from "./NotificationsPanel";
+import ReminderPreparationPanel from "./ReminderPreparationPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -463,6 +464,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
         <section className="dashboard-content" id="visao-geral">
           <div className="dashboard-heading"><div><div className="auth-kicker">PAINEL PRINCIPAL</div><h1>Bom trabalho. Vamos cuidar das suas clientes.</h1><p>Acompanhe sua base e mantenha o relacionamento organizado.</p></div><button className="dashboard-primary" onClick={() => { setShowForm((value) => !value); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
           <NotificationsPanel businessId={business.id} />
+          <ReminderPreparationPanel businessId={business.id} />
           {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
           <div className="dashboard-stats">
             <article className="stat-card"><span className="stat-icon"><Users size={18} /></span><div className="stat-value">{loading ? "—" : customers.length}</div><div className="stat-label">Clientes cadastradas</div><small>Na base deste estabelecimento</small></article>

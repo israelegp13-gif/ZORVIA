@@ -280,3 +280,40 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
 .notification-read-state{color:#898397;font-size:9px;white-space:nowrap}
 .notifications-empty{padding:17px 0 5px;color:var(--silver);font-size:10px}
 @media(max-width:650px){.notifications-panel{padding:18px 14px}.notifications-heading{align-items:flex-start}.notifications-heading h2{font-size:16px}.notification-row{align-items:flex-start;flex-wrap:wrap}.notification-copy{flex-basis:calc(100% - 25px)}.notification-read,.notification-read-state{margin-left:19px}.notification-meta{align-items:flex-start;flex-direction:column;gap:4px}}
+
+
+/* A8 — preparação de lembretes, sem execução de envio */
+.reminder-prep-panel{margin:0 0 26px;padding:22px 24px;border:1px solid rgba(184,168,245,.15);border-radius:10px;background:linear-gradient(145deg,rgba(41,36,58,.78),rgba(31,27,43,.72))}
+.reminder-prep-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.reminder-prep-heading h2{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 7px;color:#F4F2F8;font:700 18px Manrope,sans-serif}
+.reminder-prep-heading h2 svg{color:var(--soft-violet)}
+.reminder-prep-heading h2 span{padding:5px 7px;border:1px solid rgba(230,180,120,.25);border-radius:5px;color:#E7C49D;font:700 8px Inter;letter-spacing:.08em}
+.reminder-prep-heading p{max-width:640px;margin:0;color:var(--silver);font-size:10px;line-height:1.7}
+.reminder-prep-refresh{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:7px 10px;border:1px solid rgba(184,168,245,.2);border-radius:7px;background:rgba(128,101,232,.07);color:#D8CEFA;font:600 10px Inter;cursor:pointer;white-space:nowrap}
+.reminder-prep-refresh:disabled{opacity:.55;cursor:wait}
+.reminder-prep-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+.reminder-prep-stats>div{display:grid;gap:4px;padding:12px;border:1px solid rgba(244,242,248,.07);border-radius:7px;background:rgba(23,19,33,.42)}
+.reminder-prep-stats strong{color:#F4F2F8;font:700 20px Manrope}
+.reminder-prep-stats span{color:#9B96A8;font-size:9px}
+.reminder-prep-subhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 8px;border-top:1px solid rgba(244,242,248,.07)}
+.reminder-prep-subhead h3{display:flex;align-items:center;gap:7px;margin:0;color:#E9E5F2;font:650 12px Manrope}
+.reminder-prep-subhead h3 svg{color:#B8A8F5}
+.reminder-prep-subhead small{color:#898397;font-size:9px}
+.reminder-prep-list{display:grid}
+.reminder-prep-row{display:flex;align-items:center;gap:11px;padding:12px 0;border-top:1px solid rgba(244,242,248,.06)}
+.reminder-prep-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#B8A8F5}
+.reminder-prep-copy{display:grid;gap:4px;min-width:0;flex:1}
+.reminder-prep-copy strong{color:#F4F2F8;font-size:10px}
+.reminder-prep-copy span,.reminder-prep-copy small{color:#AFA9BD;font-size:9px;line-height:1.5}
+.reminder-status{padding:5px 7px;border-radius:5px;font:650 8px Inter;white-space:nowrap}
+.reminder-status.scheduled{background:rgba(118,190,145,.12);color:#A8DDB8}
+.reminder-status.cancelled{background:rgba(220,130,130,.1);color:#E7A6A6}
+.reminder-prep-empty{padding:13px 0;color:#9B96A8;font-size:10px;line-height:1.6}
+.reminder-prep-subhead.templates{margin-top:10px}
+.reminder-template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.reminder-template{padding:13px;border:1px solid rgba(184,168,245,.12);border-radius:7px;background:rgba(23,19,33,.35)}
+.reminder-template>div{display:grid;gap:4px}
+.reminder-template strong{color:#E9E5F2;font-size:10px}
+.reminder-template span{color:#898397;font-size:8px}
+.reminder-template p{margin:9px 0 0;color:#B9B4C5;font-size:9px;line-height:1.6}
+@media(max-width:650px){.reminder-prep-panel{padding:18px 14px}.reminder-prep-heading{align-items:flex-start}.reminder-prep-heading h2{font-size:16px}.reminder-template-grid{grid-template-columns:1fr}.reminder-prep-row{align-items:flex-start;flex-wrap:wrap}.reminder-prep-copy{flex-basis:calc(100% - 22px)}.reminder-status{margin-left:18px}}

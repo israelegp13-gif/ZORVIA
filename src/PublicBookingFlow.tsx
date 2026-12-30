@@ -43,6 +43,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
   const [bookingConsent, setBookingConsent] = useState(false);
   const [loyaltyConsent, setLoyaltyConsent] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
+  const [reminderConsent, setReminderConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [confirmation, setConfirmation] = useState<BookingResult | null>(null);
@@ -69,7 +70,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
         action: "book", token, serviceId, professionalId: professionalId || null,
         startsAt: selectedSlot, customerName: name.trim(), whatsapp,
         bookingConsent: true, loyaltyConsent: Boolean(loyaltyProgram?.active && loyaltyConsent),
-        marketingConsent, idempotencyKey,
+        marketingConsent, reminderConsent, idempotencyKey,
       });
       setConfirmation(result);
     } catch (reason) {
@@ -131,12 +132,13 @@ export default function PublicBookingFlow({ token, services, professionals, time
           <p className="booking-helper">Não encontramos horários livres nesta data. Tente outro dia ou profissional.</p>}
       </div>
       <div className="booking-divider"/>
-      <div className="booking-section-head booking-form-subhead"><span>5 / SEUS DADOS</span><h3>Como podemos identificar sua reserva?</h3><p>Seu WhatsApp será usado para vincular o agendamento ao CRM deste estabelecimento. Não enviamos mensagens nesta fase.</p></div>
+      <div className="booking-section-head booking-form-subhead"><span>5 / SEUS DADOS</span><h3>Como podemos identificar sua reserva?</h3><p>Seu WhatsApp será usado para vincular o agendamento ao CRM deste estabelecimento. Nenhuma mensagem é enviada nesta fase.</p></div>
       <div className="booking-field"><label htmlFor="booking-name">Nome completo</label><input id="booking-name" value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" maxLength={120} required placeholder="Seu nome"/></div>
       <div className="booking-field"><label htmlFor="booking-whatsapp">WhatsApp com DDD</label><input id="booking-whatsapp" type="tel" inputMode="tel" autoComplete="tel" value={whatsapp} onChange={(event) => setWhatsapp(event.target.value)} maxLength={30} required placeholder="(00) 00000-0000"/><small>O número não será exibido publicamente nem usado para localizar cadastros de outras clientes.</small></div>
       <div className="booking-consents">
         <label className="booking-consent required"><input type="checkbox" checked={bookingConsent} onChange={(event) => setBookingConsent(event.target.checked)} required/><span><strong>Tratamento para realizar o agendamento (obrigatório).</strong> Li o aviso de privacidade e autorizo o uso dos dados informados para registrar e administrar esta reserva.</span></label>
         {loyaltyProgram?.active && <label className="booking-consent"><input type="checkbox" checked={loyaltyConsent} onChange={(event) => setLoyaltyConsent(event.target.checked)}/><span><strong>Programa de fidelidade — {loyaltyProgram.name} (opcional).</strong> Quero participar e concordo com o registro da minha adesão e progresso no programa.</span></label>}
+        <label className="booking-consent"><input type="checkbox" checked={reminderConsent} onChange={(event) => setReminderConsent(event.target.checked)}/><span><strong>Lembrete do agendamento pelo WhatsApp (opcional).</strong> Autorizo receber somente lembretes sobre este horário. Esta escolha não autoriza ofertas ou mensagens de marketing.</span></label>
         <label className="booking-consent"><input type="checkbox" checked={marketingConsent} onChange={(event) => setMarketingConsent(event.target.checked)}/><span><strong>Novidades e marketing (opcional).</strong> Aceito receber comunicações e ofertas deste estabelecimento pelo WhatsApp. Posso retirar essa autorização depois.</span></label>
       </div>
       {error && <div className="form-alert error" role="alert">{error}</div>}
