@@ -256,3 +256,27 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
  .workspace-topbar{height:auto;min-height:64px;gap:10px;flex-wrap:wrap;padding:12px 6%}
  .workspace-user{flex-wrap:wrap;justify-content:flex-end;gap:8px}
 }
+
+
+/* A7 — inbox de notificações internas */
+.notifications-panel{margin:0 0 26px;padding:22px 24px;border:1px solid rgba(184,168,245,.15);border-radius:10px;background:linear-gradient(145deg,rgba(41,36,58,.78),rgba(31,27,43,.72))}
+.notifications-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:14px}
+.notifications-heading h2{display:flex;align-items:center;gap:9px;margin:0 0 7px;font:700 18px Manrope,sans-serif;color:#F4F2F8}
+.notifications-heading h2 svg{color:var(--soft-violet)}
+.notifications-heading h2 span{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 6px;border-radius:999px;background:rgba(128,101,232,.2);color:#D8CEFA;font:700 10px Inter}
+.notifications-heading p{margin:0;color:var(--silver);font-size:10px;line-height:1.6}
+.notifications-refresh{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:7px 10px;border:1px solid rgba(184,168,245,.2);border-radius:7px;background:rgba(128,101,232,.07);color:#D8CEFA;font:600 10px Inter;cursor:pointer;white-space:nowrap}
+.notifications-refresh:disabled{opacity:.55;cursor:wait}
+.notifications-list{display:grid}
+.notification-row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid rgba(244,242,248,.07)}
+.notification-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#B8A8F5;box-shadow:0 0 10px rgba(184,168,245,.4)}
+.notification-row.is-read .notification-dot{background:#777183;box-shadow:none}
+.notification-copy{min-width:0;flex:1}
+.notification-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.notification-meta strong{color:#F4F2F8;font-size:11px}
+.notification-meta time{color:#898397;font-size:9px;white-space:nowrap}
+.notification-copy p{margin:5px 0 0;color:#B9B4C5;font-size:10px;line-height:1.5}
+.notification-read{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid rgba(184,168,245,.22);border-radius:6px;background:transparent;color:#D8CEFA;font:600 9px Inter;cursor:pointer;white-space:nowrap}
+.notification-read-state{color:#898397;font-size:9px;white-space:nowrap}
+.notifications-empty{padding:17px 0 5px;color:var(--silver);font-size:10px}
+@media(max-width:650px){.notifications-panel{padding:18px 14px}.notifications-heading{align-items:flex-start}.notifications-heading h2{font-size:16px}.notification-row{align-items:flex-start;flex-wrap:wrap}.notification-copy{flex-basis:calc(100% - 25px)}.notification-read,.notification-read-state{margin-left:19px}.notification-meta{align-items:flex-start;flex-direction:column;gap:4px}}
