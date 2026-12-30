@@ -19,6 +19,7 @@ export default function DigitalEnvelopePage({ token }: { token: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [shareNotice, setShareNotice] = useState("");
+  const [shareBusy, setShareBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -62,7 +63,21 @@ export default function DigitalEnvelopePage({ token }: { token: string }) {
           <a href={"https://wa.me/?text=" + encodeURIComponent("Quero te convidar para conhecer este espaço e receber um mimo especial: " + friendUrl)} target="_blank" rel="noreferrer">Enviar pelo WhatsApp</a>
           {shareNotice && <small role="status">{shareNotice}</small>}
           <small>Válido até {context.friendVoucher.expiresAt ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: context.business.timezone }).format(new Date(context.friendVoucher.expiresAt)) : "o fim da campanha"}.</small>
-        </div> : <p className="friend-voucher-share-note">Este vale já foi emitido. Se você ainda não salvou o link, solicite ao estabelecimento a orientação para reemissão.</p>}
+          <input aria-label="Link compartilhável do vale da amiga" readOnly value={friendUrl}/>
+        </div> : context.friendVoucher.available ? <div className="friend-voucher-share">
+          <p className="friend-voucher-share-note">O link já foi emitido anteriormente. Você pode gerar um novo; o anterior deixará de funcionar.</p>
+          <button type="button" disabled={shareBusy} onClick={async () => {
+            setShareBusy(true); setShareNotice("");
+            try {
+              const result = await callPublicEntryAccess<{ token: string }>({ action: "friend-issue", token });
+              setContext(current => current ? { ...current, friendVoucher: { ...current.friendVoucher, token: result.token } } : current);
+              setShareNotice("Novo link gerado. O link anterior foi invalidado.");
+            } catch (reason) {
+              setShareNotice(reason instanceof Error ? reason.message : "Não foi possível gerar outro link.");
+            } finally { setShareBusy(false); }
+          }}><Share2 size={15}/> {shareBusy ? "Gerando..." : "Gerar novo link"}</button>
+          {shareNotice && <small role="status">{shareNotice}</small>}
+        </div> : <p className="friend-voucher-share-note">Este vale já foi utilizado ou expirou.</p>}
       </article>
     </section>
     <PublicBookingFlow
