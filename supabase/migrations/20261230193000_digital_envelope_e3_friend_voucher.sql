@@ -39,13 +39,13 @@ begin
 
   update public.digital_envelopes set status='opened'
   where id=v_envelope.id and status='sealed';
+  select * into v_business from public.businesses where id=v_envelope.business_id;
   update public.digital_envelope_campaigns set status='active'
   where business_id=v_envelope.business_id and id=v_envelope.campaign_id
     and status='scheduled' and starts_on<=(now() at time zone v_business.timezone)::date;
 
   select * into v_campaign from public.digital_envelope_campaigns
   where business_id=v_envelope.business_id and id=v_envelope.campaign_id;
-  select * into v_business from public.businesses where id=v_envelope.business_id;
 
   select * into v_voucher from public.digital_friend_vouchers
   where business_id=v_envelope.business_id and envelope_id=v_envelope.id
