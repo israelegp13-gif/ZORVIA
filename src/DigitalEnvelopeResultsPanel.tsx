@@ -98,7 +98,8 @@ export default function DigitalEnvelopeResultsPanel({
   }, [businessId, campaignId, from, to]);
 
   const cards = [
-    { label: "Envelopes abertos", value: String(summary.envelopes_opened), detail: `de ${summary.envelopes_total} emitidos`, icon: MailOpen },
+    { label: "Envelopes emitidos", value: String(summary.envelopes_total), detail: "links individuais gerados", icon: MailOpen },
+    { label: "Envelopes abertos", value: String(summary.envelopes_opened), detail: "aberturas registradas no período", icon: MailOpen },
     { label: "Retornos concluídos", value: String(summary.returns), detail: "mimo da cliente utilizado", icon: Repeat2 },
     { label: "Vales emitidos", value: String(summary.vouchers_issued), detail: "convites individuais liberados", icon: Ticket },
     { label: "Vales usados", value: String(summary.vouchers_used), detail: "primeira visita agendada", icon: CheckCircle2 },
