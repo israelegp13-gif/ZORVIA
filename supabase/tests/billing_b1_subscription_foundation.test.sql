@@ -1,5 +1,5 @@
 begin;
-select plan(47);
+select plan(48);
 
 select has_table('public','subscription_plans','catálogo de planos existe');
 select has_table('public','business_subscriptions','assinaturas por estabelecimento existem');
@@ -65,7 +65,7 @@ select throws_ok(
  $$select public.start_business_trial('b1000000-0000-4000-8000-000000000010','premium')$$,
  '42501',null,'membro comum não inicia trial'
 );
-select is((select count(*)::integer from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),1,'membro não cria assinatura');
+select is((select count(*)::integer from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),0,'membro não enxerga assinatura por RLS');
 
 select set_config('request.jwt.claim.sub','b1000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"b1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
@@ -83,6 +83,7 @@ select throws_ok(
 );
 
 reset role;
+select is((select count(*)::integer from public.business_subscriptions where business_id='b1000000-0000-4000-8000-000000000010'),1,'assinatura do owner permanece intacta após tentativa do membro');
 update public.business_subscriptions
 set status='active',
     current_period_starts_at=now(),current_period_ends_at=now()+interval '1 month'
