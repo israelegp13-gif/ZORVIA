@@ -228,9 +228,7 @@ begin
     join public.customer_visits cv
       on cv.business_id=a.business_id and cv.source_appointment_id=a.id
     where cv.reversed_at is null
-      and cv.payment_status='paid'
-      and cv.paid_at is not null
-      and (cv.paid_at at time zone v_timezone)::date between v_from and v_to
+      and (cv.occurred_at at time zone v_timezone)::date between v_from and v_to
   ),
   reserved_gifts as (
     select distinct ca.appointment_id
