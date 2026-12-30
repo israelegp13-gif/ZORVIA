@@ -415,7 +415,8 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
         p_payment_status: nextStatus,
       });
       if (paymentError) throw paymentError;
-      const result = data as { payment_status: "pending" | "paid"; paid_at: string | null };
+      if (!data) throw new Error("Não foi possível confirmar o estado do pagamento.");
+      const result = data;
       setVisits((items) => items.map((item) => item.id === visit.id ? { ...item, payment_status: result.payment_status, paid_at: result.paid_at } : item));
       setNotice(result.payment_status === "paid" ? "Pagamento confirmado. A receita recebida foi atualizada." : "Pagamento voltou para pendente. A receita recebida foi recalculada.");
     } catch (paymentError) {
