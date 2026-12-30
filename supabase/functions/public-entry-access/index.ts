@@ -60,7 +60,7 @@ Deno.serve(async (request) => {
           typeof body.customerName !== "string" || body.customerName.trim().length < 2 || body.customerName.trim().length > 120 ||
           typeof body.whatsapp !== "string" || body.whatsapp.length > 30 ||
           body.bookingConsent !== true || typeof body.loyaltyConsent !== "boolean" ||
-          typeof body.marketingConsent !== "boolean" ||
+          typeof body.marketingConsent !== "boolean" || typeof body.reminderConsent !== "boolean" ||
           typeof body.idempotencyKey !== "string" || !/^[A-Za-z0-9_-]{16,128}$/.test(body.idempotencyKey)) {
         return json({ error: "Confira os dados e os consentimentos obrigatórios." }, 400);
       }
@@ -73,6 +73,7 @@ Deno.serve(async (request) => {
         p_customer_name: body.customerName.trim(), p_customer_phone: body.whatsapp,
         p_booking_consent: true, p_loyalty_consent: body.loyaltyConsent,
         p_marketing_consent: body.marketingConsent, p_idempotency_key: body.idempotencyKey,
+        p_reminder_consent: body.reminderConsent,
         p_card_token_hash: cardTokenHash, p_card_expires_at: cardExpiresAt,
       });
       if (error) return json({ error: "Não foi possível confirmar o agendamento." }, 503);
