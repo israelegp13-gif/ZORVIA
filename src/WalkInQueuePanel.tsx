@@ -30,6 +30,7 @@ function friendlyError(error: unknown) {
   if (/walk_in_slot_unavailable|23P01|exclusion constraint/i.test(message)) return "Este horário foi ocupado. A fila continua aguardando; escolha outra faixa.";
   if (/walk_in_operator_required|42501/i.test(message)) return "Seu perfil não pode atribuir este atendimento a essa profissional.";
   if (/walk_in_queue_unavailable|P0002/i.test(message)) return "Este item já foi validado ou não está mais disponível.";
+  if (/walk_in_same_day_required/i.test(message)) return "A fila de hoje só pode ser convertida em atendimento para hoje.";
   return message || "Não foi possível concluir a operação.";
 }
 export default function WalkInQueuePanel({ businessId, userId }: { businessId: string; userId: string }) {
