@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 
 select has_column('public','digital_envelopes','opened_at','envelopes persistem a data de abertura');
 select has_column('public','customer_visits','payment_status','visitas possuem status explícito de pagamento');
@@ -21,7 +21,7 @@ insert into public.services(id,business_id,name,duration_minutes,price,is_active
 insert into public.professionals(id,business_id,display_name,is_active) values
  ('e4400000-0000-4000-8000-000000000031','e4400000-0000-4000-8000-000000000010','Profissional E4',true);
 insert into public.digital_envelope_campaigns(id,business_id,name,starts_on,ends_on,quantity_total,customer_gift,friend_gift,status,created_by,activated_at) values
- ('e4400000-0000-4000-8000-000000000041','e4400000-0000-4000-8000-000000000010','Campanha E4',current_date-2,current_date+7,3,'Mimo cliente E4','Mimo amiga E4','active','e4400000-0000-4000-8000-000000000001',now());
+ ('e4400000-0000-4000-8000-000000000041','e4400000-0000-4000-8000-000000000010','Campanha E4',current_date-2,current_date+7,4,'Mimo cliente E4','Mimo amiga E4','active','e4400000-0000-4000-8000-000000000001',now());
 insert into public.digital_envelope_campaign_services(business_id,campaign_id,service_id) values
  ('e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041','e4400000-0000-4000-8000-000000000021');
 insert into public.customers(id,business_id,full_name,phone,communication_consent) values
@@ -51,12 +51,15 @@ insert into public.customer_visits(
 insert into public.digital_envelopes(id,business_id,campaign_id,envelope_number,token_hash,status,claimed_customer_id,reserved_appointment_id,opened_at) values
  ('e4400000-0000-4000-8000-000000000051','e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041',1,repeat('a',64),'reserved','e4400000-0000-4000-8000-000000000061','e4400000-0000-4000-8000-000000000071',now()),
  ('e4400000-0000-4000-8000-000000000052','e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041',2,repeat('b',64),'reserved','e4400000-0000-4000-8000-000000000063','e4400000-0000-4000-8000-000000000073',now()),
- ('e4400000-0000-4000-8000-000000000053','e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041',3,repeat('c',64),'reserved','e4400000-0000-4000-8000-000000000064','e4400000-0000-4000-8000-000000000074',now());
+ ('e4400000-0000-4000-8000-000000000053','e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041',3,repeat('c',64),'reserved','e4400000-0000-4000-8000-000000000063','e4400000-0000-4000-8000-000000000075',now()),
+ ('e4400000-0000-4000-8000-000000000054','e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041',4,repeat('f',64),'reserved','e4400000-0000-4000-8000-000000000064','e4400000-0000-4000-8000-000000000074',now());
 
 insert into public.digital_friend_vouchers(
  business_id,campaign_id,envelope_id,token_hash,status,expires_at,referred_customer_id,reserved_appointment_id,issued_at,redeemed_at,converted_new_customer,conversion_recorded_at
 ) values (
  'e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041','e4400000-0000-4000-8000-000000000051',repeat('d',64),'redeemed',now()+interval '7 days','e4400000-0000-4000-8000-000000000062','e4400000-0000-4000-8000-000000000072',now(),now(),true,now()
+),(
+ 'e4400000-0000-4000-8000-000000000010','e4400000-0000-4000-8000-000000000041','e4400000-0000-4000-8000-000000000052',repeat('e',64),'expired',now()-interval '1 hour',null,null,now()-interval '1 day',null,false,null
 );
 
 create temporary table e4_initial_results as
@@ -66,14 +69,15 @@ select public.get_digital_envelope_campaign_results(
  current_date-2,current_date+1
 ) as result;
 
-select is((select (result->'summary'->>'envelopes_total')::integer from e4_initial_results),3,'quantidade de envelopes respeita tenant, campanha e período');
-select is((select (result->'summary'->>'envelopes_opened')::integer from e4_initial_results),3,'aberturas são registradas separadamente do status atual');
+select is((select (result->'summary'->>'envelopes_total')::integer from e4_initial_results),4,'quantidade de envelopes respeita tenant, campanha e período');
+select is((select (result->'summary'->>'envelopes_opened')::integer from e4_initial_results),4,'aberturas são registradas separadamente do status atual');
 select is((select (result->'summary'->>'returns')::integer from e4_initial_results),2,'retornos contam visitas do mimo da cliente e ignoram estorno');
-select is((select (result->'summary'->>'vouchers_issued')::integer from e4_initial_results),1,'vale emitido é contado pela data de emissão');
+select is((select (result->'summary'->>'vouchers_issued')::integer from e4_initial_results),2,'vales emitidos são contados pela data de emissão');
 select is((select (result->'summary'->>'vouchers_used')::integer from e4_initial_results),1,'vale usado é contado pela reserva de primeira visita');
+select is((select (result->'summary'->>'vouchers_expired')::integer from e4_initial_results),1,'vale expirado é contado pela data limite');
 select is((select (result->'summary'->>'new_friends_converted')::integer from e4_initial_results),1,'conversão nova é distinta de cliente existente');
-select is((select (result->'summary'->>'gifts_reserved')::integer from e4_initial_results),4,'mimos reservados incluem cliente e amiga');
-select is((select (result->'summary'->>'gifts_delivered')::integer from e4_initial_results),2,'mimos entregues exigem visita concluída e pagamento confirmado');
+select is((select (result->'summary'->>'gifts_reserved')::integer from e4_initial_results),5,'mimos reservados incluem cliente e amiga, inclusive agendamento sem visita');
+select is((select (result->'summary'->>'gifts_delivered')::integer from e4_initial_results),3,'mimos entregues exigem visita concluída e não estornada, sem depender do pagamento');
 select is((select (result->'summary'->>'completed_visits')::integer from e4_initial_results),3,'visitas estornadas não entram nas concluídas válidas');
 select is((select (result->'summary'->>'paid_visits')::integer from e4_initial_results),2,'visitas pagas são contadas separadamente');
 select is((select (result->'summary'->>'pending_payment_visits')::integer from e4_initial_results),1,'visitas concluídas pendentes permanecem separadas');
