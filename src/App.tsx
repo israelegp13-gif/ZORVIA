@@ -9,6 +9,7 @@ import PublicLoyaltyCard from "./PublicLoyaltyCard";
 import PublicEntryPage from "./PublicEntryPage";
 import BusinessEntryQrPanel from "./BusinessEntryQrPanel";
 import AgendaPanel from "./AgendaPanel";
+import WalkInQueuePanel from "./WalkInQueuePanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -466,6 +467,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
             <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
             <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
           </div>
+          <WalkInQueuePanel businessId={business.id} userId={session.user.id} />
           <AgendaPanel businessId={business.id} userId={session.user.id} />
           <LoyaltyPanel businessId={business.id} />
           <BusinessEntryQrPanel businessId={business.id} />
