@@ -1,6 +1,5 @@
 begin;
 select plan(48);
-
 select has_table('public','digital_envelope_campaigns','campanhas existem');
 select has_table('public','digital_envelope_campaign_services','serviços elegíveis existem');
 select has_table('public','digital_envelopes','envelopes individuais existem');
@@ -84,99 +83,7 @@ grant select on e1_test_envelope_ids to authenticated;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select ok(public.rotate_digital_envelope_token((select id from e1_test_envelope_ids)) ~ '^[a-f0-9]{64}
-reset role;
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select lives_ok(
- $$select public.create_digital_envelope_campaign(
-  'e1000000-0000-4000-8000-000000000010','Campanha excedente',current_date,current_date+10,1,
-  'Hidratação de mãos','Design de sobrancelhas',
-  array['e1000000-0000-4000-8000-000000000021'::uuid]
- )$$,
- 'rascunho excedente pode ser preparado sem ativar'
-);
-select throws_ok(
- $$select public.activate_digital_envelope_campaign((select id from public.digital_envelope_campaigns where name='Campanha excedente'))$$,
- 'P0001','digital_envelope_plan_limit_reached','limite de uma campanha ativa no Profissional é imposto no servidor'
-);
-reset role;
-select is((select status from public.digital_envelope_campaigns where name='Campanha excedente'),'draft','campanha excedente permanece em rascunho');
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000003',true);
-select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-select throws_ok(
- $$select public.create_digital_envelope_campaign(
-  'e1000000-0000-4000-8000-000000000010','Campanha membro',current_date,current_date+10,1,
-  'Mimo A','Mimo B',array['e1000000-0000-4000-8000-000000000021'::uuid]
- )$$,
- '42501','digital_envelope_owner_required','membro comum não cria campanha'
-);
-reset role;
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select throws_ok(
- $$select public.create_digital_envelope_campaign(
-  'e1000000-0000-4000-8000-000000000010','Serviço de outro tenant',current_date,current_date+10,1,
-  'Mimo A','Mimo B',array['e1000000-0000-4000-8000-000000000023'::uuid]
- )$$,
- 'P0001','active_paid_services_required','serviço de outro tenant não qualifica'
-);
-select throws_ok(
- $$select public.create_digital_envelope_campaign(
-  'e1000000-0000-4000-8000-000000000010','Serviço gratuito',current_date,current_date+10,1,
-  'Mimo A','Mimo B',array['e1000000-0000-4000-8000-000000000022'::uuid]
- )$$,
- 'P0001','active_paid_services_required','serviço gratuito não qualifica'
-);
-select throws_ok(
- $$select public.create_digital_envelope_campaign(
-  'e1000000-0000-4000-8000-000000000010','Sem descontos',current_date,current_date+10,1,
-  '10% de desconto','Mimo B',array['e1000000-0000-4000-8000-000000000021'::uuid]
- )$$,
- 'P0001','invalid_digital_envelope_campaign','descrição de mimo não aceita desconto'
-);
-reset role;
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select lives_ok(
- $$select public.create_digital_envelope_campaign(
-  'e1000000-0000-4000-8000-000000000011','Campanha Essencial',current_date,current_date+10,1,
-  'Mimo A','Mimo B',array['e1000000-0000-4000-8000-000000000023'::uuid]
- )$$,
- 'owner Essencial pode preparar rascunho'
-);
-select throws_ok(
- $$select public.activate_digital_envelope_campaign((select id from public.digital_envelope_campaigns where name='Campanha Essencial'))$$,
- 'P0001','digital_envelope_plan_required','Essencial não ativa campanha sem agenda e QR'
-);
-reset role;
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select is((select count(*)::integer from public.digital_envelope_campaigns),2,'owner A só enxerga suas campanhas');
-select ok(not has_table_privilege('authenticated','public.digital_envelopes','UPDATE'),'browser não atualiza envelopes diretamente');
-select ok(not has_table_privilege('authenticated','public.digital_friend_vouchers','INSERT'),'browser não emite vales diretamente');
-reset role;
-
-set local role authenticated;
-select set_config('request.jwt.claim.sub','e1000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claims','{"sub":"e1000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select is((select count(*)::integer from public.digital_envelope_campaigns),1,'owner B só enxerga campanha do próprio tenant');
-reset role;
-
-select ok(not has_function_privilege('anon','public.activate_digital_envelope_campaign(uuid)','EXECUTE'),'anon não ativa campanha');
-select * from finish();
-rollback;
-,'rotação retorna token opaco uma única vez');
+select ok(public.rotate_digital_envelope_token((select id from e1_test_envelope_ids)) ~ '^[a-f0-9]{64}$','rotação retorna token opaco uma única vez');
 reset role;
 
 set local role authenticated;
