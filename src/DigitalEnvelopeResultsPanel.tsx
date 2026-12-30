@@ -107,7 +107,7 @@ export default function DigitalEnvelopeResultsPanel({
     { label: "Vales expirados", value: String(summary.vouchers_expired), detail: "fora do prazo de uso", icon: Clock3 },
     { label: "Amigas novas convertidas", value: String(summary.new_friends_converted), detail: "novas clientes no CRM", icon: UserRoundPlus },
     { label: "Mimos reservados", value: String(summary.gifts_reserved), detail: "vinculados a agendamentos", icon: Gift },
-    { label: "Mimos entregues", value: String(summary.gifts_delivered), detail: "visita concluída e paga", icon: CalendarCheck },
+    { label: "Mimos entregues", value: String(summary.gifts_delivered), detail: "visita concluída e não estornada", icon: CalendarCheck },
   ];
 
   return (
