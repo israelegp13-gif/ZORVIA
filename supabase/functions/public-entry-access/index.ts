@@ -42,7 +42,7 @@ Deno.serve(async (request) => {
       return json(data);
     }
     if (body.action === "friend-availability") {
-      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token) || !uuid(body.serviceId) || (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) || typeof body.day !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(body.day)) return json({ error: "Dados de disponibilidade inválidos." }, 400);
+      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token) || !uuid(body.serviceId) || (body.professionalId !== null && body.professionalId !== undefined && !uuid(body.professionalId)) || typeof body.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(body.day)) return json({ error: "Dados de disponibilidade inválidos." }, 400);
       const { data, error } = await admin.rpc("public_friend_available_slots", { p_token_hash: await sha256(body.token), p_service_id: body.serviceId, p_professional_id: body.professionalId ?? null, p_day: body.day });
       if (error) return json({ error: "Não foi possível consultar os horários." }, 503);
       return json({ slots: Array.isArray(data) ? data : [] });
