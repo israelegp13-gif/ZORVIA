@@ -59,7 +59,7 @@ function friendlyError(error: unknown) {
   return message || "Não foi possível concluir a operação.";
 }
 
-export default function AgendaPanel({ businessId, userId }: { businessId: string; userId: string }) {
+export default function AgendaPanel({ businessId, userId, onCompleted }: { businessId: string; userId: string; onCompleted?: () => void }) {
   const [view, setView] = useState<"day" | "week">("day");
   const [anchorDay, setAnchorDay] = useState(() => dayKey(new Date(), "America/Sao_Paulo"));
   const [timezone, setTimezone] = useState("America/Sao_Paulo");
@@ -229,6 +229,7 @@ export default function AgendaPanel({ businessId, userId }: { businessId: string
         ? "Atendimento concluído. Visita registrada e fidelidade atualizada automaticamente."
         : "Atendimento concluído. Histórico registrado; nenhuma nova adesão elegível para carimbo.");
       setRefreshKey((value) => value + 1);
+      onCompleted?.();
     } catch (actionError) { setError(friendlyError(actionError)); }
     finally { setBusy(false); }
   }
