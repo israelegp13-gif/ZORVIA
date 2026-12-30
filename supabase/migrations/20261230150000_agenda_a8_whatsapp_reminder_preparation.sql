@@ -140,7 +140,13 @@ begin
   if not found
      or v_appointment.status <> 'confirmed'
      or v_appointment.whatsapp_reminder_consent_at is null
-     or v_appointment.whatsapp_reminder_consent_version is null then
+     or v_appointment.whatsapp_reminder_consent_version is null
+     or not exists (
+       select 1 from public.customer_privacy_events e
+       where e.business_id=p_business_id and e.appointment_id=v_appointment.id
+         and e.purpose='whatsapp_reminders' and e.decision='accepted'
+         and e.notice_version=v_appointment.whatsapp_reminder_consent_version
+     ) then
     return;
   end if;
 
@@ -292,11 +298,6 @@ begin
     select 1 from public.customer_privacy_events e
     where e.appointment_id=v_appointment_id and e.purpose='whatsapp_reminders'
   ) then
-    update public.appointments
-    set whatsapp_reminder_consent_at=case when p_reminder_consent then now() else null end,
-        whatsapp_reminder_consent_version=case when p_reminder_consent then '2026-12-30-a8-v1' else null end
-    where id=v_appointment_id and business_id=v_business_id;
-
     insert into public.customer_privacy_events(
       business_id,customer_id,appointment_id,purpose,decision,notice_version
     ) values (
@@ -304,6 +305,11 @@ begin
       case when p_reminder_consent then 'accepted' else 'declined' end,
       '2026-12-30-a8-v1'
     );
+
+    update public.appointments
+    set whatsapp_reminder_consent_at=case when p_reminder_consent then now() else null end,
+        whatsapp_reminder_consent_version=case when p_reminder_consent then '2026-12-30-a8-v1' else null end
+    where id=v_appointment_id and business_id=v_business_id;
   end if;
   return v_result;
 end;
