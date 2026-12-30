@@ -9,7 +9,7 @@ select has_function('private','queue_appointment_reminder',array['uuid','uuid'],
 select has_trigger('public','appointments','appointments_sync_reminder_queue','trigger sincroniza fila com agenda');
 select ok(not has_table_privilege('anon','public.appointment_reminder_queue','SELECT'),'anon não lê a fila');
 select ok(has_table_privilege('authenticated','public.appointment_reminder_queue','SELECT'),'equipe autorizada pode consultar a fila');
-select ok(not has_table_privilege('authenticated','public.appointment_reminder_queue','INSERT,UPDATE,DELETE'),'cliente não escreve na fila');
+select ok(not (has_table_privilege('authenticated','public.appointment_reminder_queue','INSERT') or has_table_privilege('authenticated','public.appointment_reminder_queue','UPDATE') or has_table_privilege('authenticated','public.appointment_reminder_queue','DELETE')),'cliente não escreve na fila');
 select ok(has_table_privilege('authenticated','public.whatsapp_reminder_templates','SELECT'),'equipe autorizada pode ler templates');
 select ok(not has_table_privilege('anon','public.whatsapp_reminder_templates','SELECT'),'anon não lê templates');
 select ok(not has_function_privilege('anon','public.public_create_booking(text,uuid,uuid,timestamp with time zone,text,text,boolean,boolean,boolean,text,text,timestamp with time zone,boolean)','EXECUTE'),'anon não chama RPC privilegiada');
