@@ -341,12 +341,22 @@ begin
           whatsapp_reminder_consent_version='2026-12-30-e3-v1' where id=v_appointment_id;
       end if;
       if p_loyalty_consent then
-        select lp.* into v_program from public.loyalty_programs lp
-        where lp.business_id=v_voucher.business_id and lp.status='active' limit 1 for update;
-        if found then
-          insert into public.loyalty_memberships(business_id,program_id,customer_id,status,consented_at,consent_method)
-          values(v_voucher.business_id,v_program.id,v_customer_id,'active',now(),'digital')
-          returning id into v_membership_id;
+        select lm.id into v_membership_id
+        from public.loyalty_memberships lm
+        join public.loyalty_programs lp on lp.id=lm.program_id and lp.business_id=lm.business_id
+        where lm.business_id=v_voucher.business_id and lm.customer_id=v_customer_id
+          and lm.status='active' and lp.status='active'
+        order by lm.joined_at desc limit 1 for update of lm;
+        if v_membership_id is null then
+          select lp.* into v_program from public.loyalty_programs lp
+          where lp.business_id=v_voucher.business_id and lp.status='active' limit 1 for update;
+          if found then
+            insert into public.loyalty_memberships(business_id,program_id,customer_id,status,consented_at,consent_method)
+            values(v_voucher.business_id,v_program.id,v_customer_id,'active',now(),'digital')
+            returning id into v_membership_id;
+          end if;
+        end if;
+        if v_membership_id is not null then
           perform private.rotate_public_booking_card_link(v_voucher.business_id,v_membership_id,p_card_token_hash,p_card_expires_at);
         end if;
       end if;
@@ -357,7 +367,7 @@ begin
       if not found then raise exception 'friend_voucher_unavailable'; end if;
       v_success:=true; exit;
     exception when unique_violation then return jsonb_build_object('error','friend_voucher_unavailable');
-      when exclusion_violation then v_customer_id:=null; v_appointment_id:=null; v_membership_id:=null;
+      when exclusion_violation then v_customer_id:=null; v_appointment_id:=null; v_membership_id:=null; v_is_new_customer:=false;
     end;
   end loop;
   if not v_success then return jsonb_build_object('error','slot_unavailable'); end if;
