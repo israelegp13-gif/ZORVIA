@@ -114,6 +114,7 @@ begin
     'campaign',jsonb_build_object('name',v_campaign.name,'endsOn',v_campaign.ends_on),
     'gift',v_campaign.friend_gift,
     'expiresAt',v_voucher.expires_at,
+    'loyaltyProgram',(select case when lp.id is null then null else jsonb_build_object('active',true,'name',lp.name,'description',lp.description) end from public.loyalty_programs lp where lp.business_id=v_voucher.business_id and lp.status='active' order by lp.created_at desc limit 1),
     'services',coalesce((select jsonb_agg(jsonb_build_object('id',s.id,'name',s.name,'description',s.description,'durationMinutes',s.duration_minutes,'price',s.price) order by s.name)
       from public.digital_envelope_campaign_services cs join public.services s on s.business_id=cs.business_id and s.id=cs.service_id
       where cs.business_id=v_voucher.business_id and cs.campaign_id=v_voucher.campaign_id and s.is_active and s.price>0),'[]'::jsonb),
