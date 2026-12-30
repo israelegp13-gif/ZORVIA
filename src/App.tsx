@@ -7,6 +7,8 @@ import LoyaltyPanel from "./LoyaltyPanel";
 import CustomerLoyaltyPanel from "./CustomerLoyaltyPanel";
 import PublicLoyaltyCard from "./PublicLoyaltyCard";
 import PublicEntryPage from "./PublicEntryPage";
+import DigitalEnvelopePage from "./DigitalEnvelopePage";
+import DigitalEnvelopePanel from "./DigitalEnvelopePanel";
 import BusinessEntryQrPanel from "./BusinessEntryQrPanel";
 import AgendaPanel from "./AgendaPanel";
 import WalkInQueuePanel from "./WalkInQueuePanel";
@@ -475,6 +477,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
           <AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} />
           <LoyaltyPanel businessId={business.id} />
           <BusinessEntryQrPanel businessId={business.id} />
+          <DigitalEnvelopePanel businessId={business.id} />
           {showForm && <form className="customer-form" onSubmit={createCustomer}>
             <div className="customer-form-heading"><div><h2>Adicionar cliente</h2><p>Cadastre apenas as informações necessárias para o relacionamento.</p></div><button type="button" className="form-close" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
             <div className="customer-fields">
@@ -652,6 +655,7 @@ function Workspace({ session, business, businesses, onBusinessChange, onSignOut,
 function App() {
   const cardToken = window.location.pathname === "/cartao" ? window.location.hash.replace(/^#/, "") : "";
   const publicEntryToken = window.location.pathname.startsWith("/e/") ? window.location.pathname.slice(3).split("/")[0] : "";
+  const digitalEnvelopeToken = window.location.pathname.startsWith("/l/") ? window.location.pathname.slice(3).split("/")[0] : "";
   const isPlatformRoute = ["/app", "/login", "/cadastro"].includes(window.location.pathname);
   const [session, setSession] = useState<Session | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
@@ -732,6 +736,7 @@ function App() {
   }
 
   if (cardToken) return <PublicLoyaltyCard token={cardToken} />;
+  if (digitalEnvelopeToken) return <DigitalEnvelopePage token={digitalEnvelopeToken} />;
   if (publicEntryToken) return <PublicEntryPage token={publicEntryToken} />;
   if (!isPlatformRoute) return <LandingPage />;
   if (loading) return <main className="auth-loading"><LoaderCircle className="spin" size={24} /><span>Preparando seu espaço...</span></main>;
