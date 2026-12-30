@@ -357,7 +357,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
     }
     void loadVisits();
     return () => { active = false; };
-  }, [business.id, selectedCustomer?.id]);
+  }, [business.id, selectedCustomer?.id, loyaltyRefreshKey]);
 
   async function createVisit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -468,7 +468,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
             <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
           </div>
           <WalkInQueuePanel businessId={business.id} userId={session.user.id} />
-          <AgendaPanel businessId={business.id} userId={session.user.id} />
+          <AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} />
           <LoyaltyPanel businessId={business.id} />
           <BusinessEntryQrPanel businessId={business.id} />
           {showForm && <form className="customer-form" onSubmit={createCustomer}>
