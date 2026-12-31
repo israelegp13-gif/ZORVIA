@@ -87,7 +87,7 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   async function beginCheckout() {
     setBusy(true); setError(""); setNotice("");
     try {
-      const { data, error: checkoutError } = await getSupabaseClient().functions.invoke("billing-checkout", { body: { businessId, planCode: selectedPlan, paymentMethod, ...(paymentMethod === "boleto_pix" ? { taxId: onlyDigits(taxId) } : {}) } });
+      const { data, error: checkoutError } = await getSupabaseClient().functions.invoke("billing-checkout", { body: { businessId, planCode: selectedPlan, paymentMethod, taxId: onlyDigits(taxId) } });
       if (checkoutError) {
         const context = checkoutError.context as Response | undefined;
         if (context) {
@@ -132,7 +132,7 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
             <button type="button" className={paymentMethod === "boleto_pix" ? "active" : ""} onClick={() => setPaymentMethod("boleto_pix")}><ReceiptText size={17} /><span><strong>Boleto + QR Pix</strong><small>Pagamento manual a cada mês</small></span></button>
           </div>
           {paymentMethod === "boleto_pix" && <p className="billing-method-note">A recorrência será criada por boleto. O QR Pix, quando disponível, aparece no próprio boleto/fatura; no Sandbox do Asaas, o QR Pix impresso no boleto é demonstrativo e não liquida pagamentos.</p>}
-          {paymentMethod === "boleto_pix" && <div className="billing-taxid-field"><label htmlFor="billing-tax-id">CPF/CNPJ do responsável financeiro</label><input id="billing-tax-id" type="text" inputMode="numeric" autoComplete="off" maxLength={18} value={formatTaxId(taxId)} onChange={(event) => { setTaxId(onlyDigits(event.target.value)); setError(""); }} placeholder="000.000.000-00 ou 00.000.000/0000-00" aria-describedby="billing-tax-id-help" /><small id="billing-tax-id-help">Usado para cadastrar o pagador no Asaas. O documento fica cifrado no banco e não aparece em telas ou registros técnicos.</small></div>}\n          <div className="billing-actions">
+          <div className="billing-taxid-field"><label htmlFor="billing-tax-id">CPF/CNPJ do responsável financeiro</label><input id="billing-tax-id" type="text" inputMode="numeric" autoComplete="off" maxLength={18} value={formatTaxId(taxId)} onChange={(event) => { setTaxId(onlyDigits(event.target.value)); setError(""); }} placeholder="000.000.000-00 ou 00.000.000/0000-00" aria-describedby="billing-tax-id-help" /><small id="billing-tax-id-help">Usado para cadastrar o pagador no Asaas. O documento fica cifrado no banco e não aparece em registros técnicos.</small></div>\n          <div className="billing-actions">
             <button type="button" className="billing-trial-button" onClick={startTrial} disabled={busy}>Iniciar teste grátis de 14 dias</button>
             <button type="button" className="billing-checkout-button" onClick={beginCheckout} disabled={busy}>{busy ? <LoaderCircle className="spin" size={16} /> : <>Continuar para pagamento <ArrowRight size={16} /></>}</button>
           </div>
