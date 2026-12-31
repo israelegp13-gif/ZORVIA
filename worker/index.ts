@@ -10,12 +10,37 @@ const loyaltyEndpoint="/api/loyalty-card-access";
 const publicEndpoint="/api/public-entry-access";
 const upstreamPath="/functions/v1/loyalty-card-access";
 const publicUpstreamPath="/functions/v1/public-entry-access";
+const asaasWebhookEndpoint="/api/webhooks/asaas";
+const asaasWebhookUpstreamPath="/functions/v1/billing-webhook";
 function json(body: unknown,status:number,origin:string) {
  return new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store, private","Referrer-Policy":"no-referrer","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":origin,"Vary":"Origin"}});
 }
 async function sha256(value:string) {
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
  return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+async function proxyAsaasWebhook(request:Request,env:Env):Promise<Response> {
+ if(request.method!=="POST") return new Response(JSON.stringify({code:"method_not_allowed"}),{status:405,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ if(!(request.headers.get("Content-Type")??"").toLowerCase().startsWith("application/json")) return new Response(JSON.stringify({code:"invalid_content_type"}),{status:415,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ const length=Number(request.headers.get("Content-Length")??"0");
+ if(length>65536) return new Response(JSON.stringify({code:"payload_too_large"}),{status:413,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ const raw=await request.text();
+ if(new TextEncoder().encode(raw).byteLength>65536) return new Response(JSON.stringify({code:"payload_too_large"}),{status:413,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ try { const parsed=JSON.parse(raw); if(!parsed || typeof parsed!=="object" || Array.isArray(parsed)) throw new Error("invalid"); }
+ catch { return new Response(JSON.stringify({code:"invalid_payload"}),{status:400,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}}); }
+ const token=request.headers.get("asaas-access-token");
+ if(!token) return new Response(JSON.stringify({code:"unauthorized"}),{status:401,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ const headers=new Headers({"Content-Type":"application/json","asaas-access-token":token});
+ try {
+  const upstream=await fetch(new URL(asaasWebhookUpstreamPath,env.SUPABASE_URL),{method:"POST",headers,body:raw,redirect:"manual"});
+  const responseHeaders=new Headers(upstream.headers);
+  responseHeaders.set("Cache-Control","no-store");
+  responseHeaders.set("X-Content-Type-Options","nosniff");
+  responseHeaders.delete("Content-Length");
+  return new Response(upstream.body,{status:upstream.status,headers:responseHeaders});
+ } catch {
+  return new Response(JSON.stringify({code:"upstream_unavailable"}),{status:502,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
+ }
 }
 async function proxyPublicEntry(request:Request,env:Env,url:URL):Promise<Response> {
  const origin=request.headers.get("Origin");
@@ -64,6 +89,7 @@ async function proxyPublicEntry(request:Request,env:Env,url:URL):Promise<Respons
 export default {
  async fetch(request:Request,env:Env):Promise<Response> {
   const url=new URL(request.url);
+  if(url.pathname===asaasWebhookEndpoint) return proxyAsaasWebhook(request,env);
   if(url.pathname===publicEndpoint) return proxyPublicEntry(request,env,url);
   if(url.pathname!==loyaltyEndpoint) return env.ASSETS.fetch(request);
   const origin=request.headers.get("Origin");
