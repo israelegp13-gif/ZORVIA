@@ -5,7 +5,7 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/loyalty-card-access", "/api/public-entry-access", "/api/webhooks/asaas"],
+    "run_worker_first": ["/api/loyalty-card-access", "/api/public-entry-access"],
     "not_found_handling": "single-page-application"
   },
   "vars": {
