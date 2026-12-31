@@ -9,10 +9,10 @@ type PaymentMethod = "credit_card" | "boleto_pix";
 const featureLabels: Record<string, string> = { loyalty: "Fidelidade e relacionamento", appointments: "Agenda inteligente", public_qr: "Entrada pública por QR", whatsapp_reminders: "Lembretes por WhatsApp", reactivation: "Campanhas de reativação" };
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 const statusLabels = { trial: "Período de avaliação", active: "Assinatura ativa", past_due: "Pagamento pendente", canceled: "Assinatura encerrada" };
-function onlyDigits(value: string) { return value.replace(/\\D/g, "").slice(0, 14); }
+function onlyDigits(value: string) { return value.replace(/\D/g, "").slice(0, 14); }
 function isValidCpfCnpj(value: string) {
   const digits = onlyDigits(value);
-  if (/^(\\d)\\1+$/.test(digits)) return false;
+  if (/^(\d)\\1+$/.test(digits)) return false;
   const check = (base: string, weights: number[]) => {
     const sum = [...base].reduce((total, digit, index) => total + Number(digit) * weights[index], 0);
     const remainder = sum % 11;
@@ -32,8 +32,8 @@ function isValidCpfCnpj(value: string) {
 }
 function formatTaxId(value: string) {
   const digits = onlyDigits(value);
-  if (digits.length <= 11) return digits.replace(/(\\d{3})(\\d)/, "$1.$2").replace(/(\\d{3})(\\d)/, "$1.$2").replace(/(\\d{3})(\\d{1,2})$/, "$1-$2");
-  return digits.replace(/(\\d{2})(\\d)/, "$1.$2").replace(/(\\d{3})(\\d)/, "$1.$2").replace(/(\\d{3})(\\d)/, "$1/$2").replace(/(\\d{4})(\\d{1,2})$/, "$1-$2");
+  if (digits.length <= 11) return digits.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+  return digits.replace(/(\d{2})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1/$2").replace(/(\d{4})(\d{1,2})$/, "$1-$2");
 }
 
 
@@ -41,7 +41,8 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   const [plans, setPlans] = useState<Plan[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<PlanCode>("profissional");
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("credit_card");\n  const [taxId, setTaxId] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("credit_card");
+  const [taxId, setTaxId] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
