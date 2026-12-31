@@ -13,6 +13,12 @@ create table public.billing_webhook_events (
   updated_at timestamptz not null default now()
 );
 
+alter table public.billing_checkout_sessions
+  drop constraint billing_checkout_sessions_status_check;
+alter table public.billing_checkout_sessions
+  add constraint billing_checkout_sessions_status_check
+  check (status = any (array['creating','pending','paid','canceled','expired','failed','refunded']::text[]));
+
 create index billing_webhook_events_business_history_idx
   on public.billing_webhook_events (business_id, received_at desc);
 create index billing_webhook_events_session_idx
