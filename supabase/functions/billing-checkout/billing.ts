@@ -1,5 +1,5 @@
 export function normalizeTaxId(value: string): string {
-  return value.replace(/\D/g, "").slice(0, 14);
+  return value.replace(/\D/g, "");
 }
 
 export function isValidBrazilianTaxId(value: string): boolean {
