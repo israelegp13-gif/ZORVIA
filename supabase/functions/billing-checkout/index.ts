@@ -35,8 +35,13 @@ Deno.serve(async (request) => {
   const asaasApiKey = Deno.env.get("ASAAS_API_KEY");
   if (!asaasApiKey) return json({ code: "asaas_sandbox_not_configured", message: "O Sandbox do Asaas ainda não está conectado." }, 503);
 
-  const { data: membership } = await admin.from("business_members").select("role").eq("business_id", body.businessId).eq("user_id", userData.user.id).maybeSingle();
-  if (!membership || !["owner", "admin"].includes(membership.role)) return json({ code: "billing_role_required", message: "Somente a pessoa proprietária ou administradora pode contratar um plano." }, 403);
+  const { data: membership, error: membershipError } = await admin.from("business_members").select("role").eq("business_id", body.businessId).eq("user_id", userData.user.id).maybeSingle();
+  if (membershipError) {
+    console.error("billing_membership_lookup_failed", { code: membershipError.code ?? "unknown" });
+    return json({ code: "membership_lookup_failed", message: "Não foi possível verificar as permissões deste estabelecimento. Tente novamente em instantes." }, 500);
+  }
+  if (!membership) return json({ code: "business_membership_required", message: "Sua conta não está vinculada a este estabelecimento." }, 403);
+  if (!["owner", "admin"].includes(membership.role)) return json({ code: "billing_role_required", message: "Somente a pessoa proprietária ou administradora pode contratar um plano." }, 403);
   const { data: current } = await admin.from("business_subscriptions").select("id,status").eq("business_id", body.businessId).in("status", ["trial", "active", "past_due"]).limit(1).maybeSingle();
   if (current) return json({ code: "subscription_exists", message: "Este estabelecimento já possui uma avaliação ou assinatura em andamento." }, 409);
   const { data: plan, error: planError } = await admin.from("subscription_plans").select("code,name,amount_cents").eq("code", body.planCode).eq("is_active", true).single();
