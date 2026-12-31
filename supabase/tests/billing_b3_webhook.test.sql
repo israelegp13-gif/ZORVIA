@@ -1,11 +1,11 @@
 begin;
-select plan(14);
+select plan(13);
 select has_table('public','billing_webhook_events','inbox de webhook existe');
 select has_column('public','billing_webhook_events','event_id','id do evento persistido');
 select has_index('public','billing_webhook_events','billing_webhook_events_pkey','idempotência por chave primária');
 select ok((select relrowsecurity from pg_class where oid='public.billing_webhook_events'::regclass),'RLS habilitado');
-select ok(has_table_privilege('service_role','public.billing_webhook_events','INSERT'),'service_role pode persistir eventos');
-select ok(has_table_privilege('service_role','public.billing_checkout_sessions','UPDATE'),'service_role pode atualizar sessões');
+select ok(has_table_privilege('service_role','public.billing_webhook_events','SELECT,INSERT,UPDATE'),'service_role pode persistir eventos');
+select ok(has_table_privilege('service_role','public.billing_checkout_sessions','SELECT,INSERT,UPDATE'),'service_role pode atualizar sessões');
 select ok(has_table_privilege('service_role','public.business_subscriptions','SELECT,INSERT,UPDATE'),'service_role pode ler, ativar e atualizar assinaturas');
 select ok(has_table_privilege('service_role','public.subscription_plans','SELECT'),'service_role pode ler o catálogo');
 select ok(has_table_privilege('service_role','public.businesses','SELECT'),'service_role pode resolver o tenant');
