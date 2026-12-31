@@ -1,5 +1,5 @@
 export type BillingEventAction = {
-  sessionStatus: "paid" | "pending" | "canceled" | "failed" | null;
+  sessionStatus: "paid" | "pending" | "canceled" | "failed" | "refunded" | null;
   subscriptionStatus: "active" | "past_due" | "canceled" | null;
   activate: boolean;
   ignored: boolean;
@@ -9,10 +9,10 @@ const eventActions: Record<string, BillingEventAction> = {
   PAYMENT_CONFIRMED: { sessionStatus: "paid", subscriptionStatus: "active", activate: true, ignored: false },
   PAYMENT_RECEIVED: { sessionStatus: "paid", subscriptionStatus: "active", activate: true, ignored: false },
   PAYMENT_OVERDUE: { sessionStatus: "pending", subscriptionStatus: "past_due", activate: false, ignored: false },
-  PAYMENT_DELETED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
-  PAYMENT_REFUNDED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
-  PAYMENT_PARTIALLY_REFUNDED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
-  PAYMENT_CHARGEBACK_REQUESTED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
+  PAYMENT_DELETED: { sessionStatus: "canceled", subscriptionStatus: null, activate: false, ignored: false },
+  PAYMENT_REFUNDED: { sessionStatus: "refunded", subscriptionStatus: "past_due", activate: false, ignored: false },
+  PAYMENT_PARTIALLY_REFUNDED: { sessionStatus: "refunded", subscriptionStatus: "past_due", activate: false, ignored: false },
+  PAYMENT_CHARGEBACK_REQUESTED: { sessionStatus: null, subscriptionStatus: "past_due", activate: false, ignored: false },
   PAYMENT_CREDIT_CARD_CAPTURE_REFUSED: { sessionStatus: "failed", subscriptionStatus: "past_due", activate: false, ignored: false },
   PAYMENT_REPROVED_BY_RISK_ANALYSIS: { sessionStatus: "failed", subscriptionStatus: "past_due", activate: false, ignored: false },
   SUBSCRIPTION_INACTIVATED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
