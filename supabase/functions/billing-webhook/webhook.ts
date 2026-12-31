@@ -50,3 +50,36 @@ export function shouldReclaimWebhookEvent(status: string, updatedAt: string, now
   if (status !== "processing") return false;
   return Date.parse(updatedAt) <= now - 5 * 60_000;
 }
+
+
+export type BillingAssociationCandidate = {
+  id: string;
+  business_id: string;
+  external_reference: string | null;
+  provider_checkout_id: string | null;
+  provider_payment_id: string | null;
+  provider_subscription_id: string | null;
+};
+
+export function resolveBillingAssociation(
+  candidates: BillingAssociationCandidate[],
+  identifiers: { businessId?: string | null; externalReference?: unknown; checkoutId?: string | null; paymentId?: string | null; subscriptionId?: string | null },
+): BillingAssociationCandidate | null {
+  const reference = parseZorviaExternalReference(identifiers.externalReference);
+  const businessId = identifiers.businessId ?? reference?.businessId ?? null;
+  if (reference && identifiers.businessId && reference.businessId !== identifiers.businessId.toLowerCase()) return null;
+  const matches = candidates.filter((candidate) => {
+    if (businessId && candidate.business_id.toLowerCase() !== businessId.toLowerCase()) return false;
+    if (typeof identifiers.externalReference === "string" && candidate.external_reference !== identifiers.externalReference) return false;
+    const supplied = [
+      identifiers.checkoutId ? candidate.provider_checkout_id === identifiers.checkoutId : null,
+      identifiers.paymentId ? candidate.provider_payment_id === identifiers.paymentId : null,
+      identifiers.subscriptionId ? candidate.provider_subscription_id === identifiers.subscriptionId : null,
+    ].filter((value): value is boolean => value !== null);
+    if (supplied.length && !supplied.every(Boolean)) return false;
+    if (typeof identifiers.externalReference === "string") return candidate.external_reference === identifiers.externalReference;
+    return supplied.length > 0 && supplied.some(Boolean);
+  });
+  const unique = new Map(matches.map((candidate) => [candidate.id, candidate]));
+  return unique.size === 1 ? [...unique.values()][0] : null;
+}
