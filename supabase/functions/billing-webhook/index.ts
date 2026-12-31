@@ -193,7 +193,7 @@ Deno.serve(async (request) => {
       if (action.subscriptionStatus === "canceled") statusPatch.canceled_at = new Date().toISOString();
       if (action.subscriptionStatus === "active") statusPatch.past_due_since = null;
       const { error } = await admin.from("business_subscriptions").update(statusPatch)
-        .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", subscriptionId);
+        .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId);
       if (error) throw Object.assign(new Error("subscription_status_update_failed"), { code: error.code });
     }
 
