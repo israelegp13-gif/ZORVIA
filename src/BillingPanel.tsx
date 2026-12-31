@@ -85,6 +85,7 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   }
 
   async function beginCheckout() {
+    if (!isValidCpfCnpj(taxId)) { setError("Informe um CPF ou CNPJ válido do responsável financeiro."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
       const { data, error: checkoutError } = await getSupabaseClient().functions.invoke("billing-checkout", { body: { businessId, planCode: selectedPlan, paymentMethod, taxId: onlyDigits(taxId) } });
