@@ -1,4 +1,4 @@
-import { externalReferenceBelongsToBusiness, isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, shouldReclaimWebhookEvent } from "./webhook.ts";
+import { resolveBillingAssociation, externalReferenceBelongsToBusiness, isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, shouldReclaimWebhookEvent } from "./webhook.ts";
 
 Deno.test("autenticação exige token configurado e compara sem revelar o valor", () => {
   const token = "sandbox-webhook-token-with-more-than-32-characters";
@@ -60,4 +60,41 @@ Deno.test("referência de outro estabelecimento não pode ser associada ao tenan
   const reference = "zorvia-801e5c61-fc40-47c6-89ba-96047db57a8b-9da081df-6b55-4411-a2cf-5864b989553b";
   if (!externalReferenceBelongsToBusiness(reference, "801e5c61-fc40-47c6-89ba-96047db57a8b")) throw new Error("tenant correto recusado");
   if (externalReferenceBelongsToBusiness(reference, "901e5c61-fc40-47c6-89ba-96047db57a8b")) throw new Error("referência cruzada aceita");
+});
+
+
+Deno.test("associação resolve checkout, pagamento e assinatura por identificador exato", () => {
+  const businessId = "801e5c61-fc40-47c6-89ba-96047db57a8b";
+  const candidate = {
+    id: "session-a", business_id: businessId,
+    external_reference: "zorvia-" + businessId + "-9da081df-6b55-4411-a2cf-5864b989553b",
+    provider_checkout_id: "chk_123", provider_payment_id: "pay_123",
+    provider_subscription_id: "sub_123",
+  };
+  for (const identifiers of [
+    { checkoutId: "chk_123" },
+    { paymentId: "pay_123" },
+    { subscriptionId: "sub_123" },
+    { externalReference: candidate.external_reference },
+  ]) {
+    if (resolveBillingAssociation([candidate], identifiers)?.id !== candidate.id) throw new Error("identificador exato não associado");
+  }
+  if (resolveBillingAssociation([candidate], { checkoutId: "chk_other" })) throw new Error("checkout aproximado associado");
+  if (resolveBillingAssociation([candidate], { paymentId: "pay_other" })) throw new Error("pagamento aproximado associado");
+  if (resolveBillingAssociation([candidate], { subscriptionId: "sub_other" })) throw new Error("assinatura aproximada associada");
+});
+
+Deno.test("associação exige coerência entre externalReference, business_id e ids", () => {
+  const businessId = "801e5c61-fc40-47c6-89ba-96047db57a8b";
+  const otherBusinessId = "901e5c61-fc40-47c6-89ba-96047db57a8b";
+  const candidate = {
+    id: "session-a", business_id: businessId,
+    external_reference: "zorvia-" + businessId + "-9da081df-6b55-4411-a2cf-5864b989553b",
+    provider_checkout_id: "chk_123", provider_payment_id: "pay_123",
+    provider_subscription_id: "sub_123",
+  };
+  if (resolveBillingAssociation([candidate], { businessId: otherBusinessId, externalReference: candidate.external_reference })) throw new Error("tenant divergente aceito");
+  if (resolveBillingAssociation([candidate], { businessId, checkoutId: "chk_123", paymentId: "pay_other" })) throw new Error("ids conflitantes aceitos");
+  const duplicate = { ...candidate, id: "session-b" };
+  if (resolveBillingAssociation([candidate, duplicate], { checkoutId: "chk_123" })) throw new Error("associação ambígua aceita");
 });
