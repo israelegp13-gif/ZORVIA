@@ -27,5 +27,5 @@ O token deve ter entre 32 e 255 caracteres, sem espaços, e nunca deve ser compa
 - A referência `zorvia-{business_uuid}-{checkout_uuid}` deve corresponder ao mesmo `business_id` da sessão.
 - Eventos não suportados ou sem sessão correspondente são registrados como ignorados.
 - O inbox armazena metadados operacionais, não o payload bruto nem dados do pagador.
-- A confirmação/recebimento ativa a assinatura; atraso marca `past_due`; remoção/estorno/cancelamento encerra; falha de captura/reprovação marca sessão `failed` e assinatura `past_due`.
+- A confirmação/recebimento ativa a assinatura; atraso marca `past_due`; cobrança removida marca apenas a sessão como cancelada (não encerra a recorrência); estorno marca a sessão como `refunded` e a assinatura como `past_due`; somente eventos de remoção/inativação da assinatura encerram a recorrência; falha de captura/reprovação marca sessão `failed` e assinatura `past_due`.
 - O Worker não registra nem interpreta o token; encaminha o header ao Edge Function.
