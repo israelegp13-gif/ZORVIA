@@ -1,0 +1,63 @@
+import { externalReferenceBelongsToBusiness, isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, shouldReclaimWebhookEvent } from "./webhook.ts";
+
+Deno.test("autenticação exige token configurado e compara sem revelar o valor", () => {
+  const token = "sandbox-webhook-token-with-more-than-32-characters";
+  if (!isValidWebhookToken(token, token)) throw new Error("token válido recusado");
+  if (isValidWebhookToken("wrong-token-with-more-than-32-characters", token)) throw new Error("token incorreto aceito");
+  if (isValidWebhookToken(token, undefined)) throw new Error("token aceito sem segredo configurado");
+  if (isValidWebhookToken("short", token)) throw new Error("token curto aceito");
+});
+
+Deno.test("referência externa identifica somente o tenant embutido e exige formato ZORVIA", () => {
+  const businessId = "801e5c61-fc40-47c6-89ba-96047db57a8b";
+  const parsed = parseZorviaExternalReference("zorvia-" + businessId + "-9da081df-6b55-4411-a2cf-5864b989553b");
+  if (parsed?.businessId !== businessId) throw new Error("tenant não identificado");
+  if (parseZorviaExternalReference("zorvia-" + businessId + "-invalid")) throw new Error("referência inválida aceita");
+  if (parseZorviaExternalReference("other-" + businessId)) throw new Error("referência externa de outro sistema aceita");
+});
+
+Deno.test("confirmação e recebimento ativam assinatura", () => {
+  for (const event of ["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"]) {
+    const action = mapAsaasBillingEvent(event);
+    if (!action.activate || action.sessionStatus !== "paid" || action.subscriptionStatus !== "active") throw new Error(event + " não ativa");
+  }
+});
+
+Deno.test("vencido, cancelado, estornado e falha têm transições distintas", () => {
+  const overdue = mapAsaasBillingEvent("PAYMENT_OVERDUE");
+  if (overdue.sessionStatus !== "pending" || overdue.subscriptionStatus !== "past_due") throw new Error("vencimento incorreto");
+  const deleted = mapAsaasBillingEvent("PAYMENT_DELETED");
+  if (deleted.sessionStatus !== "canceled" || deleted.subscriptionStatus !== null) throw new Error("remoção individual de cobrança não pode cancelar a recorrência");
+  for (const event of ["PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED"]) {
+    const action = mapAsaasBillingEvent(event);
+    if (action.sessionStatus !== "refunded" || action.subscriptionStatus !== "past_due") throw new Error(event + " incorreto");
+  }
+  const chargeback = mapAsaasBillingEvent("PAYMENT_CHARGEBACK_REQUESTED");
+  if (chargeback.sessionStatus !== null || chargeback.subscriptionStatus !== "past_due") throw new Error("chargeback inicial incorreto");
+  for (const event of ["SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED"]) {
+    const action = mapAsaasBillingEvent(event);
+    if (action.sessionStatus !== "canceled" || action.subscriptionStatus !== "canceled") throw new Error(event + " incorreto");
+  }
+  for (const event of ["PAYMENT_CREDIT_CARD_CAPTURE_REFUSED", "PAYMENT_REPROVED_BY_RISK_ANALYSIS"]) {
+    const action = mapAsaasBillingEvent(event);
+    if (action.sessionStatus !== "failed" || action.subscriptionStatus !== "past_due") throw new Error(event + " incorreto");
+  }
+});
+
+Deno.test("eventos fora do escopo são ignorados", () => {
+  if (!mapAsaasBillingEvent("PAYMENT_CREATED").ignored) throw new Error("evento não suportado processado");
+});
+
+Deno.test("reenvio só recupera falhas ou processamento abandonado", () => {
+  const now = Date.parse("2026-12-31T18:00:00.000Z");
+  if (!shouldReclaimWebhookEvent("failed", "2026-12-31T17:59:59.000Z", now)) throw new Error("falha não recuperável");
+  if (!shouldReclaimWebhookEvent("processing", "2026-12-31T17:54:59.000Z", now)) throw new Error("processamento abandonado não recuperável");
+  if (shouldReclaimWebhookEvent("processing", "2026-12-31T17:59:59.000Z", now)) throw new Error("processamento em andamento reivindicado");
+  if (shouldReclaimWebhookEvent("processed", "2026-12-31T17:00:00.000Z", now)) throw new Error("evento concluído seria repetido");
+});
+
+Deno.test("referência de outro estabelecimento não pode ser associada ao tenant consultado", () => {
+  const reference = "zorvia-801e5c61-fc40-47c6-89ba-96047db57a8b-9da081df-6b55-4411-a2cf-5864b989553b";
+  if (!externalReferenceBelongsToBusiness(reference, "801e5c61-fc40-47c6-89ba-96047db57a8b")) throw new Error("tenant correto recusado");
+  if (externalReferenceBelongsToBusiness(reference, "901e5c61-fc40-47c6-89ba-96047db57a8b")) throw new Error("referência cruzada aceita");
+});

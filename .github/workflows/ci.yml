@@ -30,12 +30,16 @@ jobs:
         run: npm ci
       - name: Test billing provider payloads and validation
         run: deno test supabase/functions/billing-checkout/billing.test.ts
+      - name: Test Asaas webhook authentication, idempotency and tenant isolation
+        run: deno test supabase/functions/billing-webhook/webhook.test.ts
       - name: Validate migration naming and delimiters
         run: npm run check:migrations
       - name: Type-check and build
         run: npm run build
-      - name: Validate Cloudflare Worker bundle and Wrangler configuration
+      - name: Validate Cloudflare app Worker bundle and Wrangler configuration
         run: npx --yes wrangler@latest deploy --dry-run --outdir .wrangler/deploy
+      - name: Validate dedicated B3 webhook Worker
+        run: npx --yes wrangler@latest deploy --dry-run --config wrangler.billing-webhook.jsonc --outdir .wrangler/billing-webhook
       - name: Lint
         run: npm run lint
 
