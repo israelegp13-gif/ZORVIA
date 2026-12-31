@@ -32,7 +32,7 @@ export function parseZorviaExternalReference(value: unknown): { businessId: stri
 }
 
 export function isValidWebhookToken(received: string | null, expected: string | undefined): boolean {
-  if (!received || !expected || expected.length < 32 || expected.length > 255 || /\\s/.test(expected)) return false;
+  if (!received || !expected || expected.length < 32 || expected.length > 255 || /\s/.test(expected)) return false;
   const a = new TextEncoder().encode(received);
   const b = new TextEncoder().encode(expected);
   if (a.length !== b.length) return false;
