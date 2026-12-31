@@ -61,34 +61,8 @@ begin
 end
 $$;
 
-create or replace function private.get_billing_customer_tax_id(target_business_id uuid)
-returns text
-language plpgsql
-security definer
-set search_path = pg_catalog, public, private, vault, extensions
-as $$
-declare
-  secret text;
-  result text;
-begin
-  select decrypted_secret into secret
-  from vault.decrypted_secrets
-  where name = 'zorvia_billing_tax_id_key'
-  limit 1;
-  if secret is null then raise exception 'billing_tax_id_key_unavailable'; end if;
-
-  select extensions.pgp_sym_decrypt(encrypted_tax_id, secret)
-    into result
-  from private.billing_customer_tax_ids
-    where business_id = target_business_id;
-  return result;
-end
-$$;
-
 revoke all on function private.store_billing_customer_tax_id(uuid, text) from public, anon, authenticated;
-revoke all on function private.get_billing_customer_tax_id(uuid) from public, anon, authenticated;
 grant execute on function private.store_billing_customer_tax_id(uuid, text) to service_role;
-grant execute on function private.get_billing_customer_tax_id(uuid) to service_role;
 
 -- Wrappers no schema exposto: somente service_role pode chamar as rotinas cifradas.
 create or replace function public.billing_store_tax_id(target_business_id uuid, tax_id text)
@@ -100,16 +74,5 @@ as $$
   select * from private.store_billing_customer_tax_id(target_business_id, tax_id);
 $$;
 
-create or replace function public.billing_get_tax_id(target_business_id uuid)
-returns text
-language sql
-security invoker
-set search_path = pg_catalog, public, private
-as $$
-  select private.get_billing_customer_tax_id(target_business_id);
-$$;
-
 revoke all on function public.billing_store_tax_id(uuid, text) from public, anon, authenticated;
-revoke all on function public.billing_get_tax_id(uuid) from public, anon, authenticated;
 grant execute on function public.billing_store_tax_id(uuid, text) to service_role;
-grant execute on function public.billing_get_tax_id(uuid) to service_role;
