@@ -46,12 +46,17 @@ Deno.serve(async (request) => {
   const eventId = payload.id;
   const eventType = payload.event;
   const action = mapAsaasBillingEvent(eventType);
-  const resource = payload.payment ?? payload.subscription ?? {};
+  // Asaas Checkout webhooks carry the resource under `checkout`, not `payment`.
+  // Keep payment/subscription precedence for their respective lifecycle events.
+  const resource = payload.payment ?? payload.subscription ?? payload.checkout ?? {};
   const resourceId = typeof resource.id === "string" ? resource.id : null;
   const externalReference = resource.externalReference ?? payload.checkout?.externalReference;
   const reference = parseZorviaExternalReference(externalReference);
   const paymentId = payload.payment && typeof payload.payment.id === "string" ? payload.payment.id : null;
+  const nestedSubscription = resource.subscription && typeof resource.subscription === "object"
+    ? resource.subscription as Record<string, unknown> : null;
   const subscriptionId = typeof resource.subscription === "string" ? resource.subscription :
+    typeof nestedSubscription?.id === "string" ? nestedSubscription.id :
     typeof payload.subscription?.id === "string" ? payload.subscription.id : null;
   const checkoutValue = resource.checkout ?? payload.checkout?.id;
   const checkoutId = typeof checkoutValue === "string" ? checkoutValue :
