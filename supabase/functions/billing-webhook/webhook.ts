@@ -38,3 +38,7 @@ export function isValidWebhookToken(received: string | null, expected: string | 
   for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
   return diff === 0;
 }
+
+export function externalReferenceBelongsToBusiness(reference: unknown, businessId: string): boolean {
+  return parseZorviaExternalReference(reference)?.businessId === businessId.toLowerCase();
+}
