@@ -16,6 +16,49 @@ Deno.test("referência externa identifica somente o tenant embutido e exige form
   if (parseZorviaExternalReference("other-" + businessId)) throw new Error("referência externa de outro sistema aceita");
 });
 
+Deno.test("payload real do Checkout Asaas associa por checkout.id e confirma pagamento", () => {
+  const businessId = "801e5c61-fc40-47c6-89ba-96047db57a8b";
+  const checkoutId = "3353911c-e82f-4a7d-898a-d942bc3cb11a";
+  const payload = {
+    id: "evt_checkout_paid_sandbox",
+    event: "CHECKOUT_PAID",
+    checkout: { id: checkoutId, status: "PAID", billingTypes: ["CREDIT_CARD"], chargeTypes: ["RECURRENT"] },
+  };
+  const candidate = {
+    id: "aa6854d7-ab31-4f3e-9f5c-22bc44a790a0",
+    business_id: businessId,
+    external_reference: "zorvia-" + businessId + "-5373f676-a967-49c1-910e-65c13fc6c755",
+    provider_checkout_id: checkoutId,
+    provider_payment_id: null,
+    provider_subscription_id: null,
+  };
+  const association = resolveBillingAssociation([candidate], { checkoutId: payload.checkout.id });
+  const action = mapAsaasBillingEvent(payload.event);
+  if (association?.id !== candidate.id) throw new Error("checkout.id não associou a sessão exata");
+  if (!action.activate || action.sessionStatus !== "paid") throw new Error("CHECKOUT_PAID não ativa");
+});
+
+Deno.test("PAYMENT_CONFIRMED sem externalReference nem IDs persistidos não pode ser associado ao checkout", () => {
+  const candidate = {
+    id: "aa6854d7-ab31-4f3e-9f5c-22bc44a790a0",
+    business_id: "801e5c61-fc40-47c6-89ba-96047db57a8b",
+    external_reference: "zorvia-801e5c61-fc40-47c6-89ba-96047db57a8b-5373f676-a967-49c1-910e-65c13fc6c755",
+    provider_checkout_id: "3353911c-e82f-4a7d-898a-d942bc3cb11a",
+    provider_payment_id: null,
+    provider_subscription_id: null,
+  };
+  const paymentEvent = { id: "evt_payment_confirmed", event: "PAYMENT_CONFIRMED", payment: { id: "pay_0_e8t5crsflicsr9" } };
+  const association = resolveBillingAssociation([candidate], { paymentId: paymentEvent.payment.id });
+  if (association !== null) throw new Error("payment.id não pode ser confundido com checkout.id");
+});
+
+Deno.test("cancelamento e expiração do Checkout não ativam assinatura", () => {
+  const canceled = mapAsaasBillingEvent("CHECKOUT_CANCELED");
+  const expired = mapAsaasBillingEvent("CHECKOUT_EXPIRED");
+  if (canceled.sessionStatus !== "canceled" || canceled.activate) throw new Error("CHECKOUT_CANCELED incorreto");
+  if (expired.sessionStatus !== "expired" || expired.activate) throw new Error("CHECKOUT_EXPIRED incorreto");
+});
+
 Deno.test("confirmação e recebimento ativam assinatura", () => {
   for (const event of ["PAYMENT_CONFIRMED", "PAYMENT_RECEIVED"]) {
     const action = mapAsaasBillingEvent(event);
