@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, shouldReclaimWebhookEvent } from "./webhook.ts";
+import { isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, resolveBillingAssociation, shouldReclaimWebhookEvent } from "./webhook.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -9,6 +9,7 @@ type EventPayload = {
   id?: string; event?: string;
   payment?: Record<string, unknown>;
   subscription?: Record<string, unknown>;
+  checkout?: Record<string, unknown>;
 };
 
 Deno.serve(async (request) => {
@@ -47,26 +48,54 @@ Deno.serve(async (request) => {
   const action = mapAsaasBillingEvent(eventType);
   const resource = payload.payment ?? payload.subscription ?? {};
   const resourceId = typeof resource.id === "string" ? resource.id : null;
-  const externalReference = resource.externalReference;
+  const externalReference = resource.externalReference ?? payload.checkout?.externalReference;
   const reference = parseZorviaExternalReference(externalReference);
   const paymentId = payload.payment && typeof payload.payment.id === "string" ? payload.payment.id : null;
   const subscriptionId = typeof resource.subscription === "string" ? resource.subscription :
     typeof payload.subscription?.id === "string" ? payload.subscription.id : null;
-  let businessId = reference?.businessId ?? null;
-  let fallbackSessionId: string | null = null;
-  // Subscription lifecycle events may omit externalReference. In that case,
-  // resolve only by Asaas IDs protected by unique indexes, then pin the tenant.
-  if (!businessId && (paymentId || subscriptionId)) {
-    let fallbackQuery = admin.from("billing_checkout_sessions").select("id,business_id").eq("provider", "asaas");
-    if (paymentId) fallbackQuery = fallbackQuery.eq("provider_payment_id", paymentId);
-    else if (subscriptionId) fallbackQuery = fallbackQuery.eq("provider_subscription_id", subscriptionId);
-    const { data: fallbackSession, error: fallbackError } = await fallbackQuery.maybeSingle();
-    if (fallbackError) return json({ code: "session_lookup_failed" }, 500);
-    if (fallbackSession) {
-      businessId = fallbackSession.business_id;
-      fallbackSessionId = fallbackSession.id;
-    }
+  const checkoutValue = resource.checkout ?? payload.checkout?.id;
+  const checkoutId = typeof checkoutValue === "string" ? checkoutValue :
+    checkoutValue && typeof checkoutValue === "object" && "id" in checkoutValue && typeof checkoutValue.id === "string"
+      ? checkoutValue.id : null;
+
+  // Collect only exact, provider-scoped candidates. A conflict or ambiguity is
+  // rejected; identifiers are never used as fuzzy hints or across tenants.
+  const candidates = new Map<string, {
+    id: string; business_id: string; external_reference: string | null;
+    provider_checkout_id: string | null; provider_payment_id: string | null;
+    provider_subscription_id: string | null;
+  }>();
+  const collect = async (column: string, value: string | null) => {
+    if (!value) return null;
+    const { data, error } = await admin.from("billing_checkout_sessions")
+      .select("id,business_id,external_reference,provider_checkout_id,provider_payment_id,provider_subscription_id")
+      .eq("provider", "asaas").eq(column, value).maybeSingle();
+    if (error) return error;
+    if (data) candidates.set(data.id, data);
+    return null;
+  };
+  if (typeof externalReference === "string") {
+    const { data, error } = await admin.from("billing_checkout_sessions")
+      .select("id,business_id,external_reference,provider_checkout_id,provider_payment_id,provider_subscription_id")
+      .eq("provider", "asaas").eq("external_reference", externalReference).maybeSingle();
+    if (error) return json({ code: "session_lookup_failed" }, 500);
+    if (data) candidates.set(data.id, data);
   }
+  for (const [column, value] of [
+    ["provider_checkout_id", checkoutId],
+    ["provider_payment_id", paymentId],
+    ["provider_subscription_id", subscriptionId],
+  ] as const) {
+    const error = await collect(column, value);
+    if (error) return json({ code: "session_lookup_failed" }, 500);
+  }
+  const association = resolveBillingAssociation([...candidates.values()], {
+    businessId: reference?.businessId ?? null,
+    externalReference,
+    checkoutId, paymentId, subscriptionId,
+  });
+  const businessId = association?.business_id ?? null;
+  const fallbackSessionId = association?.id ?? null;
 
   const { data: inserted, error: insertError } = await admin.from("billing_webhook_events")
     .insert({ event_id: eventId, event_type: eventType, business_id: businessId, provider_object_id: resourceId, processing_status: "processing" })
@@ -113,8 +142,12 @@ Deno.serve(async (request) => {
     let sessionQuery = admin.from("billing_checkout_sessions")
       .select("id,business_id,created_by,plan_code,amount_cents,status,external_reference,provider_subscription_id,provider_payment_id,provider_checkout_id,provider_customer_id")
       .eq("business_id", businessId).eq("provider", "asaas");
-    if (fallbackSessionId) sessionQuery = sessionQuery.eq("id", fallbackSessionId);
-    else sessionQuery = sessionQuery.eq("external_reference", String(externalReference));
+    if (!fallbackSessionId) {
+      await admin.from("billing_webhook_events").update({ processing_status: "ignored", error_code: "external_reference_unmatched", processed_at: new Date().toISOString() }).eq("event_id", eventId);
+      safeLog("billing_webhook_unmatched", { eventType });
+      return json({ received: true, ignored: true });
+    }
+    sessionQuery = sessionQuery.eq("id", fallbackSessionId);
     const { data: session, error: sessionError } = await sessionQuery.maybeSingle();
     if (sessionError) throw Object.assign(new Error("session_lookup_failed"), { code: sessionError.code });
     if (!session) {
@@ -124,7 +157,7 @@ Deno.serve(async (request) => {
     }
 
     const resolvedSubscriptionId = subscriptionId ?? session.provider_subscription_id;
-    const checkoutId = typeof resource.checkout === "string" ? resource.checkout : session.provider_checkout_id;
+    const resolvedCheckoutId = checkoutId ?? session.provider_checkout_id;
 
     const updateSession: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (action.sessionStatus) {
@@ -133,7 +166,7 @@ Deno.serve(async (request) => {
     }
     if (paymentId) updateSession.provider_payment_id = paymentId;
     if (resolvedSubscriptionId) updateSession.provider_subscription_id = resolvedSubscriptionId;
-    if (checkoutId) updateSession.provider_checkout_id = checkoutId;
+    if (resolvedCheckoutId) updateSession.provider_checkout_id = resolvedCheckoutId;
     const { error: updateSessionError } = await admin.from("billing_checkout_sessions").update(updateSession)
       .eq("id", session.id).eq("business_id", businessId);
     if (updateSessionError) throw Object.assign(new Error("session_update_failed"), { code: updateSessionError.code });
