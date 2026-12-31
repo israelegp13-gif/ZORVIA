@@ -49,7 +49,24 @@ Deno.serve(async (request) => {
   const resourceId = typeof resource.id === "string" ? resource.id : null;
   const externalReference = resource.externalReference;
   const reference = parseZorviaExternalReference(externalReference);
-  const businessId = reference?.businessId ?? null;
+  const paymentId = payload.payment && typeof payload.payment.id === "string" ? payload.payment.id : null;
+  const subscriptionId = typeof resource.subscription === "string" ? resource.subscription :
+    typeof payload.subscription?.id === "string" ? payload.subscription.id : null;
+  let businessId = reference?.businessId ?? null;
+  let fallbackSessionId: string | null = null;
+  // Subscription lifecycle events may omit externalReference. In that case,
+  // resolve only by Asaas IDs protected by unique indexes, then pin the tenant.
+  if (!businessId && (paymentId || subscriptionId)) {
+    let fallbackQuery = admin.from("billing_checkout_sessions").select("id,business_id").eq("provider", "asaas");
+    if (paymentId) fallbackQuery = fallbackQuery.eq("provider_payment_id", paymentId);
+    else if (subscriptionId) fallbackQuery = fallbackQuery.eq("provider_subscription_id", resolvedSubscriptionId);
+    const { data: fallbackSession, error: fallbackError } = await fallbackQuery.maybeSingle();
+    if (fallbackError) return json({ code: "session_lookup_failed" }, 500);
+    if (fallbackSession) {
+      businessId = fallbackSession.business_id;
+      fallbackSessionId = fallbackSession.id;
+    }
+  }
 
   const { data: inserted, error: insertError } = await admin.from("billing_webhook_events")
     .insert({ event_id: eventId, event_type: eventType, business_id: businessId, provider_object_id: resourceId, processing_status: "processing" })
@@ -93,9 +110,12 @@ Deno.serve(async (request) => {
       return json({ received: true, ignored: true });
     }
 
-    const { data: session, error: sessionError } = await admin.from("billing_checkout_sessions")
+    let sessionQuery = admin.from("billing_checkout_sessions")
       .select("id,business_id,created_by,plan_code,amount_cents,status,external_reference,provider_subscription_id,provider_payment_id,provider_checkout_id,provider_customer_id")
-      .eq("business_id", businessId).eq("external_reference", String(externalReference)).eq("provider", "asaas").maybeSingle();
+      .eq("business_id", businessId).eq("provider", "asaas");
+    if (fallbackSessionId) sessionQuery = sessionQuery.eq("id", fallbackSessionId);
+    else sessionQuery = sessionQuery.eq("external_reference", String(externalReference));
+    const { data: session, error: sessionError } = await sessionQuery.maybeSingle();
     if (sessionError) throw Object.assign(new Error("session_lookup_failed"), { code: sessionError.code });
     if (!session) {
       await admin.from("billing_webhook_events").update({ processing_status: "ignored", error_code: "checkout_session_not_found", processed_at: new Date().toISOString() }).eq("event_id", eventId);
@@ -103,9 +123,7 @@ Deno.serve(async (request) => {
       return json({ received: true, ignored: true });
     }
 
-    const paymentId = payload.payment && typeof payload.payment.id === "string" ? payload.payment.id : null;
-    const subscriptionId = typeof resource.subscription === "string" ? resource.subscription :
-      typeof payload.subscription?.id === "string" ? payload.subscription.id : session.provider_subscription_id;
+    const resolvedSubscriptionId = subscriptionId ?? session.provider_subscription_id;
     const checkoutId = typeof resource.checkout === "string" ? resource.checkout : session.provider_checkout_id;
 
     const updateSession: Record<string, unknown> = { updated_at: new Date().toISOString() };
@@ -114,7 +132,7 @@ Deno.serve(async (request) => {
       if (!(session.status === "paid" && action.sessionStatus !== "paid" && action.sessionStatus !== "refunded")) updateSession.status = action.sessionStatus;
     }
     if (paymentId) updateSession.provider_payment_id = paymentId;
-    if (subscriptionId) updateSession.provider_subscription_id = subscriptionId;
+    if (resolvedSubscriptionId) updateSession.provider_subscription_id = resolvedSubscriptionId;
     if (checkoutId) updateSession.provider_checkout_id = checkoutId;
     const { error: updateSessionError } = await admin.from("billing_checkout_sessions").update(updateSession)
       .eq("id", session.id).eq("business_id", businessId);
@@ -129,12 +147,12 @@ Deno.serve(async (request) => {
         amount_cents: session.amount_cents, currency: "BRL", billing_interval: "month",
         current_period_starts_at: now.toISOString(), current_period_ends_at: periodEnd.toISOString(),
         past_due_since: null, canceled_at: null, provider: "asaas",
-        provider_customer_id: session.provider_customer_id, provider_subscription_id: subscriptionId,
+        provider_customer_id: session.provider_customer_id, provider_subscription_id: resolvedSubscriptionId,
         created_by: session.created_by,
       };
       const { data: existingSubscription, error: existingSubscriptionError } = subscriptionId
         ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id")
-            .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", subscriptionId).maybeSingle()
+            .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId).maybeSingle()
         : { data: null, error: null };
       if (existingSubscriptionError) throw Object.assign(new Error("subscription_lookup_failed"), { code: existingSubscriptionError.code });
       if (existingSubscription) {
@@ -169,7 +187,7 @@ Deno.serve(async (request) => {
           if (error) throw Object.assign(new Error("subscription_create_failed"), { code: error.code });
         }
       }
-    } else if (action.subscriptionStatus && subscriptionId) {
+    } else if (action.subscriptionStatus && resolvedSubscriptionId) {
       const statusPatch: Record<string, unknown> = { status: action.subscriptionStatus };
       if (action.subscriptionStatus === "past_due") statusPatch.past_due_since = new Date().toISOString();
       if (action.subscriptionStatus === "canceled") statusPatch.canceled_at = new Date().toISOString();
