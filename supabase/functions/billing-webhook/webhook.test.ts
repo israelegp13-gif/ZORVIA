@@ -98,3 +98,45 @@ Deno.test("associação exige coerência entre externalReference, business_id e 
   const duplicate = { ...candidate, id: "session-b" };
   if (resolveBillingAssociation([candidate, duplicate], { checkoutId: "chk_123" })) throw new Error("associação ambígua aceita");
 });
+
+
+Deno.test("PAYMENT_CONFIRMED associa por externalReference e PAYMENT_DELETED/SUBSCRIPTION_DELETED por IDs persistidos", () => {
+  const businessId = "801e5c61-fc40-47c6-89ba-96047db57a8b";
+  const candidate = {
+    id: "session-a", business_id: businessId,
+    external_reference: "zorvia-" + businessId + "-9da081df-6b55-4411-a2cf-5864b989553b",
+    provider_checkout_id: "chk_123", provider_payment_id: null,
+    provider_subscription_id: null,
+  };
+  const confirmed = mapAsaasBillingEvent("PAYMENT_CONFIRMED");
+  if (!confirmed.activate || resolveBillingAssociation([candidate], {
+    externalReference: candidate.external_reference, paymentId: "pay_new", subscriptionId: "sub_new",
+  })?.id !== candidate.id) throw new Error("PAYMENT_CONFIRMED não associa a sessão por referência exata");
+  const persisted = { ...candidate, provider_payment_id: "pay_new", provider_subscription_id: "sub_new" };
+  const deletedPayment = mapAsaasBillingEvent("PAYMENT_DELETED");
+  if (deletedPayment.sessionStatus !== "canceled" || resolveBillingAssociation([persisted], { paymentId: "pay_new" })?.id !== persisted.id) {
+    throw new Error("PAYMENT_DELETED não associa pelo payment id persistido");
+  }
+  const deletedSubscription = mapAsaasBillingEvent("SUBSCRIPTION_DELETED");
+  if (deletedSubscription.subscriptionStatus !== "canceled" || resolveBillingAssociation([persisted], { subscriptionId: "sub_new" })?.id !== persisted.id) {
+    throw new Error("SUBSCRIPTION_DELETED não associa pelo subscription id persistido");
+  }
+});
+
+Deno.test("externalReference não pode sobrepor ID que aponta para outra sessão ou tenant", () => {
+  const businessId = "801e5c61-fc40-47c6-89ba-96047db57a8b";
+  const otherBusinessId = "901e5c61-fc40-47c6-89ba-96047db57a8b";
+  const first = {
+    id: "session-a", business_id: businessId,
+    external_reference: "zorvia-" + businessId + "-9da081df-6b55-4411-a2cf-5864b989553b",
+    provider_checkout_id: "chk_a", provider_payment_id: null, provider_subscription_id: null,
+  };
+  const second = {
+    id: "session-b", business_id: otherBusinessId,
+    external_reference: "zorvia-" + otherBusinessId + "-9da081df-6b55-4411-a2cf-5864b989553b",
+    provider_checkout_id: "chk_b", provider_payment_id: "pay_conflict", provider_subscription_id: null,
+  };
+  if (resolveBillingAssociation([first, second], {
+    externalReference: first.external_reference, paymentId: "pay_conflict",
+  })) throw new Error("ID de outro tenant sobrepôs a referência externa");
+});
