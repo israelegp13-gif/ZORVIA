@@ -25,14 +25,13 @@ export function isValidBrazilianTaxId(value: string): boolean {
 
 export function buildCardCheckoutPayload(input: {
   externalReference: string; businessName: string; email: string; planName: string;
-  amountCents: number; nextDueDate: string; taxId: string;
+  amountCents: number; nextDueDate: string;
 }) {
   return {
     billingTypes: ["CREDIT_CARD"],
     chargeTypes: ["RECURRENT"],
     minutesToExpire: 60,
     externalReference: input.externalReference,
-    customerData: { name: input.businessName, email: input.email, cpfCnpj: normalizeTaxId(input.taxId) },
     callback: {
       successUrl: "https://zorvia.israel-egp13.workers.dev/app?billing=return",
       cancelUrl: "https://zorvia.israel-egp13.workers.dev/app?billing=cancelled",
