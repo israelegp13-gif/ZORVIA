@@ -59,13 +59,16 @@ export function buildBoletoCustomerPayload(input: {
   };
 }
 
-export function sanitizeAsaasDescription(value: string): string {
-  return value
+export function sanitizeAsaasDescription(value: string, sensitiveValues: string[] = []): string {
+  let safe = value
     .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[documento]")
     .replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, "[documento]")
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
-    .replace(/(access[_-]?token|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redigido]")
-    .slice(0, 300);
+    .replace(/(access[_-]?token|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redigido]");
+  for (const secret of sensitiveValues.filter((item) => item.length >= 3)) {
+    safe = safe.replaceAll(secret, "[dado protegido]");
+  }
+  return safe.replace(/\b\d{8,15}\b/g, "[número protegido]").slice(0, 300);
 }
 
 export class AsaasApiError extends Error {
@@ -82,7 +85,7 @@ export class AsaasApiError extends Error {
 
 export function toAsaasApiError(operation: string, status: number, payload: {
   errors?: { code?: string; description?: string }[];
-}): AsaasApiError {
+}, sensitiveValues: string[] = []): AsaasApiError {
   const first = payload.errors?.[0];
   return new AsaasApiError(
     operation,
