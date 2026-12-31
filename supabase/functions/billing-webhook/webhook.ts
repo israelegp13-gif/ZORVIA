@@ -42,3 +42,13 @@ export function isValidWebhookToken(received: string | null, expected: string | 
 export function externalReferenceBelongsToBusiness(reference: unknown, businessId: string): boolean {
   return parseZorviaExternalReference(reference)?.businessId === businessId.toLowerCase();
 }
+
+export function externalReferenceBelongsToBusiness(reference: unknown, businessId: string): boolean {
+  return parseZorviaExternalReference(reference)?.businessId === businessId.toLowerCase();
+}
+
+export function shouldReclaimWebhookEvent(status: string, updatedAt: string, now = Date.now()): boolean {
+  if (status === "failed") return true;
+  if (status !== "processing") return false;
+  return Date.parse(updatedAt) <= now - 5 * 60_000;
+}
