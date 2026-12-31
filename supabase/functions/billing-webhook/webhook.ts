@@ -72,13 +72,21 @@ export function resolveBillingAssociation(
     if (businessId && candidate.business_id.toLowerCase() !== businessId.toLowerCase()) return false;
     if (typeof identifiers.externalReference === "string" && candidate.external_reference !== identifiers.externalReference) return false;
     const supplied = [
-      identifiers.checkoutId ? candidate.provider_checkout_id === identifiers.checkoutId : null,
-      identifiers.paymentId ? candidate.provider_payment_id === identifiers.paymentId : null,
-      identifiers.subscriptionId ? candidate.provider_subscription_id === identifiers.subscriptionId : null,
-    ].filter((value): value is boolean => value !== null);
-    if (supplied.length && !supplied.every(Boolean)) return false;
-    if (typeof identifiers.externalReference === "string") return candidate.external_reference === identifiers.externalReference;
-    return supplied.length > 0 && supplied.some(Boolean);
+      identifiers.checkoutId ? candidate.provider_checkout_id : null,
+      identifiers.paymentId ? candidate.provider_payment_id : null,
+      identifiers.subscriptionId ? candidate.provider_subscription_id : null,
+    ].filter((value): value is string | null => value !== null);
+    if (typeof identifiers.externalReference === "string") {
+      if (candidate.external_reference !== identifiers.externalReference) return false;
+      // externalReference is authoritative for the session. Newly issued Asaas
+      // ids may not have been persisted yet; existing ids must never conflict.
+      return supplied.every((stored, index) => stored === null || stored === [
+        identifiers.checkoutId, identifiers.paymentId, identifiers.subscriptionId,
+      ].filter((value): value is string => Boolean(value))[index]);
+    }
+    return supplied.length > 0 && supplied.every((stored, index) => stored !== null && stored === [
+      identifiers.checkoutId, identifiers.paymentId, identifiers.subscriptionId,
+    ].filter((value): value is string => Boolean(value))[index]);
   });
   const unique = new Map(matches.map((candidate) => [candidate.id, candidate]));
   return unique.size === 1 ? [...unique.values()][0] : null;
