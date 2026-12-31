@@ -68,10 +68,11 @@ Deno.serve(async (request) => {
     if (existing.processing_status === "processing" && existing.updated_at > staleBefore) {
       return json({ received: true, processing: true });
     }
-    const { data: claimed, error: claimError } = await admin.from("billing_webhook_events")
+    let claimQuery = admin.from("billing_webhook_events")
       .update({ processing_status: "processing", error_code: null, processed_at: null })
-      .eq("event_id", eventId).eq("processing_status", existing.processing_status)
-      .lt("updated_at", staleBefore).select("event_id").maybeSingle();
+      .eq("event_id", eventId).eq("processing_status", existing.processing_status);
+    if (existing.processing_status === "processing") claimQuery = claimQuery.lt("updated_at", staleBefore);
+    const { data: claimed, error: claimError } = await claimQuery.select("event_id").maybeSingle();
     if (claimError || !claimed) return json({ received: true, processing: true });
   } else if (insertError) {
     safeLog("billing_webhook_inbox_insert_failed", { code: insertError.code ?? "unknown" });
@@ -93,7 +94,7 @@ Deno.serve(async (request) => {
     }
 
     const { data: session, error: sessionError } = await admin.from("billing_checkout_sessions")
-      .select("id,business_id,created_by,plan_code,amount_cents,status,external_reference,provider_subscription_id,provider_payment_id,provider_checkout_id")
+      .select("id,business_id,created_by,plan_code,amount_cents,status,external_reference,provider_subscription_id,provider_payment_id,provider_checkout_id,provider_customer_id")
       .eq("business_id", businessId).eq("external_reference", String(externalReference)).eq("provider", "asaas").maybeSingle();
     if (sessionError) throw Object.assign(new Error("session_lookup_failed"), { code: sessionError.code });
     if (!session) {
@@ -128,7 +129,7 @@ Deno.serve(async (request) => {
         amount_cents: session.amount_cents, currency: "BRL", billing_interval: "month",
         current_period_starts_at: now.toISOString(), current_period_ends_at: periodEnd.toISOString(),
         past_due_since: null, canceled_at: null, provider: "asaas",
-        provider_customer_id: null, provider_subscription_id: subscriptionId,
+        provider_customer_id: session.provider_customer_id, provider_subscription_id: subscriptionId,
         created_by: session.created_by,
       };
       let existingQuery = admin.from("business_subscriptions").select("id,status,provider_subscription_id")
