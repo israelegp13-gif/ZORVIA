@@ -19,7 +19,7 @@ async function sha256(value:string) {
  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
  return [...new Uint8Array(digest)].map(b=>b.toString(16).padStart(2,"0")).join("");
 }
-async function proxyAsaasWebhook(request:Request,env:Env):Promise<Response> {
+async async function proxyAsaasWebhook(request:Request,env:Env):Promise<Response> {
  if(request.method!=="POST") return new Response(JSON.stringify({code:"method_not_allowed"}),{status:405,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  if(!(request.headers.get("Content-Type")??"").toLowerCase().startsWith("application/json")) return new Response(JSON.stringify({code:"invalid_content_type"}),{status:415,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
  const length=Number(request.headers.get("Content-Length")??"0");
