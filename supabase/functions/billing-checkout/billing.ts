@@ -24,7 +24,7 @@ export function isValidBrazilianTaxId(value: string): boolean {
 }
 
 export function buildCardCheckoutPayload(input: {
-  externalReference: string; businessName: string; email: string; planName: string;
+  externalReference: string; planName: string;
   amountCents: number; nextDueDate: string;
 }) {
   return {
