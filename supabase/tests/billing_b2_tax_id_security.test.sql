@@ -1,0 +1,10 @@
+begin;
+select plan(6);
+select has_schema('private', 'private schema exists for billing PII');
+select has_table('private', 'billing_customer_tax_ids', 'encrypted billing identity table exists');
+select ok(not has_table_privilege('anon', 'private.billing_customer_tax_ids', 'SELECT'), 'anon cannot read encrypted billing identity');
+select ok(not has_table_privilege('authenticated', 'private.billing_customer_tax_ids', 'SELECT'), 'authenticated cannot read encrypted billing identity');
+select ok(not has_function_privilege('authenticated', 'private.store_billing_customer_tax_id(uuid,text)', 'EXECUTE'), 'authenticated cannot store billing identity directly');
+select ok(has_function_privilege('service_role', 'private.store_billing_customer_tax_id(uuid,text)', 'EXECUTE'), 'service_role can store encrypted billing identity');
+select * from finish();
+rollback;

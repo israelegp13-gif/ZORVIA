@@ -370,3 +370,9 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
 .visit-payment-button:hover:not(:disabled){background:rgba(97,180,133,.14);border-color:rgba(168,221,184,.5)}
 .visit-payment-button:disabled{opacity:.5;cursor:wait}
 @media(max-width:650px){.visit-row{flex-wrap:wrap}.visit-main{flex:1 1 calc(100% - 48px)}.visit-payment-status{margin-left:46px}.visit-payment-button,.visit-reverse-button{flex:1 1 auto}}
+
+.billing-taxid-field{display:grid;gap:8px;margin-top:18px;padding:15px;border:1px solid rgba(184,168,245,.18);border-radius:8px;background:rgba(23,19,33,.35)}
+.billing-taxid-field label{color:#E9E5F2;font-size:10px;font-weight:700}
+.billing-taxid-field input{width:100%;min-height:42px;padding:10px 12px;border:1px solid rgba(184,168,245,.28);border-radius:7px;background:#211c2e;color:#F4F2F8;font:12px Inter,sans-serif}
+.billing-taxid-field input:focus{outline:2px solid rgba(184,168,245,.5);outline-offset:1px}
+.billing-taxid-field small{color:#9B96A8;font-size:9px;line-height:1.6}
