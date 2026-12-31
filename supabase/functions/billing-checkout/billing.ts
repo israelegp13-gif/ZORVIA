@@ -88,6 +88,6 @@ export function toAsaasApiError(operation: string, status: number, payload: {
     operation,
     status,
     (first?.code || "asaas_http_" + status).slice(0, 80),
-    sanitizeAsaasDescription(first?.description || "Sem descrição retornada pelo Asaas."),
+    sanitizeAsaasDescription(first?.description || "Sem descrição retornada pelo Asaas.", sensitiveValues),
   );
 }
