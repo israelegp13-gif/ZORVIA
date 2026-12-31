@@ -1,4 +1,4 @@
-import { isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference } from "./webhook.ts";
+import { externalReferenceBelongsToBusiness, isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, shouldReclaimWebhookEvent } from "./webhook.ts";
 
 Deno.test("autenticação exige token configurado e compara sem revelar o valor", () => {
   const token = "sandbox-webhook-token-with-more-than-32-characters";
@@ -38,4 +38,18 @@ Deno.test("vencido, cancelado, estornado e falha têm transições distintas", (
 
 Deno.test("eventos fora do escopo são ignorados", () => {
   if (!mapAsaasBillingEvent("PAYMENT_CREATED").ignored) throw new Error("evento não suportado processado");
+});
+
+Deno.test("reenvio só recupera falhas ou processamento abandonado", () => {
+  const now = Date.parse("2026-12-31T18:00:00.000Z");
+  if (!shouldReclaimWebhookEvent("failed", "2026-12-31T17:59:59.000Z", now)) throw new Error("falha não recuperável");
+  if (!shouldReclaimWebhookEvent("processing", "2026-12-31T17:54:59.000Z", now)) throw new Error("processamento abandonado não recuperável");
+  if (shouldReclaimWebhookEvent("processing", "2026-12-31T17:59:59.000Z", now)) throw new Error("processamento em andamento reivindicado");
+  if (shouldReclaimWebhookEvent("processed", "2026-12-31T17:00:00.000Z", now)) throw new Error("evento concluído seria repetido");
+});
+
+Deno.test("referência de outro estabelecimento não pode ser associada ao tenant consultado", () => {
+  const reference = "zorvia-801e5c61-fc40-47c6-89ba-96047db57a8b-9da081df-6b55-4411-a2cf-5864b989553b";
+  if (!externalReferenceBelongsToBusiness(reference, "801e5c61-fc40-47c6-89ba-96047db57a8b")) throw new Error("tenant correto recusado");
+  if (externalReferenceBelongsToBusiness(reference, "901e5c61-fc40-47c6-89ba-96047db57a8b")) throw new Error("referência cruzada aceita");
 });
