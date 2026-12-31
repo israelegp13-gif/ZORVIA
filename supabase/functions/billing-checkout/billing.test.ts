@@ -38,5 +38,5 @@ Deno.test("erro Asaas preserva status/código e remove PII da descrição", () =
     errors: [{ code: "invalid_object", description: "CPF 529.982.247-25 e contato teste@example.com inválidos" }],
   });
   if (!(error instanceof AsaasApiError) || error.status !== 400 || error.providerCode !== "invalid_object") throw new Error("detalhes do erro não preservados");
-  if (error.description.includes("529.982.247-25") || error.description.includes("teste@example.com")) throw new Error("PII permaneceu na descrição");
+  if (error.description.includes("529.982.247-25") || error.description.includes("teste@example.com") || error.description.includes("Israel Teste")) throw new Error("PII permaneceu na descrição");
 });
