@@ -12,7 +12,7 @@ const statusLabels = { trial: "Período de avaliação", active: "Assinatura ati
 function onlyDigits(value: string) { return value.replace(/\D/g, "").slice(0, 14); }
 function isValidCpfCnpj(value: string) {
   const digits = onlyDigits(value);
-  if (/^(\d)\\1+$/.test(digits)) return false;
+  if (/^(\d)\1+$/.test(digits)) return false;
   const check = (base: string, weights: number[]) => {
     const sum = [...base].reduce((total, digit, index) => total + Number(digit) * weights[index], 0);
     const remainder = sum % 11;
