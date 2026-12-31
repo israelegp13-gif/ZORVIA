@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const corsHeaders = { "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Origin": "*", "Vary": "Origin" };
 const ASAAS_BASE = "https://api-sandbox.asaas.com/v3";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const logDatabaseFailure = (operation: string, error: { code?: string }) => console.error("billing_checkout_database_error", { operation, code: error.code ?? "unknown" });
 type PlanCode = "essencial" | "profissional" | "premium";
 type PaymentMethod = "credit_card" | "boleto_pix";
 type AsaasResult = Record<string, unknown> & { errors?: { code?: string; description?: string }[] };
@@ -42,16 +43,36 @@ Deno.serve(async (request) => {
   }
   if (!membership) return json({ code: "business_membership_required", message: "Sua conta não está vinculada a este estabelecimento." }, 403);
   if (!["owner", "admin"].includes(membership.role)) return json({ code: "billing_role_required", message: "Somente a pessoa proprietária ou administradora pode contratar um plano." }, 403);
-  const { data: current } = await admin.from("business_subscriptions").select("id,status").eq("business_id", body.businessId).in("status", ["trial", "active", "past_due"]).limit(1).maybeSingle();
+  const { data: current, error: subscriptionError } = await admin.from("business_subscriptions").select("id,status").eq("business_id", body.businessId).in("status", ["trial", "active", "past_due"]).limit(1).maybeSingle();
+  if (subscriptionError) {
+    logDatabaseFailure("subscription_lookup", subscriptionError);
+    return json({ code: "subscription_lookup_failed", message: "Não foi possível consultar a assinatura atual. Tente novamente." }, 500);
+  }
   if (current) return json({ code: "subscription_exists", message: "Este estabelecimento já possui uma avaliação ou assinatura em andamento." }, 409);
-  const { data: plan, error: planError } = await admin.from("subscription_plans").select("code,name,amount_cents").eq("code", body.planCode).eq("is_active", true).single();
-  if (planError || !plan) return json({ code: "plan_unavailable", message: "Este plano não está disponível no momento." }, 404);
-  const { data: business, error: businessError } = await admin.from("businesses").select("id,name").eq("id", body.businessId).single();
-  if (businessError || !business) return json({ code: "business_not_found", message: "Estabelecimento não encontrado." }, 404);
+  const { data: plan, error: planError } = await admin.from("subscription_plans").select("code,name,amount_cents").eq("code", body.planCode).eq("is_active", true).maybeSingle();
+  if (planError) {
+    logDatabaseFailure("plan_lookup", planError);
+    return json({ code: "plan_lookup_failed", message: "Não foi possível consultar o catálogo de planos. Tente novamente." }, 500);
+  }
+  if (!plan) return json({ code: "plan_unavailable", message: "Este plano não está disponível no momento." }, 404);
+  const { data: business, error: businessError } = await admin.from("businesses").select("id,name").eq("id", body.businessId).maybeSingle();
+  if (businessError) {
+    logDatabaseFailure("business_lookup", businessError);
+    return json({ code: "business_lookup_failed", message: "Não foi possível consultar o estabelecimento. Tente novamente." }, 500);
+  }
+  if (!business) return json({ code: "business_not_found", message: "Estabelecimento não encontrado." }, 404);
 
   const externalReference = "zorvia-" + business.id + "-" + crypto.randomUUID();
   const { data: session, error: sessionError } = await admin.from("billing_checkout_sessions").insert({ business_id: business.id, created_by: userData.user.id, plan_code: plan.code, payment_method: body.paymentMethod, status: "creating", amount_cents: plan.amount_cents, external_reference: externalReference }).select("id").single();
-  if (sessionError || !session) return json({ code: "checkout_already_open", message: "Já existe uma tentativa de pagamento em andamento para este estabelecimento. Atualize a página ou procure o suporte." }, 409);
+  if (sessionError) {
+    if (sessionError.code === "23505") return json({ code: "checkout_already_open", message: "Já existe uma tentativa de pagamento em andamento para este estabelecimento. Atualize a página ou procure o suporte." }, 409);
+    logDatabaseFailure("checkout_session_insert", sessionError);
+    return json({ code: "checkout_session_create_failed", message: "Não foi possível preparar a sessão de checkout. Tente novamente." }, 500);
+  }
+  if (!session) {
+    console.error("billing_checkout_database_error", { operation: "checkout_session_insert", code: "empty_result" });
+    return json({ code: "checkout_session_create_failed", message: "Não foi possível preparar a sessão de checkout. Tente novamente." }, 500);
+  }
 
   try {
     let customerId: string | null = null;
@@ -102,11 +123,16 @@ Deno.serve(async (request) => {
       status: "pending", provider_customer_id: customerId, provider_checkout_id: providerCheckoutId,
       provider_subscription_id: providerSubscriptionId, provider_payment_id: providerPaymentId, checkout_url: checkoutUrl, expires_at: expiresAt,
     }).eq("id", session.id);
-    if (updateError) throw new Error("checkout_session_update_failed");
+    if (updateError) {
+      logDatabaseFailure("checkout_session_update", updateError);
+      return json({ code: "checkout_session_persist_failed", message: "O checkout foi preparado, mas não foi possível salvar os dados da sessão. Entre em contato com o suporte antes de tentar novamente." }, 500);
+    }
     return json({ status: "pending", checkoutUrl, expiresAt });
   } catch (providerError) {
     const errorCode = providerError instanceof Error ? providerError.message.slice(0, 80) : "asaas_checkout_failed";
-    await admin.from("billing_checkout_sessions").update({ status: "failed", error_code: errorCode }).eq("id", session.id);
+    const { error: failureUpdateError } = await admin.from("billing_checkout_sessions").update({ status: "failed", error_code: errorCode }).eq("id", session.id);
+    if (failureUpdateError) logDatabaseFailure("checkout_session_failure_update", failureUpdateError);
+    console.error("billing_checkout_provider_error", { code: errorCode });
     return json({ code: "asaas_checkout_failed", message: "Não foi possível criar o checkout no Sandbox do Asaas. Nenhuma confirmação de pagamento foi recebida." }, 502);
   }
 });
