@@ -19,11 +19,11 @@ Deno.test("checkout de cartão mantém contrato de recorrência", () => {
   const payload = buildCardCheckoutPayload({
     externalReference: "test-reference", businessName: "Teste ZORVIA",
     email: "sandbox@example.invalid", planName: "Profissional",
-    amountCents: 12900, nextDueDate: "2027-01-01", taxId: "52998224725",
+    amountCents: 12900, nextDueDate: "2027-01-01",
   });
   if (payload.billingTypes[0] !== "CREDIT_CARD" || payload.chargeTypes[0] !== "RECURRENT") throw new Error("tipo de cobrança incorreto");
   if (payload.subscription.cycle !== "MONTHLY" || payload.subscription.nextDueDate !== "2027-01-01") throw new Error("assinatura recorrente incompleta");
-  if (!payload.callback.successUrl || !payload.callback.cancelUrl || !payload.callback.expiredUrl || payload.items[0].value !== 129 || payload.customerData.cpfCnpj !== "52998224725") throw new Error("campos obrigatórios ausentes");
+  if (!payload.callback.successUrl || !payload.callback.cancelUrl || !payload.callback.expiredUrl || payload.items[0].value !== 129) throw new Error("campos obrigatórios ausentes");\n  if ("customerData" in payload || "customer" in payload) throw new Error("checkout deve deixar o pagador preencher os dados na página hospedada");
 });
 
 Deno.test("cliente de boleto recebe cpfCnpj normalizado", () => {
