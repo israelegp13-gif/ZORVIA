@@ -17,8 +17,7 @@ Deno.test("normaliza documento antes de enviar ao provedor", () => {
 
 Deno.test("checkout de cartão mantém contrato de recorrência", () => {
   const payload = buildCardCheckoutPayload({
-    externalReference: "test-reference", businessName: "Teste ZORVIA",
-    email: "sandbox@example.invalid", planName: "Profissional",
+    externalReference: "test-reference", planName: "Profissional",
     amountCents: 12900, nextDueDate: "2027-01-01 12:30:45",
   });
   if (payload.billingTypes[0] !== "CREDIT_CARD" || payload.chargeTypes[0] !== "RECURRENT") throw new Error("tipo de cobrança incorreto");
