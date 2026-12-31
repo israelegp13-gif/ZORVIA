@@ -1,10 +1,10 @@
 export function normalizeTaxId(value: string): string {
-  return value.replace(/\\D/g, "").slice(0, 14);
+  return value.replace(/\D/g, "").slice(0, 14);
 }
 
 export function isValidBrazilianTaxId(value: string): boolean {
   const digits = normalizeTaxId(value);
-  if (/^(\\d)\\1+$/.test(digits)) return false;
+  if (/^(\d)\1+$/.test(digits)) return false;
   const digit = (base: string, weights: number[]) => {
     const sum = [...base].reduce((total, char, index) => total + Number(char) * weights[index], 0);
     const remainder = sum % 11;
@@ -61,10 +61,10 @@ export function buildBoletoCustomerPayload(input: {
 
 export function sanitizeAsaasDescription(value: string): string {
   return value
-    .replace(/\\b\\d{3}\\.?\\d{3}\\.?\\d{3}-?\\d{2}\\b/g, "[documento]")
-    .replace(/\\b\\d{2}\\.?\\d{3}\\.?\\d{3}\\/?\\d{4}-?\\d{2}\\b/g, "[documento]")
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, "[email]")
-    .replace(/(access[_-]?token|api[_-]?key)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redigido]")
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, "[documento]")
+    .replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, "[documento]")
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email]")
+    .replace(/(access[_-]?token|api[_-]?key)\s*[:=]\s*[^\s,;]+/gi, "$1=[redigido]")
     .slice(0, 300);
 }
 
