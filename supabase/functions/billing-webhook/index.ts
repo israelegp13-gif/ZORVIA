@@ -150,7 +150,7 @@ Deno.serve(async (request) => {
         provider_customer_id: session.provider_customer_id, provider_subscription_id: resolvedSubscriptionId,
         created_by: session.created_by,
       };
-      const { data: existingSubscription, error: existingSubscriptionError } = subscriptionId
+      const { data: existingSubscription, error: existingSubscriptionError } = resolvedSubscriptionId
         ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id")
             .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId).maybeSingle()
         : { data: null, error: null };
