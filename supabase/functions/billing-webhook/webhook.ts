@@ -71,22 +71,18 @@ export function resolveBillingAssociation(
   const matches = candidates.filter((candidate) => {
     if (businessId && candidate.business_id.toLowerCase() !== businessId.toLowerCase()) return false;
     if (typeof identifiers.externalReference === "string" && candidate.external_reference !== identifiers.externalReference) return false;
-    const supplied = [
-      identifiers.checkoutId ? candidate.provider_checkout_id : null,
-      identifiers.paymentId ? candidate.provider_payment_id : null,
-      identifiers.subscriptionId ? candidate.provider_subscription_id : null,
-    ].filter((value): value is string | null => value !== null);
+    const pairs: [string | null, string | null][] = [
+      [identifiers.checkoutId ?? null, candidate.provider_checkout_id],
+      [identifiers.paymentId ?? null, candidate.provider_payment_id],
+      [identifiers.subscriptionId ?? null, candidate.provider_subscription_id],
+    ].filter(([incoming]) => incoming !== null);
     if (typeof identifiers.externalReference === "string") {
       if (candidate.external_reference !== identifiers.externalReference) return false;
       // externalReference is authoritative for the session. Newly issued Asaas
       // ids may not have been persisted yet; existing ids must never conflict.
-      return supplied.every((stored, index) => stored === null || stored === [
-        identifiers.checkoutId, identifiers.paymentId, identifiers.subscriptionId,
-      ].filter((value): value is string => Boolean(value))[index]);
+      return pairs.every(([incoming, stored]) => stored === null || stored === incoming);
     }
-    return supplied.length > 0 && supplied.every((stored, index) => stored !== null && stored === [
-      identifiers.checkoutId, identifiers.paymentId, identifiers.subscriptionId,
-    ].filter((value): value is string => Boolean(value))[index]);
+    return pairs.length > 0 && pairs.every(([incoming, stored]) => stored !== null && stored === incoming);
   });
   const unique = new Map(matches.map((candidate) => [candidate.id, candidate]));
   return unique.size === 1 ? [...unique.values()][0] : null;
