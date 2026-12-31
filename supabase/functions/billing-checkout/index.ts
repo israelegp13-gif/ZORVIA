@@ -72,19 +72,16 @@ Deno.serve(async (request) => {
   }
   if (!business) return json({ code: "business_not_found", message: "Estabelecimento não encontrado." }, 404);
 
-  let normalizedTaxId: string | null = null;
-  if (body.paymentMethod === "boleto_pix") {
-    if (typeof body.taxId !== "string" || !isValidBrazilianTaxId(body.taxId)) {
-      return json({ code: "invalid_tax_id", message: "Informe um CPF ou CNPJ válido do responsável financeiro." }, 400);
-    }
-    normalizedTaxId = normalizeTaxId(body.taxId);
-    const { error: taxIdStoreError } = await admin.rpc("billing_store_tax_id", {
-      target_business_id: business.id, tax_id: normalizedTaxId,
-    });
-    if (taxIdStoreError) {
-      logDatabaseFailure("billing_tax_id_store", taxIdStoreError);
-      return json({ code: "billing_tax_id_store_failed", message: "Não foi possível proteger os dados do responsável financeiro. Tente novamente." }, 500);
-    }
+  if (typeof body.taxId !== "string" || !isValidBrazilianTaxId(body.taxId)) {
+    return json({ code: "invalid_tax_id", message: "Informe um CPF ou CNPJ válido do responsável financeiro." }, 400);
+  }
+  const normalizedTaxId = normalizeTaxId(body.taxId);
+  const { error: taxIdStoreError } = await admin.rpc("billing_store_tax_id", {
+    target_business_id: business.id, tax_id: normalizedTaxId,
+  });
+  if (taxIdStoreError) {
+    logDatabaseFailure("billing_tax_id_store", taxIdStoreError);
+    return json({ code: "billing_tax_id_store_failed", message: "Não foi possível proteger os dados do responsável financeiro. Tente novamente." }, 500);
   }
 
   const externalReference = "zorvia-" + business.id + "-" + crypto.randomUUID();
@@ -110,7 +107,7 @@ Deno.serve(async (request) => {
       const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
       const checkoutPayload = buildCardCheckoutPayload({
         externalReference, businessName: business.name, email: userData.user.email,
-        planName: plan.name, amountCents: Number(plan.amount_cents), nextDueDate: tomorrow,
+        planName: plan.name, amountCents: Number(plan.amount_cents), nextDueDate: tomorrow, taxId: normalizedTaxId,
       });
       const checkout = await asaasRequest("/checkouts", asaasApiKey, "card_checkout_create", {
         method: "POST", body: JSON.stringify(checkoutPayload),
