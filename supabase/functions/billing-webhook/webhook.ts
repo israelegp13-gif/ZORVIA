@@ -1,5 +1,5 @@
 export type BillingEventAction = {
-  sessionStatus: "paid" | "pending" | "canceled" | "failed" | "refunded" | null;
+  sessionStatus: "paid" | "pending" | "canceled" | "failed" | "refunded" | "expired" | null;
   subscriptionStatus: "active" | "past_due" | "canceled" | null;
   activate: boolean;
   ignored: boolean;
@@ -7,6 +7,9 @@ export type BillingEventAction = {
 
 const eventActions: Record<string, BillingEventAction> = {
   PAYMENT_CONFIRMED: { sessionStatus: "paid", subscriptionStatus: "active", activate: true, ignored: false },
+  CHECKOUT_PAID: { sessionStatus: "paid", subscriptionStatus: "active", activate: true, ignored: false },
+  CHECKOUT_CANCELED: { sessionStatus: "canceled", subscriptionStatus: null, activate: false, ignored: false },
+  CHECKOUT_EXPIRED: { sessionStatus: "expired", subscriptionStatus: null, activate: false, ignored: false },
   PAYMENT_RECEIVED: { sessionStatus: "paid", subscriptionStatus: "active", activate: true, ignored: false },
   PAYMENT_OVERDUE: { sessionStatus: "pending", subscriptionStatus: "past_due", activate: false, ignored: false },
   PAYMENT_DELETED: { sessionStatus: "canceled", subscriptionStatus: null, activate: false, ignored: false },
