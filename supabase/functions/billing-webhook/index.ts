@@ -111,7 +111,7 @@ Deno.serve(async (request) => {
     const updateSession: Record<string, unknown> = { updated_at: new Date().toISOString() };
     if (action.sessionStatus) {
       // Never let a delayed non-success event downgrade a paid checkout.
-      if (!(session.status === "paid" && action.sessionStatus !== "paid")) updateSession.status = action.sessionStatus;
+      if (!(session.status === "paid" && action.sessionStatus !== "paid" && action.sessionStatus !== "refunded")) updateSession.status = action.sessionStatus;
     }
     if (paymentId) updateSession.provider_payment_id = paymentId;
     if (subscriptionId) updateSession.provider_subscription_id = subscriptionId;
