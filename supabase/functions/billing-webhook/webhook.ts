@@ -15,6 +15,8 @@ const eventActions: Record<string, BillingEventAction> = {
   PAYMENT_CHARGEBACK_REQUESTED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
   PAYMENT_CREDIT_CARD_CAPTURE_REFUSED: { sessionStatus: "failed", subscriptionStatus: "past_due", activate: false, ignored: false },
   PAYMENT_REPROVED_BY_RISK_ANALYSIS: { sessionStatus: "failed", subscriptionStatus: "past_due", activate: false, ignored: false },
+  SUBSCRIPTION_INACTIVATED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
+  SUBSCRIPTION_DELETED: { sessionStatus: "canceled", subscriptionStatus: "canceled", activate: false, ignored: false },
 };
 
 export function mapAsaasBillingEvent(eventType: string): BillingEventAction {
