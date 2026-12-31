@@ -21,7 +21,12 @@ async function asaasRequest(path: string, apiKey: string, operation: string, ini
   });
   const response = await fetch(ASAAS_BASE + path, { ...init, headers: { "Content-Type": "application/json", "access_token": apiKey, "User-Agent": "ZORVIA/1.0 billing-sandbox", ...(init.headers ?? {}) } });
   const payload = await response.json().catch(() => ({})) as AsaasResult;
-  if (!response.ok) throw toAsaasApiError(operation, response.status, payload);
+  if (!response.ok) {
+    const sensitiveValues = requestBody
+      ? ["name", "email", "cpfCnpj", "phone", "mobilePhone"].flatMap((key) => typeof requestBody[key] === "string" ? [String(requestBody[key])] : [])
+      : [];
+    throw toAsaasApiError(operation, response.status, payload, sensitiveValues);
+  }
   return payload;
 }
 
