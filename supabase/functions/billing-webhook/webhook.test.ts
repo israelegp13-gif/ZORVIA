@@ -26,7 +26,7 @@ Deno.test("confirmação e recebimento ativam assinatura", () => {
 Deno.test("vencido, cancelado, estornado e falha têm transições distintas", () => {
   const overdue = mapAsaasBillingEvent("PAYMENT_OVERDUE");
   if (overdue.sessionStatus !== "pending" || overdue.subscriptionStatus !== "past_due") throw new Error("vencimento incorreto");
-  for (const event of ["PAYMENT_DELETED", "PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED"]) {
+  for (const event of ["PAYMENT_DELETED", "PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED"]) {
     const action = mapAsaasBillingEvent(event);
     if (action.sessionStatus !== "canceled" || action.subscriptionStatus !== "canceled") throw new Error(event + " incorreto");
   }
