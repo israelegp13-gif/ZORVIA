@@ -1,0 +1,9 @@
+{
+  "name": "zorvia-billing-webhook",
+  "main": "worker/billing-webhook.js",
+  "compatibility_date": "2026-12-26",
+  "workers_dev": true,
+  "vars": {
+    "SUPABASE_URL": "https://cudbpbtuxpsplfbxnnku.supabase.co"
+  }
+}
