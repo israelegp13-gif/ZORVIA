@@ -68,6 +68,18 @@ export function resolveBillingAssociation(
   const reference = parseZorviaExternalReference(identifiers.externalReference);
   const businessId = identifiers.businessId ?? reference?.businessId ?? null;
   if (reference && identifiers.businessId && reference.businessId !== identifiers.businessId.toLowerCase()) return null;
+  if (typeof identifiers.externalReference === "string") {
+    // If an incoming provider ID independently resolves to another session,
+    // never let the externalReference candidate override that contradiction.
+    const contradictory = candidates.some((candidate) =>
+      candidate.external_reference !== identifiers.externalReference && (
+        (identifiers.checkoutId && candidate.provider_checkout_id === identifiers.checkoutId) ||
+        (identifiers.paymentId && candidate.provider_payment_id === identifiers.paymentId) ||
+        (identifiers.subscriptionId && candidate.provider_subscription_id === identifiers.subscriptionId)
+      )
+    );
+    if (contradictory) return null;
+  }
   const matches = candidates.filter((candidate) => {
     if (businessId && candidate.business_id.toLowerCase() !== businessId.toLowerCase()) return false;
     if (typeof identifiers.externalReference === "string" && candidate.external_reference !== identifiers.externalReference) return false;
