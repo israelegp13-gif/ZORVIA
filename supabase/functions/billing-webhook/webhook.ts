@@ -83,11 +83,11 @@ export function resolveBillingAssociation(
   const matches = candidates.filter((candidate) => {
     if (businessId && candidate.business_id.toLowerCase() !== businessId.toLowerCase()) return false;
     if (typeof identifiers.externalReference === "string" && candidate.external_reference !== identifiers.externalReference) return false;
-    const pairs: [string | null, string | null][] = [
+    const pairs = ([
       [identifiers.checkoutId ?? null, candidate.provider_checkout_id],
       [identifiers.paymentId ?? null, candidate.provider_payment_id],
       [identifiers.subscriptionId ?? null, candidate.provider_subscription_id],
-    ].filter(([incoming]) => incoming !== null);
+    ] as [string | null, string | null][]).filter(([incoming]) => incoming !== null);
     if (typeof identifiers.externalReference === "string") {
       if (candidate.external_reference !== identifiers.externalReference) return false;
       // externalReference is authoritative for the session. Newly issued Asaas
