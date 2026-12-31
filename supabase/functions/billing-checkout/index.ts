@@ -115,7 +115,7 @@ Deno.serve(async (request) => {
       const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
       const checkoutPayload = buildCardCheckoutPayload({
         externalReference, businessName: business.name, email: userData.user.email,
-        planName: plan.name, amountCents: Number(plan.amount_cents), nextDueDate: tomorrow, taxId: normalizedTaxId,
+        planName: plan.name, amountCents: Number(plan.amount_cents), nextDueDate: tomorrow,
       });
       const checkout = await asaasRequest("/checkouts", asaasApiKey, "card_checkout_create", {
         method: "POST", body: JSON.stringify(checkoutPayload),
