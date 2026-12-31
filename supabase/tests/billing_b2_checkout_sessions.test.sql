@@ -1,0 +1,16 @@
+begin;
+select plan(12);
+select has_table('public','billing_checkout_sessions','sessões de checkout existem');
+select ok((select relrowsecurity from pg_class where oid='public.billing_checkout_sessions'::regclass),'RLS ativo nas sessões');
+select ok(not has_table_privilege('anon','public.billing_checkout_sessions','SELECT'),'anon não lê sessões');
+select ok(has_table_privilege('authenticated','public.billing_checkout_sessions','SELECT'),'authenticated tem leitura sujeita a RLS');
+select ok(not has_table_privilege('authenticated','public.billing_checkout_sessions','INSERT'),'cliente não cria sessão diretamente');
+select ok(not has_table_privilege('authenticated','public.billing_checkout_sessions','UPDATE'),'cliente não altera sessão diretamente');
+select ok(not has_table_privilege('authenticated','public.billing_checkout_sessions','DELETE'),'cliente não exclui sessão diretamente');
+select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='billing_checkout_sessions_one_open_per_business'),'um checkout aberto por estabelecimento');
+select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='billing_checkout_sessions_provider_checkout_uidx'),'checkout do provedor é único');
+select ok(exists(select 1 from pg_indexes where schemaname='public' and indexname='billing_checkout_sessions_provider_subscription_uidx'),'assinatura do provedor é única');
+select ok(exists(select 1 from pg_constraint where conrelid='public.billing_checkout_sessions'::regclass and conname='billing_checkout_sessions_payment_method_check'),'método de pagamento limitado ao escopo aprovado');
+select ok(exists(select 1 from pg_constraint where conrelid='public.billing_checkout_sessions'::regclass and conname='billing_checkout_sessions_status_check'),'estados de checkout controlados');
+select * from finish();
+rollback;
