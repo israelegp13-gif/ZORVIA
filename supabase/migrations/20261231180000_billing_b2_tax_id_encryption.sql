@@ -89,3 +89,27 @@ revoke all on function private.store_billing_customer_tax_id(uuid, text) from pu
 revoke all on function private.get_billing_customer_tax_id(uuid) from public, anon, authenticated;
 grant execute on function private.store_billing_customer_tax_id(uuid, text) to service_role;
 grant execute on function private.get_billing_customer_tax_id(uuid) to service_role;
+
+-- Wrappers no schema exposto: somente service_role pode chamar as rotinas cifradas.
+create or replace function public.billing_store_tax_id(target_business_id uuid, tax_id text)
+returns table(document_type text, last_four text)
+language sql
+security invoker
+set search_path = pg_catalog, public, private
+as $$
+  select * from private.store_billing_customer_tax_id(target_business_id, tax_id);
+$$;
+
+create or replace function public.billing_get_tax_id(target_business_id uuid)
+returns text
+language sql
+security invoker
+set search_path = pg_catalog, public, private
+as $$
+  select private.get_billing_customer_tax_id(target_business_id);
+$$;
+
+revoke all on function public.billing_store_tax_id(uuid, text) from public, anon, authenticated;
+revoke all on function public.billing_get_tax_id(uuid) from public, anon, authenticated;
+grant execute on function public.billing_store_tax_id(uuid, text) to service_role;
+grant execute on function public.billing_get_tax_id(uuid) to service_role;
