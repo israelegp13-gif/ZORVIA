@@ -138,10 +138,18 @@ Deno.serve(async (request) => {
         : { data: null, error: null };
       if (existingSubscriptionError) throw Object.assign(new Error("subscription_lookup_failed"), { code: existingSubscriptionError.code });
       if (existingSubscription) {
-        const { error } = await admin.from("business_subscriptions").update({
-          status: "active", current_period_starts_at: now.toISOString(), current_period_ends_at: periodEnd.toISOString(),
-          past_due_since: null, canceled_at: null, plan_code: session.plan_code, amount_cents: session.amount_cents,
-        }).eq("id", existingSubscription.id).eq("business_id", businessId);
+        const activationPatch: Record<string, unknown> = {
+          status: "active", past_due_since: null, canceled_at: null,
+          plan_code: session.plan_code, amount_cents: session.amount_cents,
+        };
+        // A repeated delivery of the same payment must not restart/extend the paid period.
+        // A new recurring payment ID, however, advances the period normally.
+        if (existingSubscription.status !== "active" || (paymentId && paymentId !== session.provider_payment_id)) {
+          activationPatch.current_period_starts_at = now.toISOString();
+          activationPatch.current_period_ends_at = periodEnd.toISOString();
+        }
+        const { error } = await admin.from("business_subscriptions").update(activationPatch)
+          .eq("id", existingSubscription.id).eq("business_id", businessId);
         if (error) throw Object.assign(new Error("subscription_activate_failed"), { code: error.code });
       } else {
         const { data: currentSubscription, error: currentError } = await admin.from("business_subscriptions")
