@@ -8,6 +8,7 @@ Deno.test("valida CPF e CNPJ pelo dígito verificador", () => {
   if (!isValidBrazilianTaxId("11.222.333/0001-81")) throw new Error("CNPJ válido recusado");
   if (isValidBrazilianTaxId("111.111.111-11")) throw new Error("CPF repetido aceito");
   if (isValidBrazilianTaxId("123")) throw new Error("documento curto aceito");
+  if (isValidBrazilianTaxId("529982247250000")) throw new Error("documento longo aceito");
 });
 
 Deno.test("normaliza documento antes de enviar ao provedor", () => {
