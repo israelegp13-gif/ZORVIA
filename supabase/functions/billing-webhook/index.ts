@@ -59,7 +59,7 @@ Deno.serve(async (request) => {
   if (!businessId && (paymentId || subscriptionId)) {
     let fallbackQuery = admin.from("billing_checkout_sessions").select("id,business_id").eq("provider", "asaas");
     if (paymentId) fallbackQuery = fallbackQuery.eq("provider_payment_id", paymentId);
-    else if (subscriptionId) fallbackQuery = fallbackQuery.eq("provider_subscription_id", resolvedSubscriptionId);
+    else if (subscriptionId) fallbackQuery = fallbackQuery.eq("provider_subscription_id", subscriptionId);
     const { data: fallbackSession, error: fallbackError } = await fallbackQuery.maybeSingle();
     if (fallbackError) return json({ code: "session_lookup_failed" }, 500);
     if (fallbackSession) {
