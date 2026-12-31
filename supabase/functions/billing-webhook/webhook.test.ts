@@ -26,7 +26,15 @@ Deno.test("confirmação e recebimento ativam assinatura", () => {
 Deno.test("vencido, cancelado, estornado e falha têm transições distintas", () => {
   const overdue = mapAsaasBillingEvent("PAYMENT_OVERDUE");
   if (overdue.sessionStatus !== "pending" || overdue.subscriptionStatus !== "past_due") throw new Error("vencimento incorreto");
-  for (const event of ["PAYMENT_DELETED", "PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_CHARGEBACK_REQUESTED", "SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED"]) {
+  const deleted = mapAsaasBillingEvent("PAYMENT_DELETED");
+  if (deleted.sessionStatus !== "canceled" || deleted.subscriptionStatus !== null) throw new Error("remoção individual de cobrança não pode cancelar a recorrência");
+  for (const event of ["PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED"]) {
+    const action = mapAsaasBillingEvent(event);
+    if (action.sessionStatus !== "refunded" || action.subscriptionStatus !== "past_due") throw new Error(event + " incorreto");
+  }
+  const chargeback = mapAsaasBillingEvent("PAYMENT_CHARGEBACK_REQUESTED");
+  if (chargeback.sessionStatus !== null || chargeback.subscriptionStatus !== "past_due") throw new Error("chargeback inicial incorreto");
+  for (const event of ["SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED"]) {
     const action = mapAsaasBillingEvent(event);
     if (action.sessionStatus !== "canceled" || action.subscriptionStatus !== "canceled") throw new Error(event + " incorreto");
   }
