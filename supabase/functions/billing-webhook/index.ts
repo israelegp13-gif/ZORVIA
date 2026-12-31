@@ -1,5 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference } from "./webhook.ts";
+import { isValidWebhookToken, mapAsaasBillingEvent, parseZorviaExternalReference, shouldReclaimWebhookEvent } from "./webhook.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
@@ -65,7 +65,7 @@ Deno.serve(async (request) => {
       return json({ received: true, duplicate: true });
     }
     const staleBefore = new Date(Date.now() - 5 * 60_000).toISOString();
-    if (existing.processing_status === "processing" && existing.updated_at > staleBefore) {
+    if (!shouldReclaimWebhookEvent(existing.processing_status, existing.updated_at)) {
       return json({ received: true, processing: true });
     }
     let claimQuery = admin.from("billing_webhook_events")
@@ -132,10 +132,10 @@ Deno.serve(async (request) => {
         provider_customer_id: session.provider_customer_id, provider_subscription_id: subscriptionId,
         created_by: session.created_by,
       };
-      let existingQuery = admin.from("business_subscriptions").select("id,status,provider_subscription_id")
-        .eq("business_id", businessId).eq("provider", "asaas");
-      if (subscriptionId) existingQuery = existingQuery.eq("provider_subscription_id", subscriptionId);
-      const { data: existingSubscription, error: existingSubscriptionError } = await existingQuery.maybeSingle();
+      const { data: existingSubscription, error: existingSubscriptionError } = subscriptionId
+        ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id")
+            .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", subscriptionId).maybeSingle()
+        : { data: null, error: null };
       if (existingSubscriptionError) throw Object.assign(new Error("subscription_lookup_failed"), { code: existingSubscriptionError.code });
       if (existingSubscription) {
         const { error } = await admin.from("business_subscriptions").update({
