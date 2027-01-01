@@ -1,5 +1,5 @@
 begin;
-select plan(13);
+select plan(17);
 select has_table('public','business_public_profiles','public profile table exists');
 select has_table('public','business_portfolio_items','portfolio table exists');
 select has_trigger('public','business_portfolio_items','business_portfolio_limit_before_insert','portfolio is capped per establishment');
@@ -13,5 +13,9 @@ select ok(not has_table_privilege('anon','public.business_public_profiles','SELE
 select ok(not has_table_privilege('anon','public.business_portfolio_items','SELECT'),'anonymous users cannot query portfolio tables');
 select ok(not has_table_privilege('anon','public.business_reviews','SELECT'),'anonymous users cannot query review tables');
 select ok(not has_column_privilege('authenticated','public.business_public_profiles','is_verified','UPDATE'),'establishments cannot self-assign verification');
+select ok(has_function_privilege('service_role','public.public_entry_context(text)','EXECUTE'),'service role can invoke the curated showcase RPC');
+select ok(not has_function_privilege('anon','public.public_entry_context(text)','EXECUTE'),'anonymous users cannot invoke showcase RPC directly');
+select ok(has_function_privilege('service_role','public.issue_business_review_invitation(uuid,uuid,text,uuid)','EXECUTE'),'service role can issue review invitations');
+select ok(not has_function_privilege('authenticated','public.issue_business_review_invitation(uuid,uuid,text,uuid)','EXECUTE'),'authenticated users cannot bypass the review invitation Edge Function');
 select * from finish();
 rollback;
