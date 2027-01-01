@@ -59,7 +59,8 @@ begin
   return new;
 end;
 $$;
-revoke all on function private.enforce_business_portfolio_limit() from public, anon, authenticated;
+revoke all on function private.enforce_business_portfolio_limit() from public, anon;
+grant execute on function private.enforce_business_portfolio_limit() to authenticated;
 create trigger business_portfolio_limit_before_insert
   before insert on public.business_portfolio_items
   for each row execute function private.enforce_business_portfolio_limit();
