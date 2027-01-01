@@ -585,7 +585,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
           <div className="sidebar-foot"><span className="sidebar-status" /> Ambiente conectado</div>
         </aside>
         <section className="dashboard-content">
-          {activeSection === "home" && <>
+          {activeSection === "home" && <section className="dashboard-view dashboard-home-view">
             <div className="dashboard-heading dashboard-hero"><div className="dashboard-hero-copy"><div className="auth-kicker"><Sparkles size={13}/> VISÃO DO DIA</div><h1>Seu negócio em movimento<span>.</span></h1><p>Um olhar claro sobre a operação de hoje, para cada experiência continuar.</p><div className="dashboard-hero-meta"><span className="hero-live-dot"/> <span>PAINEL DO ESTABELECIMENTO</span><span className="hero-meta-divider"/> <span>{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</span></div></div><div className="dashboard-hero-action"><span className="hero-orbit hero-orbit-a"/><span className="hero-orbit hero-orbit-b"/><span className="hero-orbit-core">Z</span><button className="dashboard-primary" onClick={() => { setActiveSection("customers"); setShowForm(true); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>{completionStamp > 0 && <span key={completionStamp} className="completion-stamp" role="status"><Check size={14}/> ATENDIMENTO CONCLUÍDO</span>}</div>
             {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
             <div className="dashboard-stats">
@@ -595,7 +595,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
             </div>
             <WalkInQueuePanel businessId={business.id} userId={session.user.id} /><ReminderPreparationPanel businessId={business.id} />
             <p className="dashboard-disclaimer">Os indicadores mostram apenas informações registradas neste estabelecimento.</p>
-          </>}
+          </section>}
           {activeSection === "agenda" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">ROTINA DO ESTABELECIMENTO</div><h1>Agenda</h1><p>Organize horários, atendimentos e disponibilidade da equipe.</p></div></div><AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => { setLoyaltyRefreshKey((value) => value + 1); setCompletionStamp(Date.now()); window.setTimeout(() => setCompletionStamp(0), 1500); }} /></section>}
           {activeSection === "customers" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h1>Clientes</h1><p>Consulte sua base e acompanhe o histórico de cada cliente.</p></div><button className="dashboard-primary" onClick={() => { setShowForm((value) => !value); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
             {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
