@@ -25,36 +25,36 @@ export default function BusinessShowcasePanel({ businessId }: { businessId: stri
   const [error, setError] = useState("");
   const [reviewLink, setReviewLink] = useState("");
 
-  async function load() {
-    const db = getSupabaseClient() as unknown as SupabaseClient;
-    const [businessResult, profileResult, serviceResult, portfolioResult, appointmentResult] = await Promise.all([
-      db.from("businesses").select("phone,whatsapp,address_line,city,state,logo_url,cover_url,segment").eq("id", businessId).maybeSingle(),
-      db.from("business_public_profiles").select("specialty,bio,is_verified").eq("business_id", businessId).maybeSingle(),
-      db.from("services").select("id,name,photo_url").eq("business_id", businessId).eq("is_active", true).order("name"),
-      db.from("business_portfolio_items").select("id,image_url,caption,sort_order").eq("business_id", businessId).order("sort_order").order("created_at", { ascending: false }),
-      db.from("appointments").select("id,service_name_snapshot,starts_at").eq("business_id", businessId).eq("status", "completed").order("starts_at", { ascending: false }).limit(12),
-    ]);
-    if (businessResult.error || serviceResult.error || portfolioResult.error || appointmentResult.error) throw businessResult.error || serviceResult.error || portfolioResult.error || appointmentResult.error;
-    const b = businessResult.data ?? {};
-    const p = profileResult.data ?? {};
-    setProfile({
-      specialty: p.specialty ?? b.segment ?? "",
-      bio: p.bio ?? "",
-      phone: b.phone ?? "",
-      whatsapp: b.whatsapp ?? "",
-      address_line: b.address_line ?? "",
-      city: b.city ?? "",
-      state: b.state ?? "",
-      logo_url: b.logo_url ?? "",
-      cover_url: b.cover_url ?? "",
-    });
-    setServices(serviceResult.data ?? []);
-    setPortfolio(portfolioResult.data ?? []);
-    setAppointments(appointmentResult.data ?? []);
-  }
-
   useEffect(() => {
     let active = true;
+    async function load() {
+      const db = getSupabaseClient() as unknown as SupabaseClient;
+      const [businessResult, profileResult, serviceResult, portfolioResult, appointmentResult] = await Promise.all([
+        db.from("businesses").select("phone,whatsapp,address_line,city,state,logo_url,cover_url,segment").eq("id", businessId).maybeSingle(),
+        db.from("business_public_profiles").select("specialty,bio,is_verified").eq("business_id", businessId).maybeSingle(),
+        db.from("services").select("id,name,photo_url").eq("business_id", businessId).eq("is_active", true).order("name"),
+        db.from("business_portfolio_items").select("id,image_url,caption,sort_order").eq("business_id", businessId).order("sort_order").order("created_at", { ascending: false }),
+        db.from("appointments").select("id,service_name_snapshot,starts_at").eq("business_id", businessId).eq("status", "completed").order("starts_at", { ascending: false }).limit(12),
+      ]);
+      if (businessResult.error || profileResult.error || serviceResult.error || portfolioResult.error || appointmentResult.error) throw businessResult.error || profileResult.error || serviceResult.error || portfolioResult.error || appointmentResult.error;
+      if (!active) return;
+      const b = businessResult.data ?? {};
+      const p = profileResult.data ?? {};
+      setProfile({
+        specialty: p.specialty ?? b.segment ?? "",
+        bio: p.bio ?? "",
+        phone: b.phone ?? "",
+        whatsapp: b.whatsapp ?? "",
+        address_line: b.address_line ?? "",
+        city: b.city ?? "",
+        state: b.state ?? "",
+        logo_url: b.logo_url ?? "",
+        cover_url: b.cover_url ?? "",
+      });
+      setServices(serviceResult.data ?? []);
+      setPortfolio(portfolioResult.data ?? []);
+      setAppointments(appointmentResult.data ?? []);
+    }
     void load().catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Não foi possível carregar a vitrine."); });
     return () => { active = false; };
   }, [businessId]);
