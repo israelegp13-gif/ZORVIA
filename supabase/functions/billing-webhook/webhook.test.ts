@@ -81,10 +81,10 @@ Deno.test("vencido, cancelado, estornado e falha têm transições distintas", (
   }
   const failed = mapAsaasBillingEvent("PAYMENT_FAILED");
   if (failed.sessionStatus !== "failed" || failed.subscriptionStatus !== "past_due") throw new Error("falha de pagamento incorreta");
-  for (const event of ["SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED"]) {
-    const action = mapAsaasBillingEvent(event);
-    if (action.sessionStatus !== "canceled" || action.subscriptionStatus !== "canceled") throw new Error(event + " incorreto");
-  }
+  const inactivated = mapAsaasBillingEvent("SUBSCRIPTION_INACTIVATED");
+  if (inactivated.subscriptionStatus !== null || inactivated.sessionStatus !== null) throw new Error("pausa externa não deve encerrar imediatamente o acesso local");
+  const deletedSubscription = mapAsaasBillingEvent("SUBSCRIPTION_DELETED");
+  if (deletedSubscription.subscriptionStatus !== "canceled") throw new Error("remoção externa deve encerrar a assinatura");
   for (const event of ["PAYMENT_CREDIT_CARD_CAPTURE_REFUSED", "PAYMENT_REPROVED_BY_RISK_ANALYSIS"]) {
     const action = mapAsaasBillingEvent(event);
     if (action.sessionStatus !== "failed" || action.subscriptionStatus !== "past_due") throw new Error(event + " incorreto");
