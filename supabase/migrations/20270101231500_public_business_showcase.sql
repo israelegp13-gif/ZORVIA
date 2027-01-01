@@ -107,21 +107,33 @@ create policy business_reviews_select_member
   on public.business_reviews for select to authenticated
   using (private.is_business_member(business_id));
 
--- Uploads use a public bucket for public showcase images. Only members with management
--- permissions can write to the folder named with their own business UUID.
+-- Uploads use a public bucket for public showcase images. The folder is the business UUID.
+-- Compare as text to avoid unsafe casts from attacker-controlled object paths.
+create or replace function private.has_business_role_by_folder(target_business_id text, allowed_roles text[])
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select exists (
+    select 1 from public.business_members bm
+    where bm.business_id::text = target_business_id
+      and bm.user_id = (select auth.uid())
+      and bm.role = any(allowed_roles)
+  );
+$$;
+revoke all on function private.has_business_role_by_folder(text,text[]) from public, anon;
+grant execute on function private.has_business_role_by_folder(text,text[]) to authenticated;
+
 create policy business_media_insert_manager
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'business-media'
-    and private.has_business_role(
-      case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}
+    and private.has_business_role_by_folder((storage.foldername(name))[1], array['owner','admin','manager'])
   );
 create policy business_media_delete_manager
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'business-media'
-    and (storage.foldername(name))[1] = (select (auth.jwt()->>'sub'))
-    and private.has_business_role(((storage.foldername(name))[1])::uuid, array['owner','admin','manager'])
+    and private.has_business_role_by_folder((storage.foldername(name))[1], array['owner','admin','manager'])
   );
 
 create or replace function public.issue_business_review_invitation(
@@ -245,10 +257,19 @@ as $$
       'items', coalesce((
         select jsonb_agg(jsonb_build_object('rating', r.rating, 'body', r.body, 'createdAt', r.created_at)
           order by r.created_at desc)
-        from public.business_reviews r where r.business_id=b.id
+        from public.business_reviews r
+        join public.appointments a on a.business_id=r.business_id and a.id=r.appointment_id and a.status='completed'
+        join public.customer_visits v on v.business_id=r.business_id and v.source_appointment_id=r.appointment_id and v.reversed_at is null
+        where r.business_id=b.id
       ), '[]'::jsonb),
-      'count', (select count(*) from public.business_reviews r where r.business_id=b.id),
-      'average', (select round(avg(r.rating)::numeric,1) from public.business_reviews r where r.business_id=b.id)
+      'count', (select count(*) from public.business_reviews r
+        join public.appointments a on a.business_id=r.business_id and a.id=r.appointment_id and a.status='completed'
+        join public.customer_visits v on v.business_id=r.business_id and v.source_appointment_id=r.appointment_id and v.reversed_at is null
+        where r.business_id=b.id),
+      'average', (select round(avg(r.rating)::numeric,1) from public.business_reviews r
+        join public.appointments a on a.business_id=r.business_id and a.id=r.appointment_id and a.status='completed'
+        join public.customer_visits v on v.business_id=r.business_id and v.source_appointment_id=r.appointment_id and v.reversed_at is null
+        where r.business_id=b.id)
     ),
     'loyaltyProgram', (
       select jsonb_build_object('active', true, 'name', lp.name, 'description', lp.description)
