@@ -1,0 +1,10 @@
+begin;
+select plan(6);
+select has_column('public','business_subscriptions','cancel_at_period_end','assinatura registra cancelamento programado');
+select has_column('public','business_subscriptions','cancellation_scheduled_at','assinatura registra data do pedido de cancelamento');
+select has_column('public','business_subscriptions','pending_plan_code','assinatura registra downgrade pendente');
+select has_column('public','business_subscriptions','pending_plan_effective_at','assinatura registra data de efetivação do downgrade');
+select ok((select column_default = 'false' from information_schema.columns where table_schema='public' and table_name='business_subscriptions' and column_name='cancel_at_period_end'),'assinaturas existentes não passam a ser canceladas');
+select ok(exists(select 1 from pg_constraint where conrelid='public.business_subscriptions'::regclass and conname='business_subscriptions_pending_plan_consistency'),'plano pendente e data de efetivação precisam ser consistentes');
+select * from finish();
+rollback;
