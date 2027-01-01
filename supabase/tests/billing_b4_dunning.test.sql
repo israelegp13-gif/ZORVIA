@@ -1,9 +1,10 @@
 begin;
-select plan(11);
+select plan(14);
 
 select has_column('public','business_subscriptions','grace_period_days','assinatura possui tolerância configurável');
 select is((select column_default from information_schema.columns where table_schema='public' and table_name='business_subscriptions' and column_name='grace_period_days'),'7','tolerância padrão de sete dias');
 select ok((select relrowsecurity from pg_class where oid='public.internal_notifications'::regclass),'RLS permanece habilitado nas notificações');
+select has_trigger('public','appointments','appointments_billing_grace_guard','operações de agenda possuem bloqueio gracioso no banco');
 select ok(has_table_privilege('service_role','public.internal_notifications','SELECT,INSERT,UPDATE'),'service_role pode emitir avisos internos');
 select ok(not has_table_privilege('authenticated','public.internal_notifications','INSERT'),'cliente não cria avisos de cobrança');
 
@@ -38,5 +39,8 @@ reset role;
 select ok(not private.business_has_feature('b4000000-0000-4000-8000-000000000011','whatsapp_reminders'),'predicado interno também bloqueia tenant fora da tolerância');
 select is((select status from public.business_subscriptions where business_id='b4000000-0000-4000-8000-000000000010'),'past_due','estado past_due preservado durante tolerância');
 select is((select count(*)::integer from public.business_subscriptions),2,'nenhuma assinatura de tenant foi apagada');
+select ok(private.business_billing_write_blocked('b4000000-0000-4000-8000-000000000011'),'escrita premium bloqueada após tolerância');
+select ok(not private.business_billing_write_blocked('b4000000-0000-4000-8000-000000000010'),'escrita premium liberada dentro da tolerância');
+select ok(not private.business_billing_write_blocked('b4000000-0000-4000-8000-000000000099'),'tenant sem assinatura não é bloqueado');
 select * from finish();
 rollback;
