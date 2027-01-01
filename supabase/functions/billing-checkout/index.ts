@@ -61,12 +61,27 @@ Deno.serve(async (request) => {
   }
   if (!membership) return json({ code: "business_membership_required", message: "Sua conta não está vinculada a este estabelecimento." }, 403);
   if (!["owner", "admin"].includes(membership.role)) return json({ code: "billing_role_required", message: "Somente a pessoa proprietária ou administradora pode contratar um plano." }, 403);
-  const { data: current, error: subscriptionError } = await admin.from("business_subscriptions").select("id,status").eq("business_id", body.businessId).in("status", ["trial", "active", "past_due"]).limit(1).maybeSingle();
+  const { data: current, error: subscriptionError } = await admin.from("business_subscriptions")
+    .select("id,status,cancel_at_period_end,current_period_ends_at,trial_ends_at")
+    .eq("business_id", body.businessId).in("status", ["trial", "active", "past_due"]).limit(1).maybeSingle();
   if (subscriptionError) {
     logDatabaseFailure("subscription_lookup", subscriptionError);
     return json({ code: "subscription_lookup_failed", message: "Não foi possível consultar a assinatura atual. Tente novamente." }, 500);
   }
-  if (current) return json({ code: "subscription_exists", message: "Este estabelecimento já possui uma avaliação ou assinatura em andamento." }, 409);
+  if (current?.cancel_at_period_end) {
+    const paidThrough = current.status === "trial" && current.trial_ends_at ? current.trial_ends_at : current.current_period_ends_at;
+    if (paidThrough && Date.parse(paidThrough) <= Date.now()) {
+      const { error: finalizeError } = await admin.from("business_subscriptions").update({
+        status: "canceled", canceled_at: new Date().toISOString(),
+      }).eq("id", current.id).eq("business_id", body.businessId);
+      if (finalizeError) {
+        logDatabaseFailure("finalize_expired_cancellation", finalizeError);
+        return json({ code: "subscription_finalize_failed", message: "Não foi possível concluir o encerramento anterior. Tente novamente." }, 500);
+      }
+    } else {
+      return json({ code: "subscription_exists", message: "A assinatura permanece válida até o fim do período pago." }, 409);
+    }
+  } else if (current) return json({ code: "subscription_exists", message: "Este estabelecimento já possui uma avaliação ou assinatura em andamento." }, 409);
   const { data: plan, error: planError } = await admin.from("subscription_plans").select("code,name,amount_cents").eq("code", body.planCode).eq("is_active", true).maybeSingle();
   if (planError) {
     logDatabaseFailure("plan_lookup", planError);

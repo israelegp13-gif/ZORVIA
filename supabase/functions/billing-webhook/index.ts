@@ -195,12 +195,12 @@ Deno.serve(async (request) => {
         created_by: session.created_by,
       };
       const { data: exactSubscription, error: exactError } = resolvedSubscriptionId
-        ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id,past_due_since")
+        ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id,past_due_since,plan_code,amount_cents,current_period_ends_at,pending_plan_code,pending_plan_effective_at")
             .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId).maybeSingle()
         : { data: null, error: null };
       if (exactError) throw Object.assign(new Error("subscription_lookup_failed"), { code: exactError.code });
       const { data: currentSubscription, error: currentError } = await admin.from("business_subscriptions")
-        .select("id,status,provider_subscription_id,past_due_since")
+        .select("id,status,provider_subscription_id,past_due_since,plan_code,amount_cents,current_period_ends_at,pending_plan_code,pending_plan_effective_at")
         .eq("business_id", businessId).in("status", ["trial", "active", "past_due"]).maybeSingle();
       if (currentError) throw Object.assign(new Error("current_subscription_lookup_failed"), { code: currentError.code });
       const existingSubscription = exactSubscription ?? (currentSubscription?.status === "past_due" || !resolvedSubscriptionId ? currentSubscription : null);
@@ -208,10 +208,21 @@ Deno.serve(async (request) => {
       if (existingSubscription) {
         const activationPatch: Record<string, unknown> = {
           status: "active", past_due_since: null, canceled_at: null,
-          plan_code: session.plan_code, amount_cents: session.amount_cents,
           provider_customer_id: customerId ?? session.provider_customer_id,
         };
         if (resolvedSubscriptionId) activationPatch.provider_subscription_id = resolvedSubscriptionId;
+        // Apply a scheduled downgrade only when the paid period reaches its renewal.
+        const pendingEffectiveAt = existingSubscription.pending_plan_effective_at
+          ? Date.parse(existingSubscription.pending_plan_effective_at) : Number.POSITIVE_INFINITY;
+        if (existingSubscription.pending_plan_code && pendingEffectiveAt <= now.getTime() + 36 * 60 * 60 * 1000) {
+          const { data: pendingPlan, error: pendingPlanError } = await admin.from("subscription_plans")
+            .select("code,amount_cents").eq("code", existingSubscription.pending_plan_code).eq("is_active", true).maybeSingle();
+          if (pendingPlanError || !pendingPlan) throw Object.assign(new Error("pending_plan_lookup_failed"), { code: pendingPlanError?.code ?? "plan_not_found" });
+          activationPatch.plan_code = pendingPlan.code;
+          activationPatch.amount_cents = pendingPlan.amount_cents;
+          activationPatch.pending_plan_code = null;
+          activationPatch.pending_plan_effective_at = null;
+        }
         // Duplicate delivery cannot restart a paid period. A new payment or recovery does.
         if (existingSubscription.status !== "active" || (paymentId && paymentId !== session.provider_payment_id)) {
           activationPatch.current_period_starts_at = now.toISOString();

@@ -32,6 +32,8 @@ jobs:
         run: deno test supabase/functions/billing-checkout/billing.test.ts
       - name: Test Asaas webhook authentication, idempotency and tenant isolation
         run: deno test supabase/functions/billing-webhook/webhook.test.ts
+      - name: Test billing subscription management policies
+        run: deno test supabase/functions/billing-manage-subscription/policy.test.ts
       - name: Validate migration naming and delimiters
         run: npm run check:migrations
       - name: Type-check and build
