@@ -293,6 +293,27 @@ function BusinessSwitcher({ businesses, business, onChange }: { businesses: Busi
   );
 }
 
+function CountUp({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+  useEffect(() => {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduceMotion || value <= 0) { setDisplay(value); return; }
+    let frame = 0;
+    let start = 0;
+    const duration = 720;
+    const tick = (now: number) => {
+      if (!start) start = now;
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(value * eased));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [value]);
+  return <>{new Intl.NumberFormat("pt-BR").format(display)}</>;
+}
+
 function CustomerDashboard({ session, business, businesses, onBusinessChange, onSignOut }: { session: Session; business: Business; businesses: Business[]; onBusinessChange: (business: Business) => void; onSignOut: () => void }) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [serviceCount, setServiceCount] = useState(0);
@@ -334,6 +355,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
   const [notice, setNotice] = useState("");
   const [activeSection, setActiveSection] = useState<"home" | "agenda" | "customers" | "loyalty" | "more">("home");
   const [moreSection, setMoreSection] = useState<"menu" | "digital" | "notifications" | "billing" | "settings">("menu");
+  const [completionStamp, setCompletionStamp] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -564,17 +586,17 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
         </aside>
         <section className="dashboard-content">
           {activeSection === "home" && <>
-            <div className="dashboard-heading"><div><div className="auth-kicker">PAINEL PRINCIPAL</div><h1>Bom trabalho. Vamos cuidar das suas clientes.</h1><p>Acompanhe sua operação e mantenha o relacionamento organizado.</p></div><button className="dashboard-primary" onClick={() => { setActiveSection("customers"); setShowForm(true); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
+            <div className="dashboard-heading dashboard-hero"><div className="dashboard-hero-copy"><div className="auth-kicker"><Sparkles size={13}/> VISÃO DO DIA</div><h1>Seu negócio em movimento<span>.</span></h1><p>Um olhar claro sobre a operação de hoje, para cada experiência continuar.</p><div className="dashboard-hero-meta"><span className="hero-live-dot"/> <span>PAINEL DO ESTABELECIMENTO</span><span className="hero-meta-divider"/> <span>{new Intl.DateTimeFormat("pt-BR", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</span></div></div><div className="dashboard-hero-action"><span className="hero-orbit hero-orbit-a"/><span className="hero-orbit hero-orbit-b"/><span className="hero-orbit-core">Z</span><button className="dashboard-primary" onClick={() => { setActiveSection("customers"); setShowForm(true); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>{completionStamp > 0 && <span key={completionStamp} className="completion-stamp" role="status"><Check size={14}/> ATENDIMENTO CONCLUÍDO</span>}</div>
             {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
             <div className="dashboard-stats">
-              <article className="stat-card"><span className="stat-icon"><Users size={18} /></span><div className="stat-value">{loading ? "—" : customers.length}</div><div className="stat-label">Clientes cadastradas</div><small>Na base deste estabelecimento</small></article>
-              <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
-              <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
+              <article className="stat-card"><span className="stat-icon"><Users size={18} /></span>{loading ? <div className="stat-skeleton"/> : <div className="stat-value"><CountUp value={customers.filter((item) => new Date(item.created_at).toDateString() === new Date().toDateString()).length}/></div>}<div className="stat-label">Novas clientes hoje</div><small>Relacionamentos iniciados</small></article>
+              <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span>{loading ? <div className="stat-skeleton"/> : <div className="stat-value"><CountUp value={serviceCount}/></div>}<div className="stat-label">Serviços ativos</div><small>Prontos para agendamento</small></article>
+              <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span>{loading ? <div className="stat-skeleton"/> : <div className="stat-value"><CountUp value={professionalCount}/></div>}<div className="stat-label">Profissionais</div><small>Equipe disponível</small></article>
             </div>
             <WalkInQueuePanel businessId={business.id} userId={session.user.id} /><ReminderPreparationPanel businessId={business.id} />
             <p className="dashboard-disclaimer">Os indicadores mostram apenas informações registradas neste estabelecimento.</p>
           </>}
-          {activeSection === "agenda" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">ROTINA DO ESTABELECIMENTO</div><h1>Agenda</h1><p>Organize horários, atendimentos e disponibilidade da equipe.</p></div></div><AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} /></section>}
+          {activeSection === "agenda" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">ROTINA DO ESTABELECIMENTO</div><h1>Agenda</h1><p>Organize horários, atendimentos e disponibilidade da equipe.</p></div></div><AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => { setLoyaltyRefreshKey((value) => value + 1); setCompletionStamp(Date.now()); window.setTimeout(() => setCompletionStamp(0), 1500); }} /></section>}
           {activeSection === "customers" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h1>Clientes</h1><p>Consulte sua base e acompanhe o histórico de cada cliente.</p></div><button className="dashboard-primary" onClick={() => { setShowForm((value) => !value); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
             {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
                       {showForm && <form className="customer-form" onSubmit={createCustomer}>
