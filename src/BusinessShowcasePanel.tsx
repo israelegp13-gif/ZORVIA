@@ -38,8 +38,8 @@ export default function BusinessShowcasePanel({ businessId }: { businessId: stri
       ]);
       if (businessResult.error || profileResult.error || serviceResult.error || portfolioResult.error || appointmentResult.error) throw businessResult.error || profileResult.error || serviceResult.error || portfolioResult.error || appointmentResult.error;
       if (!active) return;
-      const b = businessResult.data ?? {};
-      const p = profileResult.data ?? {};
+      const b = (businessResult.data ?? {}) as Record<string, string | null>;
+      const p = (profileResult.data ?? {}) as Record<string, string | null>;
       setProfile({
         specialty: p.specialty ?? b.segment ?? "",
         bio: p.bio ?? "",
