@@ -1,7 +1,8 @@
 begin;
-select plan(12);
+select plan(13);
 select has_table('public','business_public_profiles','public profile table exists');
 select has_table('public','business_portfolio_items','portfolio table exists');
+select has_trigger('public','business_portfolio_items','business_portfolio_limit_before_insert','portfolio is capped per establishment');
 select has_table('public','business_review_invites','single-use review invitations exist');
 select has_table('public','business_reviews','verified review records exist');
 select has_column('public','services','photo_url','services support showcase photos');
