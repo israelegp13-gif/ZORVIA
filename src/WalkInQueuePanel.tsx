@@ -123,6 +123,7 @@ export default function WalkInQueuePanel({ businessId, userId }: { businessId: s
       });
       if (actionError) throw actionError;
       setJustCheckedIn(target.id);
+      window.dispatchEvent(new Event("zorvia:agenda-refresh"));
       setDialog(null); setTarget(null); setNotice("Check-in validado. O atendimento foi criado na agenda e a ocupação reservada.");
       setRefreshKey((value) => value + 1);
     } catch (actionError) { setError(friendlyError(actionError)); }
