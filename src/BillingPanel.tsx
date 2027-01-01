@@ -4,11 +4,13 @@ import { getSupabaseClient } from "./lib/supabase";
 
 type PlanCode = "essencial" | "profissional" | "premium";
 type Plan = { code: PlanCode; name: string; amount_cents: number; trial_days: number; sort_order: number; features: Record<string, boolean> };
-type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number; cancel_at_period_end: boolean; cancellation_scheduled_at: string | null; pending_plan_code: PlanCode | null; pending_plan_effective_at: string | null };\ntype BillingPayment = { id: string; status: string; amountCents: number; dueDate: string | null; paidAt: string | null; invoiceUrl: string | null; description: string };
+type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number; cancel_at_period_end: boolean; cancellation_scheduled_at: string | null; pending_plan_code: PlanCode | null; pending_plan_effective_at: string | null };
+type BillingPayment = { id: string; status: string; amountCents: number; dueDate: string | null; paidAt: string | null; invoiceUrl: string | null; description: string };
 type PaymentMethod = "credit_card" | "boleto_pix";
 const featureLabels: Record<string, string> = { loyalty: "Fidelidade e relacionamento", appointments: "Agenda inteligente", public_qr: "Entrada pública por QR", whatsapp_reminders: "Lembretes por WhatsApp", reactivation: "Campanhas de reativação" };
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
-const statusLabels = { trial: "Período de avaliação", active: "Assinatura ativa", past_due: "Pagamento pendente", canceled: "Assinatura encerrada" };\nconst paymentStatusLabels: Record<string, string> = { CONFIRMED: "Pago", RECEIVED: "Pago", PENDING: "Pendente", OVERDUE: "Vencido", REFUNDED: "Estornado", REFUND_REQUESTED: "Estorno solicitado", DELETED: "Cancelado", RESTORED: "Restaurado" };
+const statusLabels = { trial: "Período de avaliação", active: "Assinatura ativa", past_due: "Pagamento pendente", canceled: "Assinatura encerrada" };
+const paymentStatusLabels: Record<string, string> = { CONFIRMED: "Pago", RECEIVED: "Pago", PENDING: "Pendente", OVERDUE: "Vencido", REFUNDED: "Estornado", REFUND_REQUESTED: "Estorno solicitado", DELETED: "Cancelado", RESTORED: "Restaurado" };
 function onlyDigits(value: string) { return value.replace(/\D/g, "").slice(0, 14); }
 function isValidCpfCnpj(value: string) {
   const digits = onlyDigits(value);
@@ -42,7 +44,9 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<PlanCode>("profissional");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("credit_card");
-  const [taxId, setTaxId] = useState("");\n  const [payments, setPayments] = useState<BillingPayment[]>([]);\n  const [cancelConfirm, setCancelConfirm] = useState(false);
+  const [taxId, setTaxId] = useState("");
+  const [payments, setPayments] = useState<BillingPayment[]>([]);
+  const [cancelConfirm, setCancelConfirm] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,15 +57,27 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
     try {
       const supabase = getSupabaseClient();
       const [planResult, subscriptionResult] = await Promise.all([
-        supabase.from("subscription_plans").select("code,name,amount_cents,trial_days,features").eq("is_active", true).order("sort_order"),
-        supabase.from("business_subscriptions").select("id,plan_code,status,amount_cents,trial_ends_at,current_period_ends_at,past_due_since,grace_period_days").eq("business_id", businessId).in("status", ["trial", "active", "past_due"]).order("created_at", { ascending: false }).limit(1),
+        supabase.from("subscription_plans").select("code,name,amount_cents,trial_days,sort_order,features").eq("is_active", true).order("sort_order"),
+        supabase.from("business_subscriptions").select("id,plan_code,status,amount_cents,trial_ends_at,current_period_ends_at,past_due_since,grace_period_days,cancel_at_period_end,cancellation_scheduled_at,pending_plan_code,pending_plan_effective_at").eq("business_id", businessId).in("status", ["trial", "active", "past_due", "canceled"]).order("created_at", { ascending: false }).limit(1),
       ]);
       if (planResult.error) throw planResult.error;
       if (subscriptionResult.error) throw subscriptionResult.error;
       const available = (planResult.data ?? []) as Plan[];
       setPlans(available);
       if (available.length && !available.some((plan) => plan.code === selectedPlan)) setSelectedPlan(available[0].code);
-      setSubscription((subscriptionResult.data?.[0] as Subscription | undefined) ?? null);\n      const current = (subscriptionResult.data?.[0] as Subscription | undefined) ?? null;\n      if (current) setSelectedPlan(current.plan_code);\n      if (current) {\n        const { data: history } = await supabase.functions.invoke("billing-manage-subscription", { body: { businessId, action: "list_payments" } });\n        setPayments(Array.isArray(history?.payments) ? history.payments as BillingPayment[] : []);\n      } else setPayments([]);
+      const current = (subscriptionResult.data?.[0] as Subscription | undefined) ?? null;
+      setSubscription(current);
+      if (current) {
+        setSelectedPlan(current.plan_code);
+        const { data: history } = await supabase.functions.invoke("billing-manage-subscription", { body: { businessId, action: "list_payments" } });
+        setPayments(Array.isArray(history?.payments) ? history.payments as BillingPayment[] : []);
+      } else setPayments([]);
+      const current = (subscriptionResult.data?.[0] as Subscription | undefined) ?? null;
+      if (current) setSelectedPlan(current.plan_code);
+      if (current) {
+        const { data: history } = await supabase.functions.invoke("billing-manage-subscription", { body: { businessId, action: "list_payments" } });
+        setPayments(Array.isArray(history?.payments) ? history.payments as BillingPayment[] : []);
+      } else setPayments([]);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar os planos.");
     } finally { setLoading(false); }
@@ -127,7 +143,9 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
     } finally { setBusy(false); }
   }
 
-  const activeSubscription = subscription && subscription.status !== "canceled";
+  const cancellationEnd = subscription?.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription?.current_period_ends_at;
+  const cancellationComplete = !!subscription?.cancel_at_period_end && !!cancellationEnd && new Date(cancellationEnd).getTime() <= Date.now();
+  const activeSubscription = !!subscription && subscription.status !== "canceled" && !cancellationComplete;
   const currentPlan = plans.find((plan) => plan.code === subscription?.plan_code);
   return (
     <section className="billing-panel" id="assinatura">
@@ -150,7 +168,8 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
               : `Regularize até ${new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(graceEndsAt)} para evitar a pausa temporária dos recursos premium. Seus dados permanecem preservados.`}</p>
           </div>;
         })()}
-        {subscription?.pending_plan_code && <div className="billing-locked-note">Downgrade agendado: {plans.find((plan) => plan.code === subscription.pending_plan_code)?.name ?? subscription.pending_plan_code} a partir de {subscription.pending_plan_effective_at ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(subscription.pending_plan_effective_at)) : "próxima renovação"}. O plano atual permanece ativo até essa data.</div>}\n        <div className="billing-plan-grid">
+        {subscription?.pending_plan_code && <div className="billing-locked-note">Downgrade agendado: {plans.find((plan) => plan.code === subscription.pending_plan_code)?.name ?? subscription.pending_plan_code} a partir de {subscription.pending_plan_effective_at ? new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(subscription.pending_plan_effective_at)) : "próxima renovação"}. O plano atual permanece ativo até essa data.</div>}
+        <div className="billing-plan-grid">
           {plans.map((plan) => <button type="button" key={plan.code} className={"billing-plan-card" + (selectedPlan === plan.code ? " selected" : "")} onClick={() => { setSelectedPlan(plan.code); setError(""); setNotice(""); }}>
             <span className="billing-plan-name">{plan.name}</span><strong>{money(plan.amount_cents)}<small>/mês</small></strong><span className="billing-plan-trial">{plan.trial_days} dias para experimentar</span>
             <span className="billing-plan-features">{Object.entries(plan.features).filter(([, enabled]) => enabled).map(([key]) => <small key={key}><Check size={13} /> {featureLabels[key] ?? key}</small>)}</span>
