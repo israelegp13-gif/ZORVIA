@@ -35,7 +35,8 @@ export default function PublicBookingFlow({ token, services, professionals, time
 }) {
   const today = useMemo(() => dateInZone(timezone || "America/Sao_Paulo"), [timezone]);
   const [day, setDay] = useState(today);
-  const [serviceId, setServiceId] = useState(initialServiceId);\n  useEffect(() => { if (initialServiceId) setServiceId(initialServiceId); }, [initialServiceId]);
+  const [serviceId, setServiceId] = useState(initialServiceId);
+  useEffect(() => { if (initialServiceId) setServiceId(initialServiceId); }, [initialServiceId]);
   const [professionalId, setProfessionalId] = useState("");
   const [slots, setSlots] = useState<{ startsAt: string }[]>([]);
   const [selectedSlot, setSelectedSlot] = useState("");
