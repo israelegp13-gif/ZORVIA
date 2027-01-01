@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Clock3, LoaderCircle, RefreshCw, UserCheck, X } from "lucide-react";
+import { Check, Clock3, RefreshCw, UserCheck, X } from "lucide-react";
 import { getSupabaseClient } from "./lib/supabase";
 import "./walk-in-queue.css";
 
