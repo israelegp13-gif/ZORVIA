@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   ArrowRight, ArrowUpRight, CalendarDays, Check, CheckCircle2, ChevronDown,
-  Clock3, Gift, Heart, HeartHandshake, Menu, QrCode, Scissors, ShieldCheck,
-  Sparkles, UsersRound, X, Zap
+  Clock3, Gift, Heart, HeartHandshake, Menu, QrCode, ShieldCheck,
+  Sparkles, X
 } from "lucide-react";
 import "./landing.css";
 
