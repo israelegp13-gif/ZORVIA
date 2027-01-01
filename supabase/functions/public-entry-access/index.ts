@@ -74,14 +74,14 @@ Deno.serve(async (request) => {
       return json(data);
     }
     if (body.action === "review-context") {
-      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token)) return json({ error: "Convite de avaliação indisponível ou expirado." }, 404);
+      if (!validToken(body.token)) return json({ error: "Convite de avaliação indisponível ou expirado." }, 404);
       const { data, error } = await admin.rpc("public_business_review_context", { p_token_hash: await sha256(body.token) });
       if (error) return json({ error: "Não foi possível carregar o convite de avaliação." }, 503);
       if (!data) return json({ error: "Este convite expirou ou já foi utilizado." }, 404);
       return json(data);
     }
     if (body.action === "review-submit") {
-      if (typeof body.token !== "string" || !/^[a-f0-9]{64}$/.test(body.token) || !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5 || (body.body !== undefined && (typeof body.body !== "string" || body.body.length > 1000))) return json({ error: "Confira a nota e o comentário." }, 400);
+      if (!validToken(body.token) || !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5 || (body.body !== undefined && (typeof body.body !== "string" || body.body.length > 1000))) return json({ error: "Confira a nota e o comentário." }, 400);
       const { data, error } = await admin.rpc("public_submit_business_review", { p_token_hash: await sha256(body.token), p_rating: body.rating, p_body: typeof body.body === "string" ? body.body.trim() : "" });
       if (error) return json({ error: "Não foi possível registrar sua avaliação." }, 503);
       if (!data) return json({ error: "Este convite expirou, já foi utilizado ou o atendimento não está mais elegível." }, 409);
