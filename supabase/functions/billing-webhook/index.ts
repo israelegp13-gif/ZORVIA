@@ -203,7 +203,7 @@ Deno.serve(async (request) => {
         .select("id,status,provider_subscription_id,past_due_since")
         .eq("business_id", businessId).in("status", ["trial", "active", "past_due"]).maybeSingle();
       if (currentError) throw Object.assign(new Error("current_subscription_lookup_failed"), { code: currentError.code });
-      const existingSubscription = exactSubscription ?? (!resolvedSubscriptionId ? currentSubscription : null);
+      const existingSubscription = exactSubscription ?? (currentSubscription?.status === "past_due" || !resolvedSubscriptionId ? currentSubscription : null);
       const wasPastDue = existingSubscription?.status === "past_due";
       if (existingSubscription) {
         const activationPatch: Record<string, unknown> = {
