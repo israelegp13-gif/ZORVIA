@@ -46,6 +46,8 @@ export default function WalkInQueuePanel({ businessId, userId }: { businessId: s
   const [refreshKey, setRefreshKey] = useState(0);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [justCheckedIn, setJustCheckedIn] = useState("");
+  const [draggedId, setDraggedId] = useState("");
   const [dialog, setDialog] = useState<QueueDialog>(null);
   const [target, setTarget] = useState<QueueRow | null>(null);
   const [professionalId, setProfessionalId] = useState("");
@@ -120,6 +122,7 @@ export default function WalkInQueuePanel({ businessId, userId }: { businessId: s
         p_starts_at: date.toISOString(), p_customer_notes: null,
       });
       if (actionError) throw actionError;
+      setJustCheckedIn(target.id);
       setDialog(null); setTarget(null); setNotice("Check-in validado. O atendimento foi criado na agenda e a ocupação reservada.");
       setRefreshKey((value) => value + 1);
     } catch (actionError) { setError(friendlyError(actionError)); }
@@ -149,15 +152,16 @@ export default function WalkInQueuePanel({ businessId, userId }: { businessId: s
     </div>
     {error && <div className="form-alert error" role="alert">{error}</div>}
     {notice && <div className="form-alert success" role="status">{notice}</div>}
-    {loading ? <div className="walkin-empty"><LoaderCircle className="spin" size={18}/> Carregando fila...</div> :
+    {!loading && rows.some((row) => row.status === "waiting_validation") && <button type="button" className="walkin-call-next" onClick={() => openAccept(rows.find((row) => row.status === "waiting_validation")!)} disabled={busy}><UserCheck size={15}/> Chamar próximo <span>#{rows.find((row) => row.status === "waiting_validation")?.position}</span></button>}
+    {loading ? <div className="walkin-skeleton"><i/><i/><i/></div> :
       rows.length === 0 ? <div className="walkin-empty">Nenhum check-in aguardando hoje. Quando uma cliente escanear o QR, ela aparecerá aqui.</div> :
       <div className="walkin-list">{rows.map((row) => {
         const customer = customers.find((item) => item.id === row.customer_id);
         const service = services.find((item) => item.id === row.service_id);
         const preferred = professionals.find((item) => item.id === row.preferred_professional_id);
         const assigned = professionals.find((item) => item.id === row.assigned_professional_id);
-        return <article className="walkin-item" key={row.id}>
-          <div className="walkin-position">#{row.position}</div>
+        return <article className={`walkin-item${justCheckedIn === row.id ? " just-checked-in" : ""}${draggedId === row.id ? " is-dragging" : ""}`} key={row.id} draggable onDragStart={(event) => { setDraggedId(row.id); event.dataTransfer.effectAllowed = "move"; event.dataTransfer.setData("text/plain", row.id); }} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const sourceId = event.dataTransfer.getData("text/plain") || draggedId; if (sourceId && sourceId !== row.id) { setRows((current) => { const next = [...current]; const from = next.findIndex((item) => item.id === sourceId); const to = next.findIndex((item) => item.id === row.id); if (from < 0 || to < 0) return current; const [moved] = next.splice(from, 1); next.splice(to, 0, moved); return next; }); setNotice("Ordem visual ajustada nesta sessão. A posição operacional permanece definida pelo check-in."); } setDraggedId(""); }} onDragEnd={() => setDraggedId("")}>
+          <div className="walkin-position">{justCheckedIn === row.id ? <Check className="walkin-check-draw" size={19}/> : `#${row.position}`}</div>
           <div className="walkin-main"><strong>{customer?.full_name || "Cliente"}</strong><span>{service?.name || "Serviço"}{service ? " · " + service.duration_minutes + " min" : ""}</span><small>Check-in às {timeLabel(row.checked_in_at, timezone)}{preferred ? " · Prefere " + preferred.display_name : ""}</small></div>
           <div className="walkin-state">{row.status === "waiting_validation" ? "Aguardando validação" : row.status === "accepted" ? "Na agenda" : "Em atendimento"}{assigned ? <small>{assigned.display_name}</small> : null}</div>
           {row.status === "waiting_validation" && <div className="walkin-actions"><button type="button" onClick={() => openAccept(row)} disabled={busy}><UserCheck size={15}/> Validar e atribuir</button><button type="button" className="walkin-decline" onClick={() => openDecline(row)} disabled={busy}><X size={15}/> Recusar</button></div>}
