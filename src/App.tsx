@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Plus, CalendarDays, History, Gift, RotateCcw } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Plus, CalendarDays, History, Gift, RotateCcw, House, Bell, CreditCard, Settings, Menu, ChevronLeft, Send } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 import LandingPage from "./LandingPage";
@@ -16,6 +16,7 @@ import WalkInQueuePanel from "./WalkInQueuePanel";
 import NotificationsPanel from "./NotificationsPanel";
 import ReminderPreparationPanel from "./ReminderPreparationPanel";
 import BillingPanel from "./BillingPanel";
+import PwaInstallPrompt from "./PwaInstallPrompt";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -331,6 +332,8 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [activeSection, setActiveSection] = useState<"home" | "agenda" | "customers" | "loyalty" | "more">("home");
+  const [moreSection, setMoreSection] = useState<"menu" | "digital" | "notifications" | "billing" | "settings">("menu");
 
   useEffect(() => {
     let active = true;
@@ -534,31 +537,47 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
   const term = query.trim().toLocaleLowerCase("pt-BR");
   const filtered = customers.filter((item) => item.full_name.toLocaleLowerCase("pt-BR").includes(term) || (item.phone ?? "").toLowerCase().includes(term) || (item.email ?? "").toLocaleLowerCase("pt-BR").includes(term));
 
+
   return (
     <main className="dashboard-shell">
-      <header className="dashboard-topbar"><a className="wordmark" href="/">ZORVIA<span>.</span></a><div className="dashboard-account">{businesses.length > 1 ? <BusinessSwitcher businesses={businesses} business={business} onChange={onBusinessChange} /> : <span className="business-chip">{business.name}</span>}<span className="account-email">{session.user.email}</span><button className="logout-button" onClick={onSignOut}><LogOut size={16} /> Sair</button></div></header>
+      <header className="dashboard-topbar">
+        <a className="wordmark" href="/" aria-label="ZORVIA início">ZORVIA<span>.</span></a>
+        <div className="dashboard-account">
+          {businesses.length > 1 ? <BusinessSwitcher businesses={businesses} business={business} onChange={onBusinessChange} /> : <span className="business-chip">{business.name}</span>}
+          <span className="account-email">{session.user.email}</span>
+          <PwaInstallPrompt />
+          <button className="logout-button" onClick={onSignOut} aria-label="Sair"><LogOut size={16} /><span>Sair</span></button>
+        </div>
+      </header>
       <div className="dashboard-layout">
-        <aside className="dashboard-sidebar">
-          <div className="sidebar-label">ESPAÇO DE TRABALHO</div><a className="sidebar-link active" href="#visao-geral"><Sparkles size={17} /> Visão geral</a><a className="sidebar-link" href="#clientes"><Users size={17} /> Clientes <span>{customers.length}</span></a><a className="sidebar-link" href="#fidelidade"><Gift size={17} /> Fidelidade</a>
-          <div className="sidebar-divider" /><div className="sidebar-label">SUA OPERAÇÃO</div><div className="sidebar-static"><Scissors size={17} /> Serviços <span>{serviceCount}</span></div><div className="sidebar-static"><Users size={17} /> Equipe <span>{professionalCount}</span></div><a className="sidebar-link" href="#agenda"><CalendarDays size={17} /> Agenda</a><div className="sidebar-foot"><span className="sidebar-status" /> Ambiente conectado</div>
+        <aside className="dashboard-sidebar" aria-label="Navegação principal">
+          <div className="sidebar-label">ESPAÇO DE TRABALHO</div>
+          <button type="button" className={activeSection === "home" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("home")}><House size={17} /> Início</button>
+          <button type="button" className={activeSection === "agenda" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("agenda")}><CalendarDays size={17} /> Agenda</button>
+          <button type="button" className={activeSection === "customers" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("customers")}><Users size={17} /> Clientes <span>{customers.length}</span></button>
+          <button type="button" className={activeSection === "loyalty" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("loyalty")}><Gift size={17} /> Fidelidade</button>
+          <div className="sidebar-divider" /><div className="sidebar-label">OPERAÇÃO</div>
+          <div className="sidebar-static"><Scissors size={17} /> Serviços <span>{serviceCount}</span></div>
+          <div className="sidebar-static"><Users size={17} /> Equipe <span>{professionalCount}</span></div>
+          <button type="button" className={activeSection === "more" ? "sidebar-link active" : "sidebar-link"} onClick={() => { setActiveSection("more"); setMoreSection("menu"); }}><Menu size={17} /> Mais</button>
+          <div className="sidebar-foot"><span className="sidebar-status" /> Ambiente conectado</div>
         </aside>
-        <section className="dashboard-content" id="visao-geral">
-          <div className="dashboard-heading"><div><div className="auth-kicker">PAINEL PRINCIPAL</div><h1>Bom trabalho. Vamos cuidar das suas clientes.</h1><p>Acompanhe sua base e mantenha o relacionamento organizado.</p></div><button className="dashboard-primary" onClick={() => { setShowForm((value) => !value); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
-          <NotificationsPanel businessId={business.id} />
-          <ReminderPreparationPanel businessId={business.id} />
-          <BillingPanel businessId={business.id} businessName={business.name} userId={session.user.id} />
-          {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
-          <div className="dashboard-stats">
-            <article className="stat-card"><span className="stat-icon"><Users size={18} /></span><div className="stat-value">{loading ? "—" : customers.length}</div><div className="stat-label">Clientes cadastradas</div><small>Na base deste estabelecimento</small></article>
-            <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
-            <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
-          </div>
-          <WalkInQueuePanel businessId={business.id} userId={session.user.id} />
-          <AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} />
-          <LoyaltyPanel businessId={business.id} />
-          <BusinessEntryQrPanel businessId={business.id} />
-          <DigitalEnvelopePanel businessId={business.id} />
-          {showForm && <form className="customer-form" onSubmit={createCustomer}>
+        <section className="dashboard-content">
+          {activeSection === "home" && <>
+            <div className="dashboard-heading"><div><div className="auth-kicker">PAINEL PRINCIPAL</div><h1>Bom trabalho. Vamos cuidar das suas clientes.</h1><p>Acompanhe sua operação e mantenha o relacionamento organizado.</p></div><button className="dashboard-primary" onClick={() => { setActiveSection("customers"); setShowForm(true); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
+            {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
+            <div className="dashboard-stats">
+              <article className="stat-card"><span className="stat-icon"><Users size={18} /></span><div className="stat-value">{loading ? "—" : customers.length}</div><div className="stat-label">Clientes cadastradas</div><small>Na base deste estabelecimento</small></article>
+              <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
+              <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
+            </div>
+            <WalkInQueuePanel businessId={business.id} userId={session.user.id} /><ReminderPreparationPanel businessId={business.id} />
+            <p className="dashboard-disclaimer">Os indicadores mostram apenas informações registradas neste estabelecimento.</p>
+          </>}
+          {activeSection === "agenda" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">ROTINA DO ESTABELECIMENTO</div><h1>Agenda</h1><p>Organize horários, atendimentos e disponibilidade da equipe.</p></div></div><AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} /></section>}
+          {activeSection === "customers" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">RELACIONAMENTO</div><h1>Clientes</h1><p>Consulte sua base e acompanhe o histórico de cada cliente.</p></div><button className="dashboard-primary" onClick={() => { setShowForm((value) => !value); setError(""); }}><UserPlus size={17} /> Nova cliente</button></div>
+            {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
+                      {showForm && <form className="customer-form" onSubmit={createCustomer}>
             <div className="customer-form-heading"><div><h2>Adicionar cliente</h2><p>Cadastre apenas as informações necessárias para o relacionamento.</p></div><button type="button" className="form-close" onClick={() => setShowForm(false)} aria-label="Fechar">×</button></div>
             <div className="customer-fields">
               <label>Nome completo<input value={name} onChange={(event) => setName(event.target.value)} placeholder="Nome da cliente" required maxLength={120} /></label>
@@ -570,10 +589,29 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
             <p className="consent-hint">O consentimento começa desativado. Marque somente após obter autorização explícita; cadastro não significa autorização para marketing.</p>
             <button className="dashboard-primary" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={16} /> Salvando...</> : <><Plus size={17} /> Salvar cliente</>}</button>
           </form>}
-          <section className="customers-panel" id="clientes"><div className="customers-heading"><div><h2>Suas clientes</h2><p>Uma base organizada é o primeiro passo para um relacionamento contínuo.</p></div><div className="customer-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome, telefone ou e-mail" aria-label="Buscar clientes" /></div></div>
+                      <section className="customers-panel" id="clientes"><div className="customers-heading"><div><h2>Suas clientes</h2><p>Uma base organizada é o primeiro passo para um relacionamento contínuo.</p></div><div className="customer-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar por nome, telefone ou e-mail" aria-label="Buscar clientes" /></div></div>
             {loading ? <div className="dashboard-empty">Carregando sua base de clientes...</div> : filtered.length ? <div className="customer-list">{filtered.map((customer) => <article className="customer-row" key={customer.id}><div className="customer-avatar">{customer.full_name.trim().charAt(0).toLocaleUpperCase("pt-BR")}</div><div className="customer-main"><strong>{customer.full_name}</strong><span>{[customer.phone, customer.email].filter(Boolean).join(" • ") || "Sem contato informado"}</span>{customer.notes && <small>{customer.notes}</small>}</div><span className={customer.communication_consent ? "consent-status allowed" : "consent-status"}>{customer.communication_consent ? "Comunicação autorizada" : "Sem autorização"}</span><button type="button" className="customer-open" onClick={() => openCustomerProfile(customer)}>Ver perfil <ArrowRight size={13} /></button></article>)}</div> : <div className="dashboard-empty"><div className="empty-icon"><Users size={22} /></div><strong>{term ? "Nenhuma cliente encontrada" : "Sua base começa aqui."}</strong><p>{term ? "Tente buscar por outro nome ou contato." : "Cadastre sua primeira cliente para começar a construir o histórico de relacionamento."}</p>{!term && <button className="dashboard-secondary" onClick={() => setShowForm(true)}><UserPlus size={16} /> Cadastrar primeira cliente</button>}</div>}
           </section>
-          {selectedCustomer && <div className="customer-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCustomer(null); }}>
+          </section>}
+          {activeSection === "loyalty" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">RELACIONAMENTO CONTÍNUO</div><h1>Fidelidade</h1><p>Configure o programa e acompanhe a evolução das clientes.</p></div></div><LoyaltyPanel businessId={business.id} /></section>}
+          {activeSection === "more" && <section className="dashboard-view more-view">
+            {moreSection === "menu" ? <>
+              <div className="dashboard-view-heading"><div><div className="auth-kicker">GESTÃO DO NEGÓCIO</div><h1>Mais</h1><p>Acesse ferramentas e configurações do estabelecimento.</p></div></div>
+              <div className="more-grid">
+                <button type="button" className="more-card" onClick={() => setMoreSection("digital")}><span className="more-card-icon"><Send size={20}/></span><strong>Laço Digital</strong><small>Campanhas, presentes e QR Codes</small><ArrowRight size={17}/></button>
+                <button type="button" className="more-card" onClick={() => setMoreSection("notifications")}><span className="more-card-icon"><Bell size={20}/></span><strong>Notificações</strong><small>Atualizações da operação</small><ArrowRight size={17}/></button>
+                <button type="button" className="more-card" onClick={() => setMoreSection("billing")}><span className="more-card-icon"><CreditCard size={20}/></span><strong>Assinatura</strong><small>Plano, pagamentos e cobrança</small><ArrowRight size={17}/></button>
+                <button type="button" className="more-card" onClick={() => setMoreSection("settings")}><span className="more-card-icon"><Settings size={20}/></span><strong>Configurações</strong><small>Conta e estabelecimento</small><ArrowRight size={17}/></button>
+              </div>
+            </> : <>
+              <button type="button" className="more-back" onClick={() => setMoreSection("menu")}><ChevronLeft size={17}/> Voltar para Mais</button>
+              {moreSection === "digital" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">AQUISIÇÃO E RELACIONAMENTO</div><h1>Laço Digital</h1><p>Crie experiências compartilháveis para aproximar novas clientes.</p></div></div><BusinessEntryQrPanel businessId={business.id} /><DigitalEnvelopePanel businessId={business.id} /></>}
+              {moreSection === "notifications" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">ACOMPANHAMENTO</div><h1>Notificações</h1><p>Atualizações de agendamentos, chegadas e assinatura.</p></div></div><NotificationsPanel businessId={business.id} /></>}
+              {moreSection === "billing" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">CONTA ZORVIA</div><h1>Assinatura</h1><p>Gerencie seu plano e acompanhe os pagamentos.</p></div></div><BillingPanel businessId={business.id} businessName={business.name} userId={session.user.id} /></>}
+              {moreSection === "settings" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">PREFERÊNCIAS</div><h1>Configurações</h1><p>Gerencie o acesso e o estabelecimento ativo.</p></div></div><section className="settings-panel"><div><span>ESTABELECIMENTO ATIVO</span>{businesses.length > 1 ? <BusinessSwitcher businesses={businesses} business={business} onChange={onBusinessChange}/> : <strong>{business.name}</strong>}</div><div><span>CONTA CONECTADA</span><strong>{session.user.email}</strong></div><button type="button" className="dashboard-secondary" onClick={onSignOut}><LogOut size={16}/> Sair da ZORVIA</button></section></>}
+            </>}
+          </section>}
+                    {selectedCustomer && <div className="customer-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCustomer(null); }}>
             <section className="customer-modal" role="dialog" aria-modal="true" aria-labelledby="customer-profile-title">
               <div className="customer-form-heading"><div><div className="auth-kicker">PERFIL DA CLIENTE</div><h2 id="customer-profile-title">Editar informações</h2><p>Atualize os dados e as preferências de comunicação desta cliente.</p></div><button type="button" className="form-close" onClick={() => setSelectedCustomer(null)} aria-label="Fechar">×</button></div>
               <form className="customer-edit-form" onSubmit={updateCustomer}>
@@ -624,9 +662,15 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
               </section>
             </section>
           </div>}
-          <p className="dashboard-disclaimer">Os indicadores e o histórico mostram apenas informações registradas neste estabelecimento. Cada atendimento é salvo com a data, o serviço e os detalhes informados.</p>
         </section>
       </div>
+      <nav className="dashboard-bottom-nav" aria-label="Navegação principal">
+        <button type="button" className={activeSection === "home" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => setActiveSection("home")}><House size={20}/><span>Início</span></button>
+        <button type="button" className={activeSection === "agenda" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => setActiveSection("agenda")}><CalendarDays size={20}/><span>Agenda</span></button>
+        <button type="button" className={activeSection === "customers" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => setActiveSection("customers")}><Users size={20}/><span>Clientes</span></button>
+        <button type="button" className={activeSection === "loyalty" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => setActiveSection("loyalty")}><Gift size={20}/><span>Fidelidade</span></button>
+        <button type="button" className={activeSection === "more" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => { setActiveSection("more"); setMoreSection("menu"); }}><Menu size={20}/><span>Mais</span></button>
+      </nav>
     </main>
   );
 }
