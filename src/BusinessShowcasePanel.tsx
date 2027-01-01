@@ -139,6 +139,13 @@ export default function BusinessShowcasePanel({ businessId }: { businessId: stri
     finally { setBusy(false); }
   }
 
+  async function updatePortfolioCaption(id: string, nextCaption: string) {
+    const db = getSupabaseClient() as unknown as SupabaseClient;
+    const { error: updateError } = await db.from("business_portfolio_items").update({ caption: nextCaption.trim() }).eq("id", id).eq("business_id", businessId);
+    if (updateError) setError(updateError.message);
+    else setNotice("Legenda atualizada.");
+  }
+
   async function removePortfolio(id: string) {
     setError(""); setNotice("");
     const db = getSupabaseClient() as unknown as SupabaseClient;
@@ -185,7 +192,7 @@ export default function BusinessShowcasePanel({ businessId }: { businessId: stri
     </form>
     <div className="showcase-subpanel"><div><span>PORTFÓLIO</span><h3>Trabalhos e resultados</h3><p>Publique somente imagens autorizadas pelo estabelecimento e pelas pessoas retratadas.</p></div>
       <form className="showcase-portfolio-form" onSubmit={addPortfolio}><input id="showcase-portfolio-file" type="file" accept="image/jpeg,image/png,image/webp" required/><input value={caption} onChange={(event) => setCaption(event.target.value)} placeholder="Legenda opcional" maxLength={180}/><button type="submit" disabled={busy || Boolean(uploading)}>Adicionar foto</button></form>
-      <div className="showcase-portfolio-grid">{portfolio.map((item) => <article key={item.id}><img src={item.image_url} alt={item.caption || "Trabalho do portfólio"}/><span>{item.caption || "Sem legenda"}</span><button type="button" onClick={() => void removePortfolio(item.id)} aria-label="Remover imagem"><Trash2 size={15}/></button></article>)}</div>
+      <div className="showcase-portfolio-grid">{portfolio.map((item) => <article key={item.id}><img src={item.image_url} alt={item.caption || "Trabalho do portfólio"}/><input aria-label="Legenda da imagem" value={item.caption} placeholder="Adicionar legenda" maxLength={180} onChange={(event) => setPortfolio((current) => current.map((entry) => entry.id === item.id ? { ...entry, caption: event.target.value } : entry))} onBlur={(event) => void updatePortfolioCaption(item.id, event.target.value)}/><button type="button" onClick={() => void removePortfolio(item.id)} aria-label="Remover imagem"><Trash2 size={15}/></button></article>)}</div>
       {!portfolio.length && <p className="showcase-empty">Seu portfólio ainda não tem imagens.</p>}
     </div>
     <div className="showcase-subpanel"><div><span>FOTOS DOS SERVIÇOS</span><h3>Mostre cada experiência</h3></div>
