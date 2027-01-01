@@ -72,12 +72,6 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
         const { data: history } = await supabase.functions.invoke("billing-manage-subscription", { body: { businessId, action: "list_payments" } });
         setPayments(Array.isArray(history?.payments) ? history.payments as BillingPayment[] : []);
       } else setPayments([]);
-      const current = (subscriptionResult.data?.[0] as Subscription | undefined) ?? null;
-      if (current) setSelectedPlan(current.plan_code);
-      if (current) {
-        const { data: history } = await supabase.functions.invoke("billing-manage-subscription", { body: { businessId, action: "list_payments" } });
-        setPayments(Array.isArray(history?.payments) ? history.payments as BillingPayment[] : []);
-      } else setPayments([]);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Não foi possível carregar os planos.");
     } finally { setLoading(false); }
