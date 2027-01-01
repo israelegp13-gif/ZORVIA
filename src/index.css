@@ -505,3 +505,14 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
  .dashboard-disclaimer{margin-bottom:0}
 }
 @media(max-width:370px){.dashboard-account .business-chip{max-width:100px}.dashboard-account .logout-button span{display:none}.dashboard-stats{gap:5px}.stat-card{padding:10px 7px}}
+
+
+/* Discreet PWA install affordance */
+.pwa-install-wrap{position:relative;display:flex;align-items:center}
+.pwa-install-button{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border:1px solid rgba(184,168,245,.24);border-radius:999px;background:rgba(128,101,232,.12);color:#D8D0FF;font:600 10px Inter,sans-serif;white-space:nowrap;cursor:pointer}
+.pwa-install-button:hover{border-color:rgba(184,168,245,.55);background:rgba(128,101,232,.2)}
+.pwa-install-help{position:absolute;z-index:80;top:calc(100% + 12px);right:0;width:min(290px,calc(100vw - 30px));padding:15px;border:1px solid rgba(184,168,245,.2);border-radius:11px;background:#211c2e;box-shadow:0 16px 44px rgba(0,0,0,.38);color:var(--cloud-white)}
+.pwa-install-help strong{font:700 12px Manrope,sans-serif}
+.pwa-install-help p{margin:8px 0 12px;color:var(--silver);font-size:10px;line-height:1.65}
+.pwa-install-help button{padding:7px 11px;border:1px solid rgba(184,168,245,.22);border-radius:6px;background:rgba(128,101,232,.14);color:#D8D0FF;font:600 10px Inter,sans-serif;cursor:pointer}
+@media(max-width:650px){.pwa-install-button{min-height:30px;padding:0 8px;font-size:9px}.pwa-install-help{right:-42px}}
