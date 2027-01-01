@@ -52,6 +52,13 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [showEmailForm, setShowEmailForm] = useState(requestedMode === "signup");
+  const [lastAccessEmail, setLastAccessEmail] = useState("");
+
+  useEffect(() => {
+    const remembered = window.localStorage.getItem("zorvia:last-access-email");
+    if (remembered) setLastAccessEmail(remembered);
+  }, []);
 
   useEffect(() => {
     if (window.location.hash.includes("type=recovery")) setMode("update-password");
@@ -87,7 +94,10 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
       } else if (mode === "login") {
         const { data, error: authError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
         if (authError) throw authError;
-        if (data.session) onAuthenticated(data.session);
+        if (data.session) {
+          window.localStorage.setItem("zorvia:last-access-email", email.trim());
+          onAuthenticated(data.session);
+        }
       } else if (mode === "forgot") {
         const { error: authError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
           redirectTo: `${window.location.origin}/app`,
@@ -114,45 +124,53 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
   const subtitle = mode === "signup" ? "Crie sua conta para começar a configurar o perfil do seu negócio na ZORVIA." : mode === "forgot" ? "Informe seu e-mail para receber um link seguro de recuperação." : mode === "update-password" ? "Escolha uma senha segura para continuar." : "Acesse sua área de negócio e continue de onde parou.";
 
   return (
-    <main className="auth-shell">
-      <section className="auth-brand-panel">
+    <main className="auth-shell auth-shell-v2">
+      <section className="auth-brand-panel auth-brand-panel-v2" aria-label="Identidade ZORVIA">
         <a className="wordmark" href="/" aria-label="ZORVIA início">ZORVIA<span>.</span></a>
-        <div className="auth-brand-copy">
-          <div className="eyebrow"><Sparkles size={14} /> BEAUTYTECH • RELACIONAMENTO INTELIGENTE</div>
-          <h1>Transforme conexões em <span>recorrência.</span></h1>
-          <p>A ZORVIA está sendo construída para ajudar negócios de beleza a acompanhar clientes e criar oportunidades de retorno.</p>
+        <div className="auth-brand-art" aria-hidden="true"><div className="auth-art-orbit auth-art-orbit-one" /><div className="auth-art-orbit auth-art-orbit-two" /><div className="auth-art-orbit auth-art-orbit-three" /><div className="auth-art-core"><span>Z</span></div><i className="auth-art-point auth-art-point-one" /><i className="auth-art-point auth-art-point-two" /></div>
+        <div className="auth-brand-copy auth-brand-copy-v2">
+          <div className="eyebrow"><Sparkles size={14} /> INTELIGÊNCIA QUE IMPULSIONA NEGÓCIOS</div>
+          <h1>Seu negócio evolui quando cada conexão <span>continua.</span></h1>
+          <p>Clientes, experiências e oportunidades de retorno em um só lugar.</p>
         </div>
-        <div className="auth-trust"><ShieldCheck size={16} /> Seus dados protegidos por acesso seguro e isolamento por negócio.</div>
-        <div className="auth-orb" aria-hidden="true"><i /><i /><i /><b>Z</b></div>
+        <div className="auth-trust"><ShieldCheck size={16} /> Um espaço seguro para o seu negócio.</div>
       </section>
-      <section className="auth-form-panel">
-        <div className="auth-form-wrap">
+      <section className="auth-form-panel auth-form-panel-v2">
+        <div className="auth-form-wrap auth-form-wrap-v2">
           <div className="mobile-wordmark wordmark">ZORVIA<span>.</span></div>
-          <div className="auth-kicker">SUA JORNADA ZORVIA</div>
+          <div className="auth-kicker">ACESSO À ZORVIA</div>
           <h2>{title}</h2>
-          <p className="auth-subtitle">{subtitle}</p>
-          <form className="auth-form" onSubmit={submit}>
-            {mode === "signup" && <label>Seu nome<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como podemos chamar você?" required /></label>}
-            {mode !== "update-password" && <label>E-mail<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@seudominio.com" required /></label>}
-            {mode !== "forgot" && <label>{mode === "update-password" ? "Nova senha" : "Senha"}<span className="password-field"><input type={showPassword ? "text" : "password"} autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" minLength={6} required /><button className="password-toggle" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>}
-            {mode === "update-password" && <label>Confirme a nova senha<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required /></label>}
-            {mode === "login" && <button className="forgot-link" type="button" onClick={() => { setMode("forgot"); setError(""); setMessage(""); }}>Esqueci minha senha</button>}
-            {error && <div className="form-alert error" role="alert">{error}</div>}
-            {message && <div className="form-alert success" role="status">{message}</div>}
-            <button className="auth-submit" type="submit" disabled={busy}>
-              {busy ? <><LoaderCircle className="spin" size={17} /> Aguarde...</> : <>{mode === "signup" ? "Criar minha conta" : mode === "forgot" ? "Enviar link de recuperação" : mode === "update-password" ? "Salvar nova senha" : "Entrar na ZORVIA"} <ArrowRight size={17} /></>}
-            </button>
-          </form>
+          <p className="auth-subtitle">{mode === "login" ? "Entre para continuar de onde seu negócio parou." : subtitle}</p>
+          {mode === "login" && !showEmailForm ? (
+            <div className="auth-methods">
+              <button className="auth-method-primary" type="button" onClick={() => setShowEmailForm(true)}>
+                <span className="auth-method-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2"/><path d="m4.5 7 7.5 6 7.5-6"/></svg></span>
+                <span className="auth-method-copy"><strong>Continuar com e-mail</strong><small>Acesse com seu e-mail e senha</small></span>
+                {lastAccessEmail && <span className="auth-last-access">ÚLTIMO ACESSO</span>}
+                <ArrowRight size={18} className="auth-method-arrow" />
+              </button>
+              <p className="auth-method-note">Acesso simples e seguro ao seu espaço de negócio.</p>
+            </div>
+          ) : (
+            <form className="auth-form auth-form-v2" onSubmit={submit}>
+              {mode === "signup" && <label>Seu nome<input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Como podemos chamar você?" required /></label>}
+              {mode !== "update-password" && <label>E-mail<input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@seudominio.com" required /></label>}
+              {mode !== "forgot" && <label>{mode === "update-password" ? "Nova senha" : "Senha"}<span className="password-field"><input type={showPassword ? "text" : "password"} autoComplete={mode === "signup" || mode === "update-password" ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mínimo de 6 caracteres" minLength={6} required /><button className="password-toggle" type="button" onClick={() => setShowPassword((value) => !value)} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></span></label>}
+              {mode === "update-password" && <label>Confirme a nova senha<input type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} minLength={6} required /></label>}
+              {mode === "login" && <button className="forgot-link" type="button" onClick={() => { setMode("forgot"); setError(""); setMessage(""); }}>Esqueci minha senha</button>}
+              {error && <div className="form-alert error" role="alert">{error}</div>}
+              {message && <div className="form-alert success" role="status">{message}</div>}
+              <button className="auth-submit" type="submit" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={17} /> Aguarde...</> : <>{mode === "signup" ? "Criar minha conta" : mode === "forgot" ? "Enviar link de recuperação" : mode === "update-password" ? "Salvar nova senha" : "Entrar na ZORVIA"} <ArrowRight size={17} /></>}</button>
+              {mode === "login" && <button className="auth-back-method" type="button" onClick={() => { setShowEmailForm(false); setError(""); setMessage(""); }}>Voltar às opções de acesso</button>}
+            </form>
+          )}
           <div className="auth-switch">
-            {mode === "login" ? <>Ainda não tem uma conta? <button type="button" onClick={() => { setMode("signup"); setError(""); setMessage(""); }}>Comece agora</button></> :
-              mode === "signup" ? <>Já tem uma conta? <button type="button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Entrar</button></> :
-              <button type="button" onClick={() => { setMode("login"); setError(""); setMessage(""); }}>Voltar para entrar</button>}
+            {mode === "login" ? <>Ainda não tem uma conta? <button type="button" onClick={() => { setMode("signup"); setShowEmailForm(true); setError(""); setMessage(""); }}>Comece agora</button></> : mode === "signup" ? <>Já tem uma conta? <button type="button" onClick={() => { setMode("login"); setShowEmailForm(false); setError(""); setMessage(""); }}>Entrar</button></> : <button type="button" onClick={() => { setMode("login"); setShowEmailForm(false); setError(""); setMessage(""); }}>Voltar para entrar</button>}
           </div>
-          <p className="auth-legal">Ao continuar, você concorda com os termos de uso e a política de privacidade da ZORVIA.</p>
+          <nav className="auth-footer-links" aria-label="Links legais"><a href="/privacidade">Privacidade</a><span>·</span><a href="/termos">Termos</a></nav>
         </div>
       </section>
     </main>
-  );
 }
 
 function BusinessSetup({ session, onCreated, onSignOut }: { session: Session; onCreated: (business: Business) => void; onSignOut: () => void }) {
