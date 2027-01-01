@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { getSupabaseClient } from "./lib/supabase";
 import "./agenda.css";
 
