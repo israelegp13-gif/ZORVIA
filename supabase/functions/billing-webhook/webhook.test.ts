@@ -75,8 +75,12 @@ Deno.test("vencido, cancelado, estornado e falha têm transições distintas", (
     const action = mapAsaasBillingEvent(event);
     if (action.sessionStatus !== "refunded" || action.subscriptionStatus !== "past_due") throw new Error(event + " incorreto");
   }
-  const chargeback = mapAsaasBillingEvent("PAYMENT_CHARGEBACK_REQUESTED");
-  if (chargeback.sessionStatus !== null || chargeback.subscriptionStatus !== "past_due") throw new Error("chargeback inicial incorreto");
+  for (const event of ["PAYMENT_CHARGEBACK_REQUESTED", "PAYMENT_CHARGEBACK_DISPUTE", "PAYMENT_AWAITING_CHARGEBACK_REVERSAL"]) {
+    const chargeback = mapAsaasBillingEvent(event);
+    if (chargeback.sessionStatus !== null || chargeback.subscriptionStatus !== "past_due") throw new Error(event + " incorreto");
+  }
+  const failed = mapAsaasBillingEvent("PAYMENT_FAILED");
+  if (failed.sessionStatus !== "failed" || failed.subscriptionStatus !== "past_due") throw new Error("falha de pagamento incorreta");
   for (const event of ["SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED"]) {
     const action = mapAsaasBillingEvent(event);
     if (action.sessionStatus !== "canceled" || action.subscriptionStatus !== "canceled") throw new Error(event + " incorreto");
