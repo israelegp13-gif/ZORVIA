@@ -4,7 +4,7 @@ import { getSupabaseClient } from "./lib/supabase";
 
 type PlanCode = "essencial" | "profissional" | "premium";
 type Plan = { code: PlanCode; name: string; amount_cents: number; trial_days: number; features: Record<string, boolean> };
-type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string };
+type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number };
 type PaymentMethod = "credit_card" | "boleto_pix";
 const featureLabels: Record<string, string> = { loyalty: "Fidelidade e relacionamento", appointments: "Agenda inteligente", public_qr: "Entrada pública por QR", whatsapp_reminders: "Lembretes por WhatsApp", reactivation: "Campanhas de reativação" };
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
@@ -54,7 +54,7 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
       const supabase = getSupabaseClient();
       const [planResult, subscriptionResult] = await Promise.all([
         supabase.from("subscription_plans").select("code,name,amount_cents,trial_days,features").eq("is_active", true).order("sort_order"),
-        supabase.from("business_subscriptions").select("id,plan_code,status,amount_cents,trial_ends_at,current_period_ends_at").eq("business_id", businessId).in("status", ["trial", "active", "past_due"]).order("created_at", { ascending: false }).limit(1),
+        supabase.from("business_subscriptions").select("id,plan_code,status,amount_cents,trial_ends_at,current_period_ends_at,past_due_since,grace_period_days").eq("business_id", businessId).in("status", ["trial", "active", "past_due"]).order("created_at", { ascending: false }).limit(1),
       ]);
       if (planResult.error) throw planResult.error;
       if (subscriptionResult.error) throw subscriptionResult.error;
@@ -120,6 +120,16 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
           <div><span className="billing-current-label">SUA ASSINATURA</span><strong>{currentPlan?.name ?? subscription.plan_code}</strong><small>{statusLabels[subscription.status]} · {money(subscription.amount_cents)}/mês</small></div>
           <div className="billing-trial-date"><small>{subscription.status === "trial" ? "Avaliação até" : "Período até"}</small><strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(subscription.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_ends_at))}</strong></div>
         </div>}
+        {subscription?.status === "past_due" && subscription.past_due_since && (() => {
+          const graceEndsAt = new Date(new Date(subscription.past_due_since).getTime() + (subscription.grace_period_days ?? 7) * 86400000);
+          const blocked = graceEndsAt.getTime() <= Date.now();
+          return <div className={blocked ? "form-alert error" : "form-alert success"} role="status">
+            <strong>{blocked ? "Recursos premium pausados" : "Pagamento pendente — período de tolerância"}</strong>
+            <p>{blocked
+              ? "O acesso de leitura permanece disponível. Novas operações premium estão pausadas até a regularização. Seus dados e histórico continuam preservados."
+              : `Regularize até ${new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(graceEndsAt)} para evitar a pausa temporária dos recursos premium. Seus dados permanecem preservados.`}</p>
+          </div>;
+        })()}
         <div className="billing-plan-grid">
           {plans.map((plan) => <button type="button" key={plan.code} className={"billing-plan-card" + (selectedPlan === plan.code ? " selected" : "")} onClick={() => { setSelectedPlan(plan.code); setError(""); setNotice(""); }}>
             <span className="billing-plan-name">{plan.name}</span><strong>{money(plan.amount_cents)}<small>/mês</small></strong><span className="billing-plan-trial">{plan.trial_days} dias para experimentar</span>
