@@ -62,6 +62,16 @@ Deno.serve(async (request) => {
 
   try {
     if (body.action === "list_payments") {
+      if (subscription.cancel_at_period_end) {
+        const paidThrough = subscription.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_ends_at;
+        if (paidThrough && Date.parse(paidThrough) <= Date.now() && subscription.status !== "canceled") {
+          const { error: finalizeError } = await admin.from("business_subscriptions").update({
+            status: "canceled", canceled_at: new Date().toISOString(),
+          }).eq("id", subscription.id).eq("business_id", body.businessId);
+          if (finalizeError) throw new Error("subscription_finalize_failed");
+          return json({ payments: [], source: "local", subscriptionEnded: true });
+        }
+      }
       if (!hasExternalSubscription) return json({ payments: [], source: "local", message: "O histórico detalhado aparecerá quando houver cobranças vinculadas a uma assinatura externa." });
       const payload = await asaasRequest("/subscriptions/" + encodeURIComponent(subscription.provider_subscription_id!) + "/payments?limit=50", apiKey ?? "", "GET");
       const rows = Array.isArray(payload.data) ? payload.data as AsaasPayment[] : [];
