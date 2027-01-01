@@ -53,6 +53,10 @@ Deno.serve(async (request) => {
   const externalReference = resource.externalReference ?? payload.checkout?.externalReference;
   const reference = parseZorviaExternalReference(externalReference);
   const paymentId = payload.payment && typeof payload.payment.id === "string" ? payload.payment.id : null;
+  const customerValue = resource.customer ?? payload.checkout?.customer;
+  const customerId = typeof customerValue === "string" ? customerValue :
+    customerValue && typeof customerValue === "object" && "id" in customerValue && typeof customerValue.id === "string"
+      ? customerValue.id : null;
   const nestedSubscription = resource.subscription && typeof resource.subscription === "object"
     ? resource.subscription as Record<string, unknown> : null;
   const subscriptionId = typeof resource.subscription === "string" ? resource.subscription :
@@ -171,6 +175,7 @@ Deno.serve(async (request) => {
     }
     if (paymentId) updateSession.provider_payment_id = paymentId;
     if (resolvedSubscriptionId) updateSession.provider_subscription_id = resolvedSubscriptionId;
+    if (customerId) updateSession.provider_customer_id = customerId;
     if (resolvedCheckoutId) updateSession.provider_checkout_id = resolvedCheckoutId;
     const { error: updateSessionError } = await admin.from("billing_checkout_sessions").update(updateSession)
       .eq("id", session.id).eq("business_id", businessId);
@@ -185,21 +190,29 @@ Deno.serve(async (request) => {
         amount_cents: session.amount_cents, currency: "BRL", billing_interval: "month",
         current_period_starts_at: now.toISOString(), current_period_ends_at: periodEnd.toISOString(),
         past_due_since: null, canceled_at: null, provider: "asaas",
-        provider_customer_id: session.provider_customer_id, provider_subscription_id: resolvedSubscriptionId,
+        provider_customer_id: customerId ?? session.provider_customer_id,
+        provider_subscription_id: resolvedSubscriptionId,
         created_by: session.created_by,
       };
-      const { data: existingSubscription, error: existingSubscriptionError } = resolvedSubscriptionId
-        ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id")
+      const { data: exactSubscription, error: exactError } = resolvedSubscriptionId
+        ? await admin.from("business_subscriptions").select("id,status,provider_subscription_id,past_due_since")
             .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId).maybeSingle()
         : { data: null, error: null };
-      if (existingSubscriptionError) throw Object.assign(new Error("subscription_lookup_failed"), { code: existingSubscriptionError.code });
+      if (exactError) throw Object.assign(new Error("subscription_lookup_failed"), { code: exactError.code });
+      const { data: currentSubscription, error: currentError } = await admin.from("business_subscriptions")
+        .select("id,status,provider_subscription_id,past_due_since")
+        .eq("business_id", businessId).in("status", ["trial", "active", "past_due"]).maybeSingle();
+      if (currentError) throw Object.assign(new Error("current_subscription_lookup_failed"), { code: currentError.code });
+      const existingSubscription = exactSubscription ?? (currentSubscription?.status === "past_due" || !resolvedSubscriptionId ? currentSubscription : null);
+      const wasPastDue = existingSubscription?.status === "past_due";
       if (existingSubscription) {
         const activationPatch: Record<string, unknown> = {
           status: "active", past_due_since: null, canceled_at: null,
           plan_code: session.plan_code, amount_cents: session.amount_cents,
+          provider_customer_id: customerId ?? session.provider_customer_id,
         };
-        // A repeated delivery of the same payment must not restart/extend the paid period.
-        // A new recurring payment ID, however, advances the period normally.
+        if (resolvedSubscriptionId) activationPatch.provider_subscription_id = resolvedSubscriptionId;
+        // Duplicate delivery cannot restart a paid period. A new payment or recovery does.
         if (existingSubscription.status !== "active" || (paymentId && paymentId !== session.provider_payment_id)) {
           activationPatch.current_period_starts_at = now.toISOString();
           activationPatch.current_period_ends_at = periodEnd.toISOString();
@@ -207,29 +220,74 @@ Deno.serve(async (request) => {
         const { error } = await admin.from("business_subscriptions").update(activationPatch)
           .eq("id", existingSubscription.id).eq("business_id", businessId);
         if (error) throw Object.assign(new Error("subscription_activate_failed"), { code: error.code });
+        if (wasPastDue) {
+          const { data: owners, error: ownersError } = await admin.from("business_members")
+            .select("user_id").eq("business_id", businessId).in("role", ["owner", "admin"]);
+          if (ownersError) throw Object.assign(new Error("billing_notice_recipients_failed"), { code: ownersError.code });
+          if (owners?.length) {
+            const { error: noticeError } = await admin.from("internal_notifications").insert(owners.map((owner: { user_id: string }) => ({
+              business_id: businessId, recipient_user_id: owner.user_id, event_type: "billing_recovered",
+              title: "Pagamento regularizado", body: "A assinatura foi reativada e os recursos premium estão disponíveis novamente.",
+              entity_type: "subscription", entity_id: existingSubscription.id,
+              event_key: `billing:${existingSubscription.id}:recovered:${eventId}:${owner.user_id}`,
+            }))).select("id");
+            if (noticeError && noticeError.code !== "23505") throw Object.assign(new Error("billing_recovery_notice_failed"), { code: noticeError.code });
+          }
+        }
       } else {
-        const { data: currentSubscription, error: currentError } = await admin.from("business_subscriptions")
-          .select("id,status,provider_subscription_id").eq("business_id", businessId)
-          .in("status", ["trial", "active", "past_due"]).maybeSingle();
-        if (currentError) throw Object.assign(new Error("current_subscription_lookup_failed"), { code: currentError.code });
         if (currentSubscription && currentSubscription.status !== "trial") {
           throw Object.assign(new Error("conflicting_current_subscription"), { code: "subscription_conflict" });
         }
         if (currentSubscription?.status === "trial") {
-          const { error } = await admin.from("business_subscriptions").update({
-            ...subscriptionValues, created_by: session.created_by,
-          }).eq("id", currentSubscription.id).eq("business_id", businessId);
+          const { error } = await admin.from("business_subscriptions").update(subscriptionValues)
+            .eq("id", currentSubscription.id).eq("business_id", businessId);
           if (error) throw Object.assign(new Error("trial_conversion_failed"), { code: error.code });
         } else {
           const { error } = await admin.from("business_subscriptions").insert(subscriptionValues);
           if (error) throw Object.assign(new Error("subscription_create_failed"), { code: error.code });
         }
       }
+    } else if (action.subscriptionStatus === "past_due") {
+      const { data: exactSubscription, error: exactError } = resolvedSubscriptionId
+        ? await admin.from("business_subscriptions").select("id,status,past_due_since,grace_period_days")
+            .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId).maybeSingle()
+        : { data: null, error: null };
+      if (exactError) throw Object.assign(new Error("subscription_lookup_failed"), { code: exactError.code });
+      const { data: currentSubscription, error: currentError } = exactSubscription ? { data: null, error: null } :
+        await admin.from("business_subscriptions").select("id,status,past_due_since,grace_period_days")
+          .eq("business_id", businessId).eq("provider", "asaas").in("status", ["active", "past_due"]).maybeSingle();
+      if (currentError) throw Object.assign(new Error("current_subscription_lookup_failed"), { code: currentError.code });
+      const targetSubscription = exactSubscription ?? currentSubscription;
+      if (targetSubscription) {
+        const firstPastDueAt = targetSubscription.past_due_since ?? new Date().toISOString();
+        const { error } = await admin.from("business_subscriptions").update({
+          status: "past_due", past_due_since: firstPastDueAt,
+          ...(resolvedSubscriptionId ? { provider_subscription_id: resolvedSubscriptionId } : {}),
+          ...(customerId ? { provider_customer_id: customerId } : {}),
+        }).eq("id", targetSubscription.id).eq("business_id", businessId);
+        if (error) throw Object.assign(new Error("subscription_status_update_failed"), { code: error.code });
+        if (targetSubscription.status !== "past_due" || !targetSubscription.past_due_since) {
+          const graceDays = targetSubscription.grace_period_days ?? 7;
+          const { data: owners, error: ownersError } = await admin.from("business_members")
+            .select("user_id").eq("business_id", businessId).in("role", ["owner", "admin"]);
+          if (ownersError) throw Object.assign(new Error("billing_notice_recipients_failed"), { code: ownersError.code });
+          if (owners?.length) {
+            const { error: noticeError } = await admin.from("internal_notifications").insert(owners.map((owner: { user_id: string }) => ({
+              business_id: businessId, recipient_user_id: owner.user_id, event_type: "billing_past_due",
+              title: "Pagamento pendente",
+              body: `Não identificamos a regularização. Seus recursos premium continuam disponíveis por mais ${graceDays} dias.`,
+              entity_type: "subscription", entity_id: targetSubscription.id,
+              event_key: `billing:${targetSubscription.id}:past_due:${firstPastDueAt}:${owner.user_id}`,
+            }))).select("id");
+            if (noticeError && noticeError.code !== "23505") throw Object.assign(new Error("billing_dunning_notice_failed"), { code: noticeError.code });
+          }
+        }
+      } else {
+        safeLog("billing_dunning_subscription_unmatched", { eventType, businessId });
+      }
     } else if (action.subscriptionStatus && resolvedSubscriptionId) {
       const statusPatch: Record<string, unknown> = { status: action.subscriptionStatus };
-      if (action.subscriptionStatus === "past_due") statusPatch.past_due_since = new Date().toISOString();
       if (action.subscriptionStatus === "canceled") statusPatch.canceled_at = new Date().toISOString();
-      if (action.subscriptionStatus === "active") statusPatch.past_due_since = null;
       const { error } = await admin.from("business_subscriptions").update(statusPatch)
         .eq("business_id", businessId).eq("provider", "asaas").eq("provider_subscription_id", resolvedSubscriptionId);
       if (error) throw Object.assign(new Error("subscription_status_update_failed"), { code: error.code });

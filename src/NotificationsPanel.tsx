@@ -4,7 +4,7 @@ import { getSupabaseClient } from "./lib/supabase";
 
 type NotificationRecord = {
   id: string;
-  event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in";
+  event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in" | "billing_past_due" | "billing_recovered";
   title: string;
   body: string;
   read_at: string | null;
@@ -75,7 +75,7 @@ export default function NotificationsPanel({ businessId }: { businessId: string 
         <div>
           <div className="auth-kicker">ACOMPANHAMENTO DA OPERAÇÃO</div>
           <h2 id="notifications-title"><Bell size={18} /> Notificações internas <span>{unread}</span></h2>
-          <p>Atualizações de agendamentos e chegadas, visíveis apenas à equipe autorizada.</p>
+          <p>Atualizações de agendamentos, chegadas e situação da assinatura, visíveis apenas à equipe autorizada.</p>
         </div>
         <button type="button" className="notifications-refresh" onClick={() => void load(true)} disabled={refreshing} aria-label="Atualizar notificações">
           <RefreshCw size={15} className={refreshing ? "spin" : ""} /> Atualizar
