@@ -1,46 +1,100 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles } from "lucide-react";
+import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles, MapPin, ShieldCheck, Star, CalendarDays, Phone } from "lucide-react";
 import { callPublicEntryAccess } from "./lib/public-entry-api";
 import PublicBookingFlow from "./PublicBookingFlow";
 import PublicQueueFlow from "./PublicQueueFlow";
 import "./public-entry.css";
+
+type Service = { id: string; name: string; description: string | null; durationMinutes: number; price: number; photoUrl: string | null };
 type Context = {
- business: { name: string; logoUrl: string | null; timezone: string };
- services: { id: string; name: string; description: string | null; durationMinutes: number; price: number }[];
- professionals: { id: string; name: string }[];
- loyaltyProgram: { active: boolean; name: string; description: string | null } | null;
+  business: { name: string; logoUrl: string | null; coverUrl: string | null; timezone: string; specialty: string; bio: string; isVerified: boolean; address: string | null; phone: string | null; whatsapp: string | null };
+  services: Service[];
+  professionals: { id: string; name: string }[];
+  portfolio: { id: string; imageUrl: string; caption: string }[];
+  reviews: { items: { rating: number; body: string; createdAt: string }[]; count: number; average: number | null };
+  loyaltyProgram: { active: boolean; name: string; description: string | null } | null;
 };
-const money = (value:number) => new Intl.NumberFormat("pt-BR",{style:"currency",currency:"BRL"}).format(value);
-export default function PublicEntryPage({token}:{token:string}) {
- const [context,setContext]=useState<Context|null>(null);
- const [loading,setLoading]=useState(true);
- const [error,setError]=useState("");
- useEffect(()=>{
-  let active=true;
-  callPublicEntryAccess<Context>({action:"context",token}).then(data=>{if(active)setContext(data);})
-   .catch(()=>{if(active)setError("Este link não está disponível. Peça ao estabelecimento um novo QR Code.");})
-   .finally(()=>{if(active)setLoading(false);});
-  return ()=>{active=false;};
- },[token]);
- if(loading) return <main className="entry-state"><LoaderCircle className="spin" size={26}/><span>Carregando o espaço...</span></main>;
- if(error||!context) return <main className="entry-state"><div className="entry-error"><Sparkles size={28}/><h1>Link indisponível</h1><p>{error}</p><a href="/">Conheça a ZORVIA</a></div></main>;
- return <main className="entry-page">
-  <header className="entry-top"><a href="/" className="entry-brand">ZORVIA<span>.</span></a><span>ESPAÇO DE BELEZA</span></header>
-  <section className="entry-hero">
-   <div className="entry-orb" aria-hidden="true"/>
-   <div className="entry-business-mark">{context.business.logoUrl?<img src={context.business.logoUrl} alt=""/>:<Sparkles size={25}/>}</div>
-   <span className="entry-kicker">BEM-VINDA AO NOSSO ESPAÇO</span>
-   <h1>{context.business.name}</h1>
-   <p>Conheça nossos serviços e profissionais. Será um prazer receber você.</p>
-  </section>
-  <section className="entry-section"><div className="entry-section-head"><span>01 / CATÁLOGO</span><h2>Serviços disponíveis</h2><p>Escolha o cuidado que combina com seu momento.</p></div>
-   {context.services.length?<div className="entry-service-grid">{context.services.map(s=><article className="entry-service" key={s.id}><div className="entry-service-icon"><Scissors size={18}/></div><h3>{s.name}</h3>{s.description&&<p>{s.description}</p>}<div className="entry-service-meta"><span><Clock3 size={14}/>{s.durationMinutes} min</span><strong>{money(Number(s.price))}</strong></div></article>)}</div>:<div className="entry-empty">O catálogo está sendo preparado. Volte em breve.</div>}
-  </section>
-  <section className="entry-section entry-team"><div className="entry-section-head"><span>02 / EQUIPE</span><h2>Quem cuida de você</h2><p>Conheça as profissionais deste espaço.</p></div>
-   {context.professionals.length?<div className="entry-team-grid">{context.professionals.map(p=><article className="entry-professional" key={p.id}><span><UserRound size={19}/></span><strong>{p.name}</strong></article>)}</div>:<div className="entry-empty">Nossa equipe estará disponível em breve.</div>}
-  </section>
-  <PublicBookingFlow token={token} services={context.services} professionals={context.professionals} timezone={context.business.timezone} loyaltyProgram={context.loyaltyProgram}/>
-  <PublicQueueFlow token={token} services={context.services} professionals={context.professionals}/>
-  <footer className="entry-footer"><span>Uma experiência de relacionamento impulsionada por <strong>ZORVIA</strong></span><small>Esta página apresenta apenas informações públicas do estabelecimento.</small></footer>
- </main>;
+type Tab = "services" | "portfolio" | "reviews" | "about";
+const money = (value: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
+
+export default function PublicEntryPage({ token }: { token: string }) {
+  const [context, setContext] = useState<Context | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("services");
+  const [selectedServiceId, setSelectedServiceId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    callPublicEntryAccess<Context>({ action: "context", token })
+      .then((data) => { if (active) setContext(data); })
+      .catch(() => { if (active) setError("Este link não está disponível. Peça ao estabelecimento um novo QR Code."); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [token]);
+
+  function chooseService(id: string) {
+    setSelectedServiceId(id);
+    window.setTimeout(() => document.getElementById("agendar")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 30);
+  }
+
+  if (loading) return <main className="entry-state"><LoaderCircle className="spin" size={26}/><span>Carregando o espaço...</span></main>;
+  if (error || !context) return <main className="entry-state"><div className="entry-error"><Sparkles size={28}/><h1>Link indisponível</h1><p>{error}</p><a href="/">Conheça a ZORVIA</a></div></main>;
+
+  const business = context.business;
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "services", label: "Serviços" },
+    { id: "portfolio", label: "Portfólio" },
+    { id: "reviews", label: "Avaliações" },
+    { id: "about", label: "Sobre" },
+  ];
+
+  return <main className="entry-page entry-showcase">
+    <header className="entry-top"><a href="/" className="entry-brand">ZORVIA<span>.</span></a><span>VITRINE DO ESTABELECIMENTO</span></header>
+    <section className="showcase-hero" style={business.coverUrl ? { backgroundImage: "linear-gradient(180deg,rgba(23,19,33,.28),rgba(23,19,33,.92)),url(" + JSON.stringify(business.coverUrl) + ")" } : undefined}>
+      <div className="showcase-hero-glow"/>
+      <div className="showcase-business-avatar">{business.logoUrl ? <img src={business.logoUrl} alt={"Logo " + business.name}/> : <Sparkles size={28}/>}</div>
+      <span className="entry-kicker">SEU PRÓXIMO MOMENTO COMEÇA AQUI</span>
+      <h1>{business.name}</h1>
+      {business.specialty && <p className="showcase-specialty">{business.specialty}</p>}
+      {business.isVerified && <span className="showcase-verified"><ShieldCheck size={14}/> Estabelecimento verificado</span>}
+      {business.address && <p className="showcase-location"><MapPin size={15}/>{business.address}</p>}
+      <a href="#agendar" className="showcase-hero-cta"><CalendarDays size={16}/> Agendar horário</a>
+    </section>
+
+    <nav className="showcase-tabs" aria-label="Informações do estabelecimento">
+      {tabs.map((item) => <button type="button" key={item.id} className={tab === item.id ? "active" : ""} aria-pressed={tab === item.id} onClick={() => setTab(item.id)}>{item.label}{item.id === "reviews" && context.reviews.count > 0 ? <small>{context.reviews.count}</small> : null}</button>)}
+    </nav>
+
+    {tab === "services" && <section className="entry-section showcase-tab-panel">
+      <div className="entry-section-head"><span>01 / CATÁLOGO</span><h2>Serviços</h2><p>Escolha o cuidado que combina com seu momento.</p></div>
+      {context.services.length ? <div className="showcase-service-grid">{context.services.map((service) => <article className="showcase-service-card" key={service.id}>
+        {service.photoUrl ? <img className="showcase-service-photo" src={service.photoUrl} alt={service.name}/> : <div className="showcase-service-photo-placeholder"><Scissors size={23}/></div>}
+        <div className="showcase-service-copy"><h3>{service.name}</h3>{service.description && <p>{service.description}</p>}
+          <div className="showcase-service-meta"><span><Clock3 size={14}/>{service.durationMinutes} min</span><strong>A partir de {money(Number(service.price))}</strong></div>
+          <button type="button" onClick={() => chooseService(service.id)}>Escolher serviço <CalendarDays size={15}/></button>
+        </div>
+      </article>)}</div> : <div className="entry-empty">O catálogo está sendo preparado. Volte em breve.</div>}
+      {context.professionals.length > 0 && <div className="showcase-team"><div className="entry-section-head"><span>02 / EQUIPE</span><h2>Quem cuida de você</h2></div><div className="entry-team-grid">{context.professionals.map((person) => <article className="entry-professional" key={person.id}><span><UserRound size={19}/></span><strong>{person.name}</strong></article>)}</div></div>}
+    </section>}
+
+    {tab === "portfolio" && <section className="entry-section showcase-tab-panel"><div className="entry-section-head"><span>02 / PORTFÓLIO</span><h2>Nosso trabalho</h2><p>Um pouco do cuidado e da criatividade deste espaço.</p></div>
+      {context.portfolio.length ? <div className="showcase-portfolio-public">{context.portfolio.map((item) => <figure key={item.id}><img src={item.imageUrl} alt={item.caption || "Trabalho do estabelecimento"}/>{item.caption && <figcaption>{item.caption}</figcaption>}</figure>)}</div> : <div className="showcase-empty-public"><Sparkles size={24}/><h3>Novidades em breve</h3><p>Este espaço está preparando uma seleção especial de trabalhos.</p></div>}
+    </section>}
+
+    {tab === "reviews" && <section className="entry-section showcase-tab-panel"><div className="entry-section-head"><span>03 / AVALIAÇÕES</span><h2>Experiências reais</h2><p>Relatos enviados após atendimentos concluídos.</p></div>
+      {context.reviews.count > 0 ? <><div className="showcase-rating-summary"><strong>{Number(context.reviews.average ?? 0).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})}</strong><span>{[1,2,3,4,5].map((n) => <Star key={n} size={16} fill={n <= Math.round(context.reviews.average ?? 0) ? "currentColor" : "none"}/>)}</span><small>{context.reviews.count} {context.reviews.count === 1 ? "avaliação verificada" : "avaliações verificadas"}</small></div><div className="showcase-review-list">{context.reviews.items.map((review,index) => <article key={index}><div className="showcase-review-stars">{[1,2,3,4,5].map((n) => <Star key={n} size={14} fill={n <= review.rating ? "currentColor" : "none"}/>)}</div>{review.body && <p>{review.body}</p>}<small>Atendimento concluído · {new Date(review.createdAt).toLocaleDateString("pt-BR")}</small></article>)}</div></> : <div className="showcase-empty-public"><ShieldCheck size={25}/><h3>As primeiras experiências estão a caminho</h3><p>Ainda não há avaliações publicadas. Só exibimos opiniões vinculadas a atendimentos reais e concluídos.</p></div>}
+    </section>}
+
+    {tab === "about" && <section className="entry-section showcase-tab-panel"><div className="entry-section-head"><span>04 / SOBRE</span><h2>Um espaço para você</h2></div>
+      {business.bio ? <p className="showcase-about-bio">{business.bio}</p> : <p className="showcase-about-bio">Conheça nossos serviços e profissionais. Será um prazer receber você.</p>}
+      <div className="showcase-about-details">{business.address && <div><MapPin size={18}/><span><strong>Localização</strong>{business.address}</span></div>}{(business.phone || business.whatsapp) && <div><Phone size={18}/><span><strong>Contato</strong>{business.whatsapp || business.phone}</span></div>}{business.isVerified && <div><ShieldCheck size={18}/><span><strong>Confiança</strong>Estabelecimento verificado pela ZORVIA</span></div>}</div>
+      {business.address && <a className="showcase-map-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(business.address)} target="_blank" rel="noreferrer">Ver localização no mapa <MapPin size={15}/></a>}
+    </section>}
+
+    <PublicBookingFlow token={token} services={context.services} professionals={context.professionals} timezone={business.timezone} loyaltyProgram={context.loyaltyProgram} initialServiceId={selectedServiceId}/>
+    <PublicQueueFlow token={token} services={context.services} professionals={context.professionals}/>
+    <footer className="entry-footer"><span>Uma experiência de relacionamento impulsionada por <strong>ZORVIA</strong></span><small>Informações e avaliações exibidas conforme os registros reais do estabelecimento.</small></footer>
+    <a href="#agendar" className="showcase-sticky-book"><CalendarDays size={17}/> Agendar</a>
+  </main>;
 }
