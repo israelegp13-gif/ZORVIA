@@ -49,6 +49,7 @@ language plpgsql set search_path = ''
 as $$
 declare current_count integer;
 begin
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(new.business_id::text, 0));
   select count(*) into current_count
   from public.business_portfolio_items
   where business_id = new.business_id;
