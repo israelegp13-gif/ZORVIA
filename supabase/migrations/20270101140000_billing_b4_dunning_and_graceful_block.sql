@@ -58,3 +58,52 @@ alter table public.internal_notifications
   check (entity_type = any (array['appointment','walk_in_queue','subscription']::text[]));
 
 grant select, insert, update on table public.internal_notifications to service_role;
+
+-- Bloqueio de escrita premium no banco: o tenant sem assinatura registrada
+-- permanece intocado; somente assinatura explicitamente past_due e fora da
+-- tolerância é bloqueada. SELECTs e histórico não são afetados.
+create or replace function private.business_billing_write_blocked(target_business_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1 from public.business_subscriptions s
+    where s.business_id = target_business_id
+      and s.status = 'past_due'
+      and s.past_due_since is not null
+      and s.past_due_since + make_interval(days => s.grace_period_days) <= now()
+  );
+$$;
+revoke all on function private.business_billing_write_blocked(uuid) from public, anon, authenticated;
+
+create or replace function private.enforce_appointment_billing_grace()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  target_business_id uuid;
+begin
+  target_business_id := case when tg_op = 'DELETE' then old.business_id else new.business_id end;
+  if private.business_billing_write_blocked(target_business_id) then
+    raise exception 'business_subscription_grace_expired'
+      using errcode = '42501',
+        detail = 'A leitura permanece disponível; operações premium de escrita aguardam a regularização.';
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$$;
+revoke all on function private.enforce_appointment_billing_grace() from public, anon, authenticated;
+
+drop trigger if exists appointments_billing_grace_guard on public.appointments;
+create trigger appointments_billing_grace_guard
+  before insert or update or delete on public.appointments
+  for each row execute function private.enforce_appointment_billing_grace();
+
+comment on function private.business_billing_write_blocked(uuid) is
+  'Retorna true somente para assinatura explicitamente past_due após o fim da tolerância; tenant sem assinatura não é bloqueado.';
