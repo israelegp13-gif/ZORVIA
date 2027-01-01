@@ -1,0 +1,16 @@
+begin;
+select plan(12);
+select has_table('public','business_public_profiles','public profile table exists');
+select has_table('public','business_portfolio_items','portfolio table exists');
+select has_table('public','business_review_invites','single-use review invitations exist');
+select has_table('public','business_reviews','verified review records exist');
+select has_column('public','services','photo_url','services support showcase photos');
+select has_function('public','public_business_review_context',array['text'],'public review context is an RPC');
+select has_function('public','public_submit_business_review',array['text','integer','text'],'public review submission is an RPC');
+select has_function('public','issue_business_review_invitation',array['uuid','uuid','text','uuid'],'review invitations require a privileged RPC');
+select ok(not has_table_privilege('anon','public.business_public_profiles','SELECT'),'anonymous users cannot query profile tables');
+select ok(not has_table_privilege('anon','public.business_portfolio_items','SELECT'),'anonymous users cannot query portfolio tables');
+select ok(not has_table_privilege('anon','public.business_reviews','SELECT'),'anonymous users cannot query review tables');
+select ok(not has_column_privilege('authenticated','public.business_public_profiles','is_verified','UPDATE'),'establishments cannot self-assign verification');
+select * from finish();
+rollback;
