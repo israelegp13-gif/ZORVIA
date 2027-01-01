@@ -131,8 +131,8 @@ export interface Database {
       };
       internal_notifications: {
         Row: { id: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in" | "billing_past_due" | "billing_recovered"; title: string; body: string; entity_type: "appointment" | "walk_in_queue" | "subscription"; entity_id: string; event_key: string; read_at: string | null; created_at: string };
-        Insert: { id?: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title: string; body: string; entity_type: "appointment" | "walk_in_queue"; entity_id: string; event_key: string; read_at?: string | null; created_at?: string };
-        Update: { id?: string; business_id?: string; recipient_user_id?: string; event_type?: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title?: string; body?: string; entity_type?: "appointment" | "walk_in_queue"; entity_id?: string; event_key?: string; read_at?: string | null; created_at?: string };
+        Insert: { id?: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in" | "billing_past_due" | "billing_recovered"; title: string; body: string; entity_type: "appointment" | "walk_in_queue" | "subscription"; entity_id: string; event_key: string; read_at?: string | null; created_at?: string };
+        Update: { id?: string; business_id?: string; recipient_user_id?: string; event_type?: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in" | "billing_past_due" | "billing_recovered"; title?: string; body?: string; entity_type?: "appointment" | "walk_in_queue" | "subscription"; entity_id?: string; event_key?: string; read_at?: string | null; created_at?: string };
         Relationships: [];
       };
     };
