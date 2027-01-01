@@ -1,0 +1,67 @@
+/* ZORVIA premium motion layer — transform/opacity only */
+.dashboard-hero{
+  position:relative;isolation:isolate;overflow:hidden;align-items:center;min-height:250px;
+  margin:0 0 24px;padding:30px 34px;border:1px solid rgba(184,168,245,.19);border-radius:18px;
+  background:radial-gradient(ellipse at 78% 38%,rgba(128,101,232,.25),transparent 38%),linear-gradient(120deg,#211b31 0%,#191526 55%,#28203d 100%);
+  box-shadow:0 22px 70px rgba(0,0,0,.18);
+}
+.dashboard-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(115deg,transparent 25%,rgba(255,255,255,.025) 50%,transparent 75%);pointer-events:none}
+.dashboard-hero-copy{position:relative;z-index:2;max-width:610px}
+.dashboard-hero .auth-kicker{display:flex;align-items:center;gap:8px;margin-bottom:13px}
+.dashboard-hero h1{font:750 clamp(30px,3.6vw,46px)/1.08 Manrope,sans-serif;letter-spacing:-.06em;margin:0 0 12px}
+.dashboard-hero h1 span{color:#B8A8F5}
+.dashboard-hero p{max-width:480px;margin:0;color:#C0BACF;font-size:12px;line-height:1.75}
+.dashboard-hero-meta{display:flex;align-items:center;gap:9px;margin-top:25px;color:#9B96A8;font-size:9px;font-weight:700;letter-spacing:.1em}
+.hero-live-dot{width:7px;height:7px;border-radius:50%;background:#8ED5A7;box-shadow:0 0 12px rgba(142,213,167,.7)}
+.hero-meta-divider{width:1px;height:12px;background:rgba(184,168,245,.25);margin:0 3px}
+.dashboard-hero-action{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;min-width:190px}
+.hero-orbit{position:absolute;width:170px;height:76px;border:1px solid rgba(184,168,245,.24);border-radius:50%;pointer-events:none}
+.hero-orbit-a{transform:rotate(-28deg)}.hero-orbit-b{transform:rotate(42deg);width:150px;height:150px;border-color:rgba(128,101,232,.22)}
+.hero-orbit-core{width:66px;height:66px;display:grid;place-items:center;border-radius:22px;transform:rotate(45deg);background:radial-gradient(circle at 30% 25%,#C9BEFF,#8065E8 55%,#34264F);box-shadow:0 0 50px rgba(128,101,232,.3);font:800 30px Manrope;color:white}
+.hero-orbit-core::first-letter{transform:rotate(-45deg)}
+.dashboard-hero-action .dashboard-primary{position:relative;z-index:2;margin-top:4px}
+.dashboard-stats{gap:14px;margin-bottom:24px}
+.stat-card{position:relative;overflow:hidden;min-height:164px;padding:20px 22px;border-radius:13px;background:linear-gradient(145deg,rgba(48,42,67,.78),rgba(29,25,41,.78));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:zorvia-rise-in .48s cubic-bezier(.2,.7,.2,1) both}
+.stat-card:nth-child(2){animation-delay:65ms}.stat-card:nth-child(3){animation-delay:130ms}
+.stat-card:after{content:"";position:absolute;right:-32px;top:-42px;width:112px;height:112px;border-radius:50%;border:1px solid rgba(184,168,245,.09);pointer-events:none}
+.stat-icon{width:36px;height:36px;border-radius:10px}
+.stat-value{font-size:32px;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.stat-skeleton{width:66px;height:32px;margin:1px 0 3px;border-radius:7px;background:rgba(184,168,245,.16);animation:zorvia-skeleton-pulse 1.1s ease-in-out infinite alternate}
+.dashboard-view{animation:zorvia-tab-in .28s cubic-bezier(.2,.7,.2,1) both}
+.dashboard-view .more-card,.dashboard-view .customer-row,.dashboard-view .customers-panel,.dashboard-view .billing-panel,.dashboard-view .loyalty-panel{animation:zorvia-rise-in .42s cubic-bezier(.2,.7,.2,1) both}
+.dashboard-view .more-card:nth-child(2),.dashboard-view .customer-row:nth-child(2){animation-delay:45ms}
+.dashboard-view .more-card:nth-child(3),.dashboard-view .customer-row:nth-child(3){animation-delay:90ms}
+.dashboard-view .more-card:nth-child(4),.dashboard-view .customer-row:nth-child(4){animation-delay:135ms}
+.dashboard-view .more-card:nth-child(n+5),.dashboard-view .customer-row:nth-child(n+5){animation-delay:180ms}
+.dashboard-primary,.dashboard-secondary,.more-card,.sidebar-link,.bottom-nav-item,.logout-button,.customer-open,.visit-payment-button,.visit-reverse-button{transition:transform .16s ease,opacity .16s ease}
+.dashboard-primary:active,.dashboard-secondary:active,.more-card:active,.bottom-nav-item:active,.logout-button:active,.customer-open:active,.visit-payment-button:active,.visit-reverse-button:active{transform:scale(.97)}
+.dashboard-primary:hover:not(:disabled),.dashboard-secondary:hover:not(:disabled){transform:translateY(-1px)}
+.dashboard-bottom-nav{isolation:isolate}
+.completion-stamp{position:absolute;z-index:4;right:24px;top:18px;display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid rgba(142,213,167,.3);border-radius:999px;background:rgba(32,62,48,.88);color:#B9E8C8;font-size:9px;font-weight:800;letter-spacing:.08em;animation:zorvia-stamp .42s cubic-bezier(.2,.8,.2,1) both}
+@keyframes zorvia-rise-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+@keyframes zorvia-tab-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes zorvia-stamp{0%{opacity:0;transform:translateY(-7px) scale(.94)}65%{opacity:1;transform:translateY(1px) scale(1.02)}100%{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes zorvia-skeleton-pulse{from{opacity:.42}to{opacity:.9}}
+@media(max-width:650px){
+ .dashboard-hero{min-height:230px;align-items:flex-start;padding:24px 20px 22px;margin-bottom:18px;border-radius:15px}
+ .dashboard-hero-copy{max-width:100%}
+ .dashboard-hero h1{max-width:300px;font-size:31px}
+ .dashboard-hero p{max-width:310px;font-size:11px}
+ .dashboard-hero-meta{margin-top:18px;flex-wrap:wrap;font-size:8px}
+ .dashboard-hero-action{position:absolute;right:-24px;bottom:12px;min-width:140px;opacity:.92;transform:scale(.78);transform-origin:bottom right}
+ .dashboard-hero-action .dashboard-primary{display:none}
+ .hero-orbit-core{width:58px;height:58px}
+ .dashboard-stats{gap:8px}
+ .stat-card{min-height:142px;padding:12px 10px;border-radius:11px}
+ .stat-value{font-size:23px}
+ .dashboard-bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));padding:7px 6px calc(7px + env(safe-area-inset-bottom));border:1px solid rgba(184,168,245,.2);border-radius:18px;background:rgba(31,26,45,.78);box-shadow:0 12px 38px rgba(0,0,0,.36);backdrop-filter:blur(24px) saturate(145%);-webkit-backdrop-filter:blur(24px) saturate(145%)}
+ .bottom-nav-item{min-height:47px;border-radius:12px}
+ .bottom-nav-item.active{background:rgba(128,101,232,.22);color:#E3DCFF}
+ .completion-stamp{right:12px;top:12px;padding:7px 9px;font-size:8px}
+}
+@media(min-width:651px){.dashboard-bottom-nav{display:none}}
+@media(prefers-reduced-motion:reduce){
+ .stat-card,.dashboard-view .more-card,.dashboard-view .customer-row,.dashboard-view .customers-panel,.dashboard-view .billing-panel,.dashboard-view .loyalty-panel{animation:none!important}
+ .stat-skeleton{animation:none;opacity:.65}
+ .dashboard-primary,.dashboard-secondary,.more-card,.sidebar-link,.bottom-nav-item,.logout-button,.customer-open,.visit-payment-button,.visit-reverse-button{transition:none}
+}
