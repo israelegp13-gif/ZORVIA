@@ -54,10 +54,38 @@ Deno.serve(async (request) => {
   if (!subscription) return json({ code: "subscription_not_found", message: "Nenhuma assinatura foi encontrada para este estabelecimento." }, 404);
 
   const apiKey = Deno.env.get("ASAAS_API_KEY");
-  const hasExternalSubscription = subscription.provider === "asaas" && !!subscription.provider_subscription_id;
+  let providerSubscriptionId = subscription.provider_subscription_id as string | null;
+  // B3 may have received CHECKOUT_PAID before Asaas exposed the recurring ID in
+  // its payload. Recover only through the exact persisted externalReference.
+  if (subscription.provider === "asaas" && !providerSubscriptionId && apiKey) {
+    const { data: latestSession, error: sessionLookupError } = await admin.from("billing_checkout_sessions")
+      .select("id,external_reference,provider_subscription_id")
+      .eq("business_id", body.businessId).eq("provider", "asaas")
+      .in("status", ["paid", "pending"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (sessionLookupError) return json({ code: "checkout_session_lookup_failed" }, 500);
+    providerSubscriptionId = latestSession?.provider_subscription_id ?? null;
+    if (!providerSubscriptionId && latestSession?.external_reference) {
+      const lookup = await asaasRequest("/subscriptions?externalReference=" + encodeURIComponent(latestSession.external_reference) + "&limit=10", apiKey);
+      const rows = Array.isArray(lookup.data) ? lookup.data as { id?: string; externalReference?: string }[] : [];
+      const exact = rows.filter((row) => row.externalReference === latestSession.external_reference && typeof row.id === "string");
+      if (exact.length > 1) return json({ code: "asaas_subscription_ambiguous", message: "Encontramos mais de uma recorrência para esta referência. O suporte precisa revisar o vínculo antes de alterar a cobrança." }, 409);
+      if (exact.length === 1) providerSubscriptionId = exact[0].id!;
+    }
+    if (providerSubscriptionId) {
+      const [{ error: subscriptionLinkError }, { error: sessionLinkError }] = await Promise.all([
+        admin.from("business_subscriptions").update({ provider_subscription_id: providerSubscriptionId })
+          .eq("id", subscription.id).eq("business_id", body.businessId),
+        latestSession ? admin.from("billing_checkout_sessions").update({ provider_subscription_id: providerSubscriptionId })
+          .eq("id", latestSession.id).eq("business_id", body.businessId) : Promise.resolve({ error: null }),
+      ]);
+      if (subscriptionLinkError || sessionLinkError) return json({ code: "asaas_subscription_link_failed" }, 500);
+    }
+  }
+  const hasExternalSubscription = subscription.provider === "asaas" && !!providerSubscriptionId;
   const callAsaas = async (method: string, data?: Record<string, unknown>) => {
     if (!apiKey) throw new Error("asaas_sandbox_not_configured");
-    return asaasRequest("/subscriptions/" + encodeURIComponent(subscription.provider_subscription_id!), apiKey, method, data);
+    if (!providerSubscriptionId) throw new Error("asaas_subscription_not_linked");
+    return asaasRequest("/subscriptions/" + encodeURIComponent(providerSubscriptionId), apiKey, method, data);
   };
 
   try {
@@ -73,7 +101,7 @@ Deno.serve(async (request) => {
         }
       }
       if (!hasExternalSubscription) return json({ payments: [], source: "local", message: "O histórico detalhado aparecerá quando houver cobranças vinculadas a uma assinatura externa." });
-      const payload = await asaasRequest("/subscriptions/" + encodeURIComponent(subscription.provider_subscription_id!) + "/payments?limit=50", apiKey ?? "", "GET");
+      const payload = await asaasRequest("/subscriptions/" + encodeURIComponent(providerSubscriptionId!) + "/payments?limit=50", apiKey ?? "", "GET");
       const rows = Array.isArray(payload.data) ? payload.data as AsaasPayment[] : [];
       const payments = rows.map((payment) => ({
         id: payment.id ?? "", status: payment.status ?? "UNKNOWN",
