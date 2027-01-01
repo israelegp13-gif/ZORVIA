@@ -113,7 +113,6 @@ create policy business_media_insert_manager
   on storage.objects for insert to authenticated
   with check (
     bucket_id = 'business-media'
-    and (storage.foldername(name))[1] = (select (auth.jwt()->>'sub'))
     and private.has_business_role(((storage.foldername(name))[1])::uuid, array['owner','admin','manager'])
   );
 create policy business_media_delete_manager
@@ -131,7 +130,10 @@ language plpgsql security definer set search_path = ''
 as $$
 declare v_customer_id uuid;
 begin
-  if p_created_by is null or not private.has_business_role(p_business_id, array['owner','admin','manager'], p_created_by) then
+  if p_created_by is null or not exists (
+    select 1 from public.business_members bm
+    where bm.business_id=p_business_id and bm.user_id=p_created_by and bm.role in ('owner','admin','manager')
+  ) then
     raise exception 'business_review_manager_required' using errcode = '42501';
   end if;
   if p_token_hash !~ '^[a-f0-9]{64}$' then
