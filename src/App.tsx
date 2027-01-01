@@ -171,6 +171,7 @@ function AuthScreen({ onAuthenticated }: { onAuthenticated: (session: Session) =
         </div>
       </section>
     </main>
+  );
 }
 
 function BusinessSetup({ session, onCreated, onSignOut }: { session: Session; onCreated: (business: Business) => void; onSignOut: () => void }) {
