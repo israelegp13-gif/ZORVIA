@@ -2,7 +2,10 @@ import { getSupabaseClient } from "./supabase";
 const publishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 type PublicEntryAction =
   | { action: "context" | "envelope-context" | "friend-context" | "friend-issue"; token: string }
-  | { action: "issue" | "revoke"; businessId: string }
+  | { action: "issue" | "revoke" | "media-init"; businessId: string }
+  | { action: "review-issue"; businessId: string; appointmentId: string }
+  | { action: "review-context"; token: string }
+  | { action: "review-submit"; token: string; rating: number; body: string }
   | { action: "availability" | "envelope-availability" | "friend-availability"; token: string; serviceId: string; professionalId: string | null; day: string }
   | { action: "book" | "envelope-book" | "friend-book"; token: string; serviceId: string; professionalId: string | null; startsAt: string; customerName: string; whatsapp: string; bookingConsent: true; loyaltyConsent: boolean; marketingConsent: boolean; reminderConsent: boolean; idempotencyKey: string }
   | { action: "queue"; token: string; serviceId: string; professionalId: string | null; customerName: string; whatsapp: string; queueConsent: true; idempotencyKey: string };

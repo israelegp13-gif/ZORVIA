@@ -73,6 +73,20 @@ Deno.serve(async (request) => {
       if (!data) return json({ error: "Envelope indisponível ou já utilizado." }, 404);
       return json(data);
     }
+    if (body.action === "review-context") {
+      if (!validToken(body.token)) return json({ error: "Convite de avaliação indisponível ou expirado." }, 404);
+      const { data, error } = await admin.rpc("public_business_review_context", { p_token_hash: await sha256(body.token) });
+      if (error) return json({ error: "Não foi possível carregar o convite de avaliação." }, 503);
+      if (!data) return json({ error: "Este convite expirou ou já foi utilizado." }, 404);
+      return json(data);
+    }
+    if (body.action === "review-submit") {
+      if (!validToken(body.token) || !Number.isInteger(body.rating) || body.rating < 1 || body.rating > 5 || (body.body !== undefined && (typeof body.body !== "string" || body.body.length > 1000))) return json({ error: "Confira a nota e o comentário." }, 400);
+      const { data, error } = await admin.rpc("public_submit_business_review", { p_token_hash: await sha256(body.token), p_rating: body.rating, p_body: typeof body.body === "string" ? body.body.trim() : "" });
+      if (error) return json({ error: "Não foi possível registrar sua avaliação." }, 503);
+      if (!data) return json({ error: "Este convite expirou, já foi utilizado ou o atendimento não está mais elegível." }, 409);
+      return json({ submitted: true });
+    }
     if (body.action === "context") {
       if (!validToken(body.token)) return json({ error: "Link indisponível ou revogado." }, 404);
       const { data, error } = await admin.rpc("public_entry_context", { p_token_hash: await sha256(body.token) });
@@ -176,6 +190,28 @@ Deno.serve(async (request) => {
     if (!user) return json({ error: "Acesso não autorizado." }, 403);
     const businessId = typeof body.businessId === "string" ? body.businessId : "";
     if (!uuid(businessId)) return json({ error: "Dados inválidos." }, 400);
+    if (body.action === "media-init") {
+      const { data: member, error: memberError } = await admin.from("business_members").select("role").eq("business_id", businessId).eq("user_id", user.id).maybeSingle();
+      if (memberError || !member || !["owner", "admin", "manager"].includes(member.role)) return json({ error: "Somente a gestão do estabelecimento pode enviar imagens." }, 403);
+      const { error: bucketError } = await admin.storage.getBucket("business-media");
+      if (bucketError) {
+        const { error: createError } = await admin.storage.createBucket("business-media", { public: true, fileSizeLimit: 8 * 1024 * 1024, allowedMimeTypes: ["image/jpeg", "image/png", "image/webp"] });
+        if (createError && !/already exists/i.test(createError.message)) return json({ error: "Não foi possível preparar o envio seguro de imagens." }, 503);
+      }
+      return json({ ready: true, maxBytes: 8 * 1024 * 1024, allowedTypes: ["image/jpeg", "image/png", "image/webp"] });
+    }
+    if (body.action === "review-issue") {
+      if (!uuid(body.appointmentId)) return json({ error: "Atendimento inválido." }, 400);
+      const raw = token();
+      const { error } = await admin.rpc("issue_business_review_invitation", { p_business_id: businessId, p_appointment_id: body.appointmentId, p_token_hash: await sha256(raw), p_created_by: user.id });
+      if (error?.message?.includes("business_review_manager_required")) return json({ error: "Você não tem permissão para convidar avaliações." }, 403);
+      if (error?.message?.includes("business_review_requires_completed_visit")) return json({ error: "A avaliação só pode ser solicitada após um atendimento concluído e não estornado." }, 409);
+      if (error?.message?.includes("business_review_already_submitted")) return json({ error: "Este atendimento já recebeu uma avaliação." }, 409);
+      if (error) return json({ error: "Não foi possível gerar o convite de avaliação." }, 503);
+      const publicOrigin = request.headers.get("x-zorvia-origin");
+      if (!publicOrigin || !publicOrigin.startsWith("https://")) return json({ error: "Origem pública não configurada." }, 503);
+      return json({ url: new URL("/avaliar/" + raw, publicOrigin).toString() });
+    }
     if (body.action === "issue") {
       const raw = token();
       const { error } = await admin.rpc("issue_business_entry_link", { p_business_id: businessId, p_token_hash: await sha256(raw), p_created_by: user.id });
