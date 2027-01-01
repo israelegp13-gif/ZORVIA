@@ -104,6 +104,12 @@ export default function AgendaPanel({ businessId, userId, onCompleted }: { busin
   const busiestDay = Math.max(1, ...weekCounts);
 
   useEffect(() => {
+    const refreshAgenda = () => setRefreshKey((value) => value + 1);
+    window.addEventListener("zorvia:agenda-refresh", refreshAgenda);
+    return () => window.removeEventListener("zorvia:agenda-refresh", refreshAgenda);
+  }, []);
+
+  useEffect(() => {
     let active = true;
     async function load() {
       setLoading(true);
