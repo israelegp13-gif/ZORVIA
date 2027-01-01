@@ -110,7 +110,17 @@ Deno.serve(async (request) => {
       ]);
       if (currentPlanError || targetPlanError || !targetPlan) return json({ code: "plan_lookup_failed" }, 500);
       const mode = getPlanChangeMode(Number(currentPlan.sort_order), Number(targetPlan.sort_order));
-      if (mode === "unchanged") return json({ ok: true, mode, message: "Este já é o plano atual." });
+      if (mode === "unchanged") {
+        if (subscription.pending_plan_code) {
+          if (hasExternalSubscription) await callAsaas("PUT", { value: Number(currentPlan.amount_cents) / 100 });
+          const { error } = await admin.from("business_subscriptions").update({
+            pending_plan_code: null, pending_plan_effective_at: null,
+          }).eq("id", subscription.id).eq("business_id", body.businessId);
+          if (error) throw new Error("pending_downgrade_cancel_failed");
+          return json({ ok: true, mode, message: "Downgrade cancelado; seu plano atual foi mantido." });
+        }
+        return json({ ok: true, mode, message: "Este já é o plano atual." });
+      }
       if (hasExternalSubscription) await callAsaas("PUT", { value: Number(targetPlan.amount_cents) / 100 });
       if (mode === "immediate_upgrade") {
         const { error } = await admin.from("business_subscriptions").update({
