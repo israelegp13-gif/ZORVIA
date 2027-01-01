@@ -10,9 +10,9 @@ export interface Database {
         Relationships: [];
       };
       business_subscriptions: {
-        Row: { id: string; business_id: string; plan_code: "essencial" | "profissional" | "premium"; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; currency: "BRL"; billing_interval: "month"; trial_started_at: string | null; trial_ends_at: string | null; current_period_starts_at: string; current_period_ends_at: string; past_due_since: string | null; canceled_at: string | null; provider: "asaas" | "mercadopago" | "stripe" | null; provider_customer_id: string | null; provider_subscription_id: string | null; created_by: string; created_at: string; updated_at: string };
-        Insert: { business_id: string; plan_code: "essencial" | "profissional" | "premium"; status?: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; created_by: string };
-        Update: { status?: "trial" | "active" | "past_due" | "canceled"; provider?: "asaas" | "mercadopago" | "stripe" | null; provider_customer_id?: string | null; provider_subscription_id?: string | null };
+        Row: { id: string; business_id: string; plan_code: "essencial" | "profissional" | "premium"; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; currency: "BRL"; billing_interval: "month"; trial_started_at: string | null; trial_ends_at: string | null; current_period_starts_at: string; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number; canceled_at: string | null; provider: "asaas" | "mercadopago" | "stripe" | null; provider_customer_id: string | null; provider_subscription_id: string | null; created_by: string; created_at: string; updated_at: string };
+        Insert: { business_id: string; plan_code: "essencial" | "profissional" | "premium"; status?: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; created_by: string; grace_period_days?: number };
+        Update: { status?: "trial" | "active" | "past_due" | "canceled"; grace_period_days?: number; provider?: "asaas" | "mercadopago" | "stripe" | null; provider_customer_id?: string | null; provider_subscription_id?: string | null };
         Relationships: [];
       };
       billing_checkout_sessions: {
@@ -130,7 +130,7 @@ export interface Database {
         Relationships: [];
       };
       internal_notifications: {
-        Row: { id: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title: string; body: string; entity_type: "appointment" | "walk_in_queue"; entity_id: string; event_key: string; read_at: string | null; created_at: string };
+        Row: { id: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in" | "billing_past_due" | "billing_recovered"; title: string; body: string; entity_type: "appointment" | "walk_in_queue" | "subscription"; entity_id: string; event_key: string; read_at: string | null; created_at: string };
         Insert: { id?: string; business_id: string; recipient_user_id: string; event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title: string; body: string; entity_type: "appointment" | "walk_in_queue"; entity_id: string; event_key: string; read_at?: string | null; created_at?: string };
         Update: { id?: string; business_id?: string; recipient_user_id?: string; event_type?: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in"; title?: string; body?: string; entity_type?: "appointment" | "walk_in_queue"; entity_id?: string; event_key?: string; read_at?: string | null; created_at?: string };
         Relationships: [];
