@@ -1,8 +1,8 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { asaasDate, canReactivate, getPlanChangeMode } from "./policy.ts";
 
-Deno.test("upgrade is effective immediately", () => assertEquals(getPlanChangeMode(2, 1), "immediate_upgrade"));
-Deno.test("downgrade is scheduled for next renewal", () => assertEquals(getPlanChangeMode(1, 3), "next_renewal_downgrade"));
+Deno.test("upgrade is effective immediately", () => assertEquals(getPlanChangeMode(1, 3), "immediate_upgrade"));
+Deno.test("downgrade is scheduled for next renewal", () => assertEquals(getPlanChangeMode(3, 1), "next_renewal_downgrade"));
 Deno.test("same plan is unchanged", () => assertEquals(getPlanChangeMode(2, 2), "unchanged"));
 Deno.test("reactivation only while paid period remains", () => {
   const now = Date.parse("2027-01-01T12:00:00.000Z");
