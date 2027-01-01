@@ -1,10 +1,12 @@
 begin;
-select plan(15);
+select plan(17);
 
 select has_column('public','business_subscriptions','grace_period_days','assinatura possui tolerância configurável');
 select is((select column_default from information_schema.columns where table_schema='public' and table_name='business_subscriptions' and column_name='grace_period_days'),'7','tolerância padrão de sete dias');
 select ok((select relrowsecurity from pg_class where oid='public.internal_notifications'::regclass),'RLS permanece habilitado nas notificações');
 select has_trigger('public','appointments','appointments_billing_grace_guard','operações de agenda possuem bloqueio gracioso no banco');
+select has_trigger('public','walk_in_queue','walk_in_queue_billing_grace_guard','fila pública respeita bloqueio gracioso');
+select has_trigger('public','appointment_reminder_queue','appointment_reminder_queue_billing_grace_guard','fila de lembretes premium respeita bloqueio gracioso');
 select ok(has_table_privilege('service_role','public.internal_notifications','SELECT,INSERT,UPDATE'),'service_role pode emitir avisos internos');
 select ok(not has_table_privilege('authenticated','public.internal_notifications','INSERT'),'cliente não cria avisos de cobrança');
 
