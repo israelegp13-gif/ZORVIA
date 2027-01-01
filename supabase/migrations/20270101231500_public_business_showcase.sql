@@ -43,6 +43,26 @@ create table if not exists public.business_portfolio_items (
   constraint business_portfolio_items_caption_length check (char_length(caption) <= 180),
   constraint business_portfolio_items_sort_order check (sort_order between 0 and 500)
 );
+create or replace function private.enforce_business_portfolio_limit()
+returns trigger
+language plpgsql set search_path = ''
+as $$
+declare current_count integer;
+begin
+  select count(*) into current_count
+  from public.business_portfolio_items
+  where business_id = new.business_id;
+  if current_count >= 20 then
+    raise exception 'business_portfolio_limit_reached' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.enforce_business_portfolio_limit() from public, anon, authenticated;
+create trigger business_portfolio_limit_before_insert
+  before insert on public.business_portfolio_items
+  for each row execute function private.enforce_business_portfolio_limit();
+
 create index if not exists business_portfolio_items_public_order_idx
   on public.business_portfolio_items (business_id, sort_order, created_at)
   where is_published = true;
