@@ -4,7 +4,7 @@ import { getSupabaseClient } from "./lib/supabase";
 
 type PlanCode = "essencial" | "profissional" | "premium";
 type Plan = { code: PlanCode; name: string; amount_cents: number; trial_days: number; sort_order: number; features: Record<string, boolean> };
-type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number; cancel_at_period_end: boolean; cancellation_scheduled_at: string | null; pending_plan_code: PlanCode | null; pending_plan_effective_at: string | null };
+type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number; cancel_at_period_end: boolean; cancellation_scheduled_at: string | null; pending_plan_code: PlanCode | null; pending_plan_effective_at: string | null; provider: "asaas" | "mercadopago" | "stripe" | null };
 type BillingPayment = { id: string; status: string; amountCents: number; dueDate: string | null; paidAt: string | null; invoiceUrl: string | null; description: string };
 type PaymentMethod = "credit_card" | "boleto_pix";
 const featureLabels: Record<string, string> = { loyalty: "Fidelidade e relacionamento", appointments: "Agenda inteligente", public_qr: "Entrada pública por QR", whatsapp_reminders: "Lembretes por WhatsApp", reactivation: "Campanhas de reativação" };
@@ -58,7 +58,7 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
       const supabase = getSupabaseClient();
       const [planResult, subscriptionResult] = await Promise.all([
         supabase.from("subscription_plans").select("code,name,amount_cents,trial_days,sort_order,features").eq("is_active", true).order("sort_order"),
-        supabase.from("business_subscriptions").select("id,plan_code,status,amount_cents,trial_ends_at,current_period_ends_at,past_due_since,grace_period_days,cancel_at_period_end,cancellation_scheduled_at,pending_plan_code,pending_plan_effective_at").eq("business_id", businessId).in("status", ["trial", "active", "past_due", "canceled"]).order("created_at", { ascending: false }).limit(1),
+        supabase.from("business_subscriptions").select("id,plan_code,status,amount_cents,trial_ends_at,current_period_ends_at,past_due_since,grace_period_days,cancel_at_period_end,cancellation_scheduled_at,pending_plan_code,pending_plan_effective_at,provider").eq("business_id", businessId).in("status", ["trial", "active", "past_due", "canceled"]).order("created_at", { ascending: false }).limit(1),
       ]);
       if (planResult.error) throw planResult.error;
       if (subscriptionResult.error) throw subscriptionResult.error;
@@ -141,6 +141,9 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   const cancellationComplete = !!subscription?.cancel_at_period_end && !!cancellationEnd && new Date(cancellationEnd).getTime() <= Date.now();
   const activeSubscription = !!subscription && subscription.status !== "canceled" && !cancellationComplete;
   const currentPlan = plans.find((plan) => plan.code === subscription?.plan_code);
+  const selectedPlanDetails = plans.find((plan) => plan.code === selectedPlan);
+  const currentPlanDetails = plans.find((plan) => plan.code === subscription?.plan_code);
+  const planChangeIsUpgrade = !!selectedPlanDetails && !!currentPlanDetails && selectedPlanDetails.sort_order > currentPlanDetails.sort_order;
   return (
     <section className="billing-panel" id="assinatura">
       <div className="billing-heading">
