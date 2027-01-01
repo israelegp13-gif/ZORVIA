@@ -39,3 +39,5 @@
 .walkin-modal{background:#211b31;border-color:rgba(184,168,245,.2)}.walkin-modal-head h3{color:#f4f0fb}.walkin-modal-customer,.walkin-modal-hint{color:#aaa3b7}.walkin-modal>label{color:#ded8e9}.walkin-modal input,.walkin-modal select,.walkin-modal textarea{background:#171321;border-color:rgba(184,168,245,.2);color:#f4f0fb}
 @keyframes walkin-slide-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}@keyframes walkin-checkin-handoff{0%{opacity:.7;transform:translateX(12px)}100%{opacity:1;transform:translateX(0)}}@keyframes walkin-check-draw{to{stroke-dashoffset:0}}@keyframes walkin-skeleton{from{opacity:.4}to{opacity:.82}}
 @media(prefers-reduced-motion:reduce){.walkin-item,.walkin-actions button,.walkin-call-next{transition:none!important}.walkin-item,.walkin-check-draw,.walkin-skeleton i{animation:none!important}.walkin-check-draw{stroke-dashoffset:0}}
+
+@media(prefers-reduced-motion:reduce){.walkin-item.just-checked-in{animation:walkin-reduced-fade 140ms ease-out both!important}.walkin-check-draw{animation:none!important;stroke-dashoffset:0}@keyframes walkin-reduced-fade{from{opacity:0}to{opacity:1}}}
