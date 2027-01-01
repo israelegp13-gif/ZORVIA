@@ -256,8 +256,7 @@ as $$
       'name', b.name, 'logoUrl', b.logo_url, 'coverUrl', b.cover_url,
       'timezone', b.timezone, 'specialty', coalesce(nullif(p.specialty,''), b.segment, ''),
       'bio', coalesce(p.bio,''), 'isVerified', coalesce(p.is_verified,false),
-      'address', nullif(concat_ws(', ', b.address_line, b.city, b.state), ''),
-      'phone', b.phone, 'whatsapp', b.whatsapp
+      'address', nullif(concat_ws(', ', b.address_line, b.city, b.state), '')
     ),
     'services', coalesce((
       select jsonb_agg(jsonb_build_object(
