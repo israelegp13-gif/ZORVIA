@@ -3,9 +3,9 @@ const SHELL_URLS = [
   "/",
   "/index.html",
   "/manifest.webmanifest",
-  "/icons/icon-192.svg",
-  "/icons/icon-512.svg",
-  "/icons/icon-maskable.svg"
+  "/icons/icon-192.png",
+  "/icons/icon-512.png",
+  "/icons/icon-maskable-512.png"
 ];
 const API_PATHS = [
   "/rest/v1/", "/auth/v1/", "/functions/v1/", "/storage/v1/",
