@@ -208,7 +208,6 @@ Deno.serve(async (request) => {
       if (existingSubscription) {
         const activationPatch: Record<string, unknown> = {
           status: "active", past_due_since: null, canceled_at: null,
-          plan_code: session.plan_code, amount_cents: session.amount_cents,
           provider_customer_id: customerId ?? session.provider_customer_id,
         };
         if (resolvedSubscriptionId) activationPatch.provider_subscription_id = resolvedSubscriptionId;
