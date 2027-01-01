@@ -530,7 +530,14 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
       setSelectedCustomer(null);
       setNotice("Dados da cliente atualizados com sucesso.");
     } catch (updateError) {
-      setError(updateError instanceof Error ? updateError.message : "Não foi p
+      setError(updateError instanceof Error ? updateError.message : "Não foi possível atualizar a cliente.");
+    } finally { setBusy(false); }
+  }
+
+  const term = query.trim().toLocaleLowerCase("pt-BR");
+  const filtered = customers.filter((item) => item.full_name.toLocaleLowerCase("pt-BR").includes(term) || (item.phone ?? "").toLowerCase().includes(term) || (item.email ?? "").toLocaleLowerCase("pt-BR").includes(term));
+
+
   return (
     <main className="dashboard-shell">
       <header className="dashboard-topbar">
@@ -549,8 +556,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
           <button type="button" className={activeSection === "agenda" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("agenda")}><CalendarDays size={17} /> Agenda</button>
           <button type="button" className={activeSection === "customers" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("customers")}><Users size={17} /> Clientes <span>{customers.length}</span></button>
           <button type="button" className={activeSection === "loyalty" ? "sidebar-link active" : "sidebar-link"} onClick={() => setActiveSection("loyalty")}><Gift size={17} /> Fidelidade</button>
-          <div className="sidebar-divider" />
-          <div className="sidebar-label">OPERAÇÃO</div>
+          <div className="sidebar-divider" /><div className="sidebar-label">OPERAÇÃO</div>
           <div className="sidebar-static"><Scissors size={17} /> Serviços <span>{serviceCount}</span></div>
           <div className="sidebar-static"><Users size={17} /> Equipe <span>{professionalCount}</span></div>
           <button type="button" className={activeSection === "more" ? "sidebar-link active" : "sidebar-link"} onClick={() => { setActiveSection("more"); setMoreSection("menu"); }}><Menu size={17} /> Mais</button>
@@ -565,8 +571,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
               <article className="stat-card"><span className="stat-icon"><Scissors size={18} /></span><div className="stat-value">{loading ? "—" : serviceCount}</div><div className="stat-label">Serviços ativos</div><small>Catálogo configurado</small></article>
               <article className="stat-card"><span className="stat-icon"><UserPlus size={18} /></span><div className="stat-value">{loading ? "—" : professionalCount}</div><div className="stat-label">Profissionais</div><small>Equipe cadastrada</small></article>
             </div>
-            <WalkInQueuePanel businessId={business.id} userId={session.user.id} />
-            <ReminderPreparationPanel businessId={business.id} />
+            <WalkInQueuePanel businessId={business.id} userId={session.user.id} /><ReminderPreparationPanel businessId={business.id} />
             <p className="dashboard-disclaimer">Os indicadores mostram apenas informações registradas neste estabelecimento.</p>
           </>}
           {activeSection === "agenda" && <section className="dashboard-view"><div className="dashboard-view-heading"><div><div className="auth-kicker">ROTINA DO ESTABELECIMENTO</div><h1>Agenda</h1><p>Organize horários, atendimentos e disponibilidade da equipe.</p></div></div><AgendaPanel businessId={business.id} userId={session.user.id} onCompleted={() => setLoyaltyRefreshKey((value) => value + 1)} /></section>}
@@ -666,14 +671,6 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
         <button type="button" className={activeSection === "loyalty" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => setActiveSection("loyalty")}><Gift size={20}/><span>Fidelidade</span></button>
         <button type="button" className={activeSection === "more" ? "bottom-nav-item active" : "bottom-nav-item"} onClick={() => { setActiveSection("more"); setMoreSection("menu"); }}><Menu size={20}/><span>Mais</span></button>
       </nav>
-    </main>
-  );            </div>}
-              </section>
-            </section>
-          </div>}
-          <p className="dashboard-disclaimer">Os indicadores e o histórico mostram apenas informações registradas neste estabelecimento. Cada atendimento é salvo com a data, o serviço e os detalhes informados.</p>
-        </section>
-      </div>
     </main>
   );
 }
