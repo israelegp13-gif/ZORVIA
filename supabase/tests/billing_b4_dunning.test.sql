@@ -33,7 +33,7 @@ select set_config('request.jwt.claim.sub','b4000000-0000-4000-8000-000000000001'
 select set_config('request.jwt.claims','{"sub":"b4000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select ok(public.business_feature_enabled('b4000000-0000-4000-8000-000000000010','whatsapp_reminders'),'premium segue liberado dentro dos sete dias');
 select throws_ok(
- $select public.business_feature_enabled('b4000000-0000-4000-8000-000000000011','whatsapp_reminders')$,
+ 'select public.business_feature_enabled(''b4000000-0000-4000-8000-000000000011'',''whatsapp_reminders'')',
  '42501',null,'isolamento impede consultar entitlement de outro tenant'
 );
 select set_config('request.jwt.claim.sub','b4000000-0000-4000-8000-000000000002',true);
