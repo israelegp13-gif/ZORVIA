@@ -4,7 +4,7 @@ import { getSupabaseClient } from "./lib/supabase";
 
 type NotificationRecord = {
   id: string;
-  event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in";
+  event_type: "new_appointment" | "appointment_cancelled" | "appointment_rescheduled" | "appointment_check_in" | "queue_check_in" | "billing_past_due" | "billing_recovered";
   title: string;
   body: string;
   read_at: string | null;
