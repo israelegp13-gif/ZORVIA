@@ -91,7 +91,7 @@ Deno.serve(async (request) => {
       const accessUntil = subscription.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_ends_at;
       if (!canReactivate(accessUntil)) return json({ code: "paid_period_expired", message: "O período pago terminou. Inicie uma nova assinatura para voltar a usar os recursos premium." }, 409);
       if (hasExternalSubscription) {
-        const nextDueDate = asaasDate(accessUntil);
+        const nextDueDate = asaasDate(new Date(Date.parse(accessUntil) + 86400000).toISOString());
         await callAsaas("PUT", { status: "ACTIVE", nextDueDate });
       }
       const { error } = await admin.from("business_subscriptions").update({
