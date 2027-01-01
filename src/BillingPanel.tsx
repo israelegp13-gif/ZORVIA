@@ -149,7 +149,7 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
       </div>
       {loading ? <div className="billing-loading"><LoaderCircle className="spin" size={18} /> Carregando planos...</div> : <>
         {activeSubscription && <div className="billing-current">
-          <div><span className="billing-current-label">SUA ASSINATURA</span><strong>{currentPlan?.name ?? subscription.plan_code}</strong><small>{statusLabels[subscription.status]} · {money(subscription.amount_cents)}/mês</small></div>
+          <div><span className="billing-current-label">SUA ASSINATURA</span><strong>{currentPlan?.name ?? subscription.plan_code}</strong><small>{subscription.cancel_at_period_end ? (cancellationComplete ? statusLabels.canceled : "Cancelamento agendado") : statusLabels[subscription.status]} · {money(subscription.amount_cents)}/mês</small></div>
           <div className="billing-trial-date"><small>{subscription.status === "trial" ? "Avaliação até" : subscription.cancel_at_period_end ? "Acesso até" : "Próxima cobrança"}</small><strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(subscription.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_ends_at))}</strong></div>
         </div>}
         {subscription?.status === "past_due" && subscription.past_due_since && (() => {
