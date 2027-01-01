@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(15);
 
 select has_column('public','business_subscriptions','grace_period_days','assinatura possui tolerância configurável');
 select is((select column_default from information_schema.columns where table_schema='public' and table_name='business_subscriptions' and column_name='grace_period_days'),'7','tolerância padrão de sete dias');
