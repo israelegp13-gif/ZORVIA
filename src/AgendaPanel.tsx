@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, ShieldCheck, X } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock3, Plus, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { getSupabaseClient } from "./lib/supabase";
 import "./agenda.css";
 
@@ -92,9 +92,22 @@ export default function AgendaPanel({ businessId, userId, onCompleted }: { busin
 
   const firstDay = view === "week" ? mondayOf(anchorDay) : anchorDay;
   const days = useMemo(() => Array.from({ length: view === "week" ? 7 : 1 }, (_, index) => addDays(firstDay, index)), [firstDay, view]);
-  const rangeStart = zonedDateTimeToIso(days[0], "00:00", timezone);
-  const rangeEnd = zonedDateTimeToIso(addDays(days[days.length - 1], 1), "00:00", timezone);
+  const weekStart = mondayOf(anchorDay);
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
+  const rangeStart = zonedDateTimeToIso(weekStart, "00:00", timezone);
+  const rangeEnd = zonedDateTimeToIso(addDays(weekStart, 7), "00:00", timezone);
   const visibleProfessionals = professionals.filter((professional) => filterProfessional === "all" || professional.id === filterProfessional);
+  const todayKey = dayKey(new Date(), timezone);
+  const nextAppointment = appointments.filter((item) => item.status !== "cancelled" && new Date(item.ends_at).getTime() >= Date.now()).sort((left, right) => new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime())[0] ?? null;
+  const nextCustomer = nextAppointment ? customers.find((entry) => entry.id === nextAppointment.customer_id) : null;
+  const weekCounts = weekDays.map((day) => appointments.filter((item) => dayKey(new Date(item.starts_at), timezone) === day && item.status !== "cancelled").length);
+  const busiestDay = Math.max(1, ...weekCounts);
+
+  useEffect(() => {
+    const refreshAgenda = () => setRefreshKey((value) => value + 1);
+    window.addEventListener("zorvia:agenda-refresh", refreshAgenda);
+    return () => window.removeEventListener("zorvia:agenda-refresh", refreshAgenda);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -108,7 +121,7 @@ export default function AgendaPanel({ businessId, userId, onCompleted }: { busin
         supabase.from("services").select("id,name,duration_minutes,price").eq("business_id", businessId).eq("is_active", true).order("name"),
         supabase.from("professionals").select("id,display_name").eq("business_id", businessId).eq("is_active", true).order("display_name"),
         supabase.from("customers").select("id,full_name").eq("business_id", businessId).order("full_name"),
-        supabase.from("appointments").select("id,customer_id,service_id,professional_id,starts_at,ends_at,status,service_name_snapshot,duration_minutes_snapshot,professional_name_snapshot,customer_notes").eq("business_id", businessId).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).neq("status", "cancelled").order("starts_at"),
+        supabase.from("appointments").select("id,customer_id,service_id,professional_id,starts_at,ends_at,status,service_name_snapshot,duration_minutes_snapshot,professional_name_snapshot,customer_notes").eq("business_id", businessId).gte("starts_at", rangeStart).lt("starts_at", rangeEnd).order("starts_at"),
         supabase.from("calendar_reservations").select("id,professional_id,starts_at,ends_at,block_reason").eq("business_id", businessId).eq("reservation_type", "block").eq("status", "active").lt("starts_at", rangeEnd).gt("ends_at", rangeStart).order("starts_at"),
       ]);
       if (!active) return;
@@ -263,11 +276,13 @@ export default function AgendaPanel({ businessId, userId, onCompleted }: { busin
       </div>
       {error && <div className="form-alert error" role="alert">{error}</div>}
       {notice && <div className="form-alert success" role="status">{notice}</div>}
+      {!loading && <div className="agenda-week-strip" aria-label="Resumo de atendimentos da semana">{weekDays.map((day, index) => <button type="button" key={day} className={`agenda-week-day${day === anchorDay ? " selected" : ""}${day === todayKey ? " today" : ""}`} onClick={() => { setAnchorDay(day); setView("day"); }}><span>{new Intl.DateTimeFormat("pt-BR", { weekday: "short" }).format(new Date(day + "T12:00:00"))}</span><strong>{day.slice(-2)}</strong><small>{weekCounts[index]} atend.</small><i><span style={{ transform: `scaleX(${weekCounts[index] / busiestDay})` }} /></i></button>)}</div>}
+      {!loading && <article className="agenda-next-card">{nextAppointment ? <><div className="agenda-next-copy"><span className="auth-kicker">PRÓXIMO ATENDIMENTO</span><strong>{nextCustomer?.full_name ?? "Cliente"}</strong><p>{nextAppointment.service_name_snapshot} · {timeLabel(nextAppointment.starts_at, timezone)} · {nextAppointment.professional_name_snapshot}</p></div><button type="button" className="agenda-next-action" onClick={() => { setAnchorDay(dayKey(new Date(nextAppointment.starts_at), timezone)); setView("day"); }}>Ver na linha do tempo <ChevronRight size={15}/></button></> : <div className="agenda-next-copy"><span className="auth-kicker">PRÓXIMO ATENDIMENTO</span><strong>Agenda livre por enquanto</strong><p>Os próximos agendamentos aparecerão aqui.</p></div>}</article>}
       <div className="agenda-toolbar">
         <div className="agenda-date-nav"><button type="button" aria-label="Período anterior" onClick={() => moveRange(-1)}><ChevronLeft size={17}/></button><strong>{view === "week" ? dateLabel(days[0]) + " — " + dateLabel(days[6]) : dateLabel(anchorDay)}</strong><button type="button" aria-label="Próximo período" onClick={() => moveRange(1)}><ChevronRight size={17}/></button><input aria-label="Escolher data da agenda" type="date" value={anchorDay} onChange={(event) => setAnchorDay(event.target.value)}/></div>
         <div className="agenda-filters"><div className="agenda-segment"><button type="button" className={view === "day" ? "active" : ""} onClick={() => setView("day")}>Dia</button><button type="button" className={view === "week" ? "active" : ""} onClick={() => setView("week")}>Semana</button></div><select aria-label="Filtrar profissional" value={filterProfessional} onChange={(event) => setFilterProfessional(event.target.value)}><option value="all">Todas as profissionais</option>{professionals.map((professional) => <option key={professional.id} value={professional.id}>{professional.display_name}</option>)}</select></div>
       </div>
-      {loading ? <div className="agenda-empty">Carregando agenda...</div> : !professionals.length ? <div className="agenda-empty">Cadastre uma profissional para começar a organizar a agenda.</div> : (
+      {loading ? <div className="agenda-skeleton" aria-label="Carregando agenda"><div className="agenda-skeleton-card"/><div className="agenda-skeleton-card"/><div className="agenda-skeleton-card"/></div> : !professionals.length ? <div className="agenda-empty">Cadastre uma profissional para começar a organizar a agenda.</div> : (
         <div className={view === "week" ? "agenda-days week" : "agenda-days day"}>
           {days.map((day) => (
             <article className="agenda-day" key={day}>
@@ -277,14 +292,14 @@ export default function AgendaPanel({ businessId, userId, onCompleted }: { busin
                   const events = eventsFor(day, professional.id);
                   return <section className="agenda-professional" key={professional.id}>
                     <h3>{professional.display_name}</h3>
-                    {events.length ? <div className="agenda-event-list">{events.map((event) => {
+                    {events.length ? <div className="agenda-event-list">{day === todayKey && <div className="agenda-now-line"><i/><span>AGORA</span></div>}{events.map((event) => {
                       if (event.type === "block" && event.block) return <article className="agenda-event block" key={event.id}>
                         <div className="agenda-event-time">{localInputTime(event.starts_at, timezone)} — {localInputTime(event.ends_at, timezone)}</div><strong>Bloqueio de agenda</strong><span>{event.block.block_reason}</span><button type="button" onClick={() => void releaseBlock(event.block!)} disabled={busy}>Liberar faixa</button>
                       </article>;
                       const item = event.appointment!;
                       const customer = customers.find((entry) => entry.id === item.customer_id);
-                      return <article className="agenda-event appointment" key={event.id}>
-                        <div className="agenda-event-time">{localInputTime(item.starts_at, timezone)} — {localInputTime(item.ends_at, timezone)}</div><strong>{customer?.full_name ?? "Cliente"}</strong><span>{item.service_name_snapshot} · {item.duration_minutes_snapshot} min</span><small>{item.status === "completed" ? "Concluído" : item.status === "checked_in" ? "Em atendimento" : "Confirmado"}</small>
+                      return <article className={`agenda-event appointment status-${item.status}`} key={event.id}>
+                        <div className="agenda-event-time">{localInputTime(item.starts_at, timezone)} — {localInputTime(item.ends_at, timezone)}</div><strong>{customer?.full_name ?? "Cliente"}</strong><span>{item.service_name_snapshot} · {item.duration_minutes_snapshot} min</span><small className="agenda-event-status">{item.status === "completed" ? <><Check size={11}/> Concluído</> : item.status === "checked_in" ? "Em atendimento" : item.status === "cancelled" ? "Cancelado" : "Confirmado"}</small>
                         {(item.status === "confirmed" || item.status === "checked_in") && <div className="agenda-event-actions"><button type="button" onClick={() => void completeAppointment(item)} disabled={busy}>Concluir</button>{item.status === "confirmed" && <><button type="button" onClick={() => openReschedule(item)}>Remarcar</button><button type="button" className="danger" onClick={() => { setCancelTarget(item); setCancelReason(""); setDialog("cancel"); }}>Cancelar</button></>}</div>}
                       </article>;
                     })}</div> : <div className="agenda-no-events">Sem compromissos</div>}
