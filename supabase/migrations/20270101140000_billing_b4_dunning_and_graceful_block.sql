@@ -107,3 +107,14 @@ create trigger appointments_billing_grace_guard
 
 comment on function private.business_billing_write_blocked(uuid) is
   'Retorna true somente para assinatura explicitamente past_due após o fim da tolerância; tenant sem assinatura não é bloqueado.';
+
+-- Outras operações premium persistidas também respeitam o mesmo bloqueio.
+drop trigger if exists walk_in_queue_billing_grace_guard on public.walk_in_queue;
+create trigger walk_in_queue_billing_grace_guard
+  before insert or update or delete on public.walk_in_queue
+  for each row execute function private.enforce_appointment_billing_grace();
+
+drop trigger if exists appointment_reminder_queue_billing_grace_guard on public.appointment_reminder_queue;
+create trigger appointment_reminder_queue_billing_grace_guard
+  before insert or update or delete on public.appointment_reminder_queue
+  for each row execute function private.enforce_appointment_billing_grace();
