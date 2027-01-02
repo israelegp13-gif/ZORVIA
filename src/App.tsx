@@ -20,6 +20,7 @@ import ReminderPreparationPanel from "./ReminderPreparationPanel";
 import BillingPanel from "./BillingPanel";
 import PwaInstallPrompt from "./PwaInstallPrompt";
 import DashboardHome from "./DashboardHome";
+import ProgramsPanel from "./ProgramsPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -336,7 +337,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [activeSection, setActiveSection] = useState<"home" | "agenda" | "customers" | "loyalty" | "more">("home");
-  const [moreSection, setMoreSection] = useState<"menu" | "digital" | "notifications" | "billing" | "settings">("menu");
+  const [moreSection, setMoreSection] = useState<"menu" | "programs" | "digital" | "notifications" | "billing" | "settings">("menu");
   const [, setCompletionStamp] = useState(0);
   const [businessMenuOpen, setBusinessMenuOpen] = useState(false);
 
@@ -626,7 +627,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
               </div>
             </> : <>
               <button type="button" className="more-back" onClick={() => setMoreSection("menu")}><ChevronLeft size={17}/> Voltar para Mais</button>
-              {moreSection === "digital" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">AQUISIÇÃO E RELACIONAMENTO</div><h1>Laço Digital</h1><p>Crie experiências compartilháveis para aproximar novas clientes.</p></div></div><BusinessEntryQrPanel businessId={business.id} /><DigitalEnvelopePanel businessId={business.id} /></>}
+              {moreSection === "programs" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">RELACIONAMENTO CONTÍNUO</div><h1>Programas</h1><p>Gerencie os programas disponíveis para este estabelecimento.</p></div></div><ProgramsPanel businessId={business.id} onOpenLoyalty={() => setActiveSection("loyalty")} onOpenDigital={() => setMoreSection("digital")} /></>}\n              {moreSection === "digital" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">AQUISIÇÃO E RELACIONAMENTO</div><h1>Laço Digital</h1><p>Crie experiências compartilháveis para aproximar novas clientes.</p></div></div><BusinessEntryQrPanel businessId={business.id} /><DigitalEnvelopePanel businessId={business.id} /></>}
               {moreSection === "notifications" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">ACOMPANHAMENTO</div><h1>Notificações</h1><p>Atualizações de agendamentos, chegadas e assinatura.</p></div></div><NotificationsPanel businessId={business.id} /></>}
               {moreSection === "billing" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">CONTA ZORVIA</div><h1>Assinatura</h1><p>Gerencie seu plano e acompanhe os pagamentos.</p></div></div><BillingPanel businessId={business.id} businessName={business.name} userId={session.user.id} /></>}
               {moreSection === "settings" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">PREFERÊNCIAS</div><h1>Configurações</h1><p>Gerencie o acesso e o estabelecimento ativo.</p></div></div><BusinessShowcasePanel businessId={business.id}/><section className="settings-panel"><div><span>ESTABELECIMENTO ATIVO</span>{businesses.length > 1 ? <BusinessSwitcher businesses={businesses} business={business} onChange={onBusinessChange}/> : <strong>{business.name}</strong>}</div><div><span>CONTA CONECTADA</span><strong>{session.user.email}</strong></div><button type="button" className="dashboard-secondary" onClick={onSignOut}><LogOut size={16}/> Sair da ZORVIA</button></section></>}
