@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles, MapPin, ShieldCheck, Star, CalendarDays, Phone, Heart, Send, ArrowRight } from "lucide-react";
+import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles, MapPin, ShieldCheck, Star, CalendarDays, Heart, Send, ArrowRight } from "lucide-react";
 import { callPublicEntryAccess } from "./lib/public-entry-api";
 import PublicBookingFlow from "./PublicBookingFlow";
 import PublicQueueFlow from "./PublicQueueFlow";
