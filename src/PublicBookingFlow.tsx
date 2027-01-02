@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { CalendarDays, CheckCircle2, ChevronLeft, Clock3, LoaderCircle, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronLeft, Clock3, LoaderCircle, ShieldCheck, Sparkles } from "lucide-react";
 import { callPublicEntryAccess } from "./lib/public-entry-api";
 
 type Service = { id: string; name: string; description: string | null; durationMinutes: number; price: number };
