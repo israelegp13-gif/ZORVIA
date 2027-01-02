@@ -50,7 +50,7 @@ export default function PublicEntryPage({ token }: { token: string }) {
   ];
 
   return <main className="entry-page entry-showcase">
-    <header className="entry-top"><a href="/" className="entry-brand">ZORVIA<span>.</span></a><span>VITRINE DO ESTABELECIMENTO</span></header>
+    <header className="entry-top"><a href="/" className="entry-brand">ZORVIA<span>.</span></a><a href="#fila" className="entry-top-checkin">Já estou no salão</a></header>
     <section className="showcase-hero" style={business.coverUrl ? { backgroundImage: "linear-gradient(180deg,rgba(23,19,33,.28),rgba(23,19,33,.92)),url(" + JSON.stringify(business.coverUrl) + ")" } : undefined}>
       <div className="showcase-hero-glow"/>
       <div className="showcase-business-avatar">{business.logoUrl ? <img src={business.logoUrl} alt={"Logo " + business.name}/> : <Sparkles size={28}/>}</div>
@@ -59,7 +59,6 @@ export default function PublicEntryPage({ token }: { token: string }) {
       {business.specialty && <p className="showcase-specialty">{business.specialty}</p>}
       {business.isVerified && <span className="showcase-verified"><ShieldCheck size={14}/> Estabelecimento verificado</span>}
       {business.address && <p className="showcase-location"><MapPin size={15}/>{business.address}</p>}
-      <a href="#agendar" className="showcase-hero-cta"><CalendarDays size={16}/> Agendar horário</a>
     </section>
 
     <nav className="showcase-tabs" aria-label="Informações do estabelecimento">
@@ -95,6 +94,5 @@ export default function PublicEntryPage({ token }: { token: string }) {
     <PublicBookingFlow token={token} services={context.services} professionals={context.professionals} timezone={business.timezone} loyaltyProgram={context.loyaltyProgram} initialServiceId={selectedServiceId}/>
     <PublicQueueFlow token={token} services={context.services} professionals={context.professionals}/>
     <footer className="entry-footer"><span>Uma experiência de relacionamento impulsionada por <strong>ZORVIA</strong></span><small>Informações e avaliações exibidas conforme os registros reais do estabelecimento.</small></footer>
-    <a href="#agendar" className="showcase-sticky-book"><CalendarDays size={17}/> Agendar</a>
   </main>;
 }
