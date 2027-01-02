@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowUpRight, CalendarClock, Check, CheckCircle2, Clock3, Gift, Heart, LoaderCircle, MessageCircle, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Ticket, TrendingUp } from "lucide-react";
+import { CalendarClock, Check, Clock3, Gift, Heart, LoaderCircle, MessageCircle, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Ticket, TrendingUp } from "lucide-react";
 import { getSupabaseClient } from "./lib/supabase";
 import "./loyalty.css";
 
