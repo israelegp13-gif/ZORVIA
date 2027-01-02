@@ -72,6 +72,8 @@ begin
     raise exception 'coupon_invalid_or_unavailable' using errcode = '22023';
   end if;
 
+  perform pg_advisory_xact_lock(hashtextextended(target_business_id::text, 0));
+
   if exists (
     select 1 from private.business_full_access_grants g
     where g.business_id = target_business_id and g.expires_at > grant_start
