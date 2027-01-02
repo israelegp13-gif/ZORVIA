@@ -140,3 +140,30 @@ comment on table private.full_access_coupons is
   'Cupons de acesso completo; código armazenado apenas como SHA-256. Gerenciamento exclusivo por service_role.';
 comment on table private.business_full_access_grants is
   'Histórico de concessões de acesso completo por exatamente 30 dias por estabelecimento.';
+
+
+-- O cupom também suspende o bloqueio gracioso de escrita por inadimplência,
+-- para que o acesso completo cubra os guards transacionais já existentes.
+create or replace function private.business_billing_write_blocked(target_business_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    exists (
+      select 1 from public.business_subscriptions s
+      where s.business_id = target_business_id
+        and s.status = 'past_due'
+        and s.past_due_since is not null
+        and s.past_due_since + make_interval(days => s.grace_period_days) <= now()
+    )
+    and not exists (
+      select 1 from private.business_full_access_grants g
+      where g.business_id = target_business_id
+        and g.starts_at <= now()
+        and g.expires_at > now()
+    );
+$$;
+revoke all on function private.business_billing_write_blocked(uuid) from public, anon, authenticated;
