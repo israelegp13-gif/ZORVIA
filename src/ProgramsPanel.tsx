@@ -71,13 +71,13 @@ export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital
       <div className="programs-item-icon loyalty"><Gift size={20}/></div>
       <div className="programs-item-copy"><div className="programs-item-title"><h3>Fidelidade</h3><span className={loyalty?.status === "active" ? "is-active" : ""}>{statusLabel(loyalty?.status ?? null)}</span></div><p>{loyalty ? `Programa “${loyalty.name}”. Acompanhe participantes, carimbos e recompensas.` : "Crie um programa de visitas e recompensas para reconhecer quem volta."}</p><small>Incluído em todos os planos</small></div>
       <button type="button" onClick={onOpenLoyalty} disabled={!loyaltyAllowed || Boolean(error)}>{loyalty ? "Configurar" : "Começar"} <ArrowRight size={16}/></button>
-      {!loyaltyAllowed && <div className="programs-locked"><LockKeyhole size={15}/> Recurso não incluído no plano atual</div>}
+      {!loyaltyAllowed && <div className="programs-locked"><LockKeyhole size={15}/> Recurso não incluído no plano atual <button type="button" onClick={onOpenBilling}>Ver planos</button></div>}
     </article>
     <article className="programs-item">
       <div className="programs-item-icon digital"><Send size={20}/></div>
       <div className="programs-item-copy"><div className="programs-item-title"><h3>Laço Digital</h3><span className={campaigns.some((item) => item.status === "active") ? "is-active" : ""}>{campaigns.some((item) => item.status === "active") ? "Ativo" : campaigns.length ? "Em configuração" : "Ainda não configurado"}</span></div><p>{campaigns.length ? `${campaigns.length} campanha(s) cadastrada(s). ${campaigns[0].name} é a mais recente.` : "Crie experiências compartilháveis para aproximar novas clientes e estimular indicações."}</p><small>Disponível nos planos Profissional e Premium</small></div>
       <button type="button" onClick={onOpenDigital} disabled={!digitalAllowed || Boolean(error)}>{campaigns.length ? "Gerenciar" : "Configurar"} <ArrowRight size={16}/></button>
-      {!digitalAllowed && <div className="programs-locked"><LockKeyhole size={15}/> Disponível a partir do plano Profissional · Ver planos na Assinatura</div>}
+      {!digitalAllowed && <div className="programs-locked"><LockKeyhole size={15}/> Disponível a partir do plano Profissional <button type="button" onClick={onOpenBilling}>Ver planos</button></div>}
     </article>
     <article className="programs-item programs-future">
       <div className="programs-item-icon future"><Sparkles size={20}/></div>
