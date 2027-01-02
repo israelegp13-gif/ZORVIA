@@ -71,7 +71,6 @@ as $$
   left join public.business_public_profiles p on p.business_id=b.id
   where l.token_hash=p_token_hash and l.revoked_at is null
   limit 1;
-$$;
-;
+$;
 revoke all on function public.public_entry_context(text) from public, anon, authenticated;
 grant execute on function public.public_entry_context(text) to service_role;
