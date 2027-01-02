@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(14);
 
 select has_table('private','full_access_coupons','cupons ficam no schema privado');
 select has_table('private','business_full_access_grants','concessões ficam no schema privado');
@@ -8,6 +8,8 @@ select ok(not has_table_privilege('authenticated','private.full_access_coupons',
 select ok(not has_table_privilege('authenticated','private.business_full_access_grants','SELECT'),'tenant não lê tabela interna de concessões');
 select ok(not has_function_privilege('anon','public.redeem_full_access_coupon(uuid,text)','EXECUTE'),'anon não resgata cupom');
 select ok(has_function_privilege('authenticated','public.redeem_full_access_coupon(uuid,text)','EXECUTE'),'usuário autenticado pode resgatar via validação de papel');
+select has_function('public','manage_full_access_coupons',array['text','uuid','uuid','text','text','integer','timestamp with time zone','boolean'],'RPC de administração existe');
+select ok(not has_function_privilege('authenticated','public.manage_full_access_coupons(text,uuid,uuid,text,text,integer,timestamptz,boolean)','EXECUTE'),'tenant não chama RPC administrativa');
 
 insert into auth.users(id,email,raw_user_meta_data) values
  ('c3000000-0000-4000-8000-000000000001','coupon-owner@example.test','{"full_name":"Coupon Owner"}'),
