@@ -7,7 +7,7 @@ import "./public-entry.css";
 
 type Service = { id: string; name: string; description: string | null; durationMinutes: number; price: number; photoUrl: string | null };
 type Context = {
-  business: { name: string; logoUrl: string | null; coverUrl: string | null; timezone: string; specialty: string; bio: string; isVerified: boolean; address: string | null; phone: string | null; whatsapp: string | null };
+  business: { name: string; logoUrl: string | null; coverUrl: string | null; timezone: string; specialty: string; bio: string; isVerified: boolean; address: string | null };
   services: Service[];
   professionals: { id: string; name: string }[];
   portfolio: { id: string; imageUrl: string; caption: string }[];
@@ -43,8 +43,6 @@ export default function PublicEntryPage({ token }: { token: string }) {
   if (error || !context) return <main className="entry-state"><div className="entry-error"><Sparkles size={28}/><h1>Link indisponível</h1><p>{error}</p><a href="/">Conheça a ZORVIA</a></div></main>;
 
   const business = context.business;
-  const contactDigits = (business.whatsapp || "").replace(/\D/g, "");
-  const contactUrl = contactDigits.length >= 10 ? `https://wa.me/${contactDigits.startsWith("55") ? contactDigits : "55" + contactDigits}?text=${encodeURIComponent("Olá! Gostaria de saber mais sobre os programas de relacionamento do estabelecimento.")}` : "";
   const tabs: { id: Tab; label: string }[] = [
     { id: "services", label: "Serviços" },
     { id: "portfolio", label: "Portfólio" },
@@ -96,21 +94,21 @@ export default function PublicEntryPage({ token }: { token: string }) {
 
     {tab === "about" && <section className="entry-section showcase-tab-panel"><div className="entry-section-head"><span>04 / SOBRE</span><h2>Um espaço para você</h2></div>
       {business.bio ? <p className="showcase-about-bio">{business.bio}</p> : <p className="showcase-about-bio">Conheça nossos serviços e profissionais. Será um prazer receber você.</p>}
-      <div className="showcase-about-details">{business.address && <div><MapPin size={18}/><span><strong>Localização</strong>{business.address}</span></div>}{(business.phone || business.whatsapp) && <div><Phone size={18}/><span><strong>Contato</strong>{business.whatsapp || business.phone}</span></div>}{business.isVerified && <div><ShieldCheck size={18}/><span><strong>Confiança</strong>Estabelecimento verificado pela ZORVIA</span></div>}</div>
+      <div className="showcase-about-details">{business.address && <div><MapPin size={18}/><span><strong>Localização</strong>{business.address}</span></div>}{business.isVerified && <div><ShieldCheck size={18}/><span><strong>Confiança</strong>Estabelecimento verificado pela ZORVIA</span></div>}</div>
       {business.address && <a className="showcase-map-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(business.address)} target="_blank" rel="noreferrer">Ver localização no mapa <MapPin size={15}/></a>}
     </section>}
 
     {context.loyaltyProgram?.active && <section className="entry-program-card" id="fidelidade">
       <div className="entry-program-icon"><Heart size={20}/></div>
       <div className="entry-program-copy"><span>FIDELIDADE</span><h2>Meu cartão fidelidade</h2><p>{context.loyaltyProgram.name}. Consulte seu progresso e suas conquistas pelo link pessoal compartilhado pelo estabelecimento.</p></div>
-      {contactUrl ? <a href={contactUrl} target="_blank" rel="noreferrer">Solicitar meu cartão <ArrowRight size={15}/></a> : <small>Peça seu link pessoal diretamente à equipe.</small>}
+      <small>Peça seu link pessoal diretamente à equipe do estabelecimento.</small>
     </section>}
 
     {context.digitalProgram?.active && <section className="entry-program-card entry-program-digital" id="laco-digital">
       <div className="entry-program-icon"><Send size={20}/></div>
       <div className="entry-program-copy"><span>LAÇO DIGITAL</span><h2>Experiências especiais</h2><p>Campanhas ativas deste estabelecimento. Consulte a equipe para receber seu envelope digital e conhecer as condições.</p></div>
       <div className="entry-program-campaigns">{context.digitalProgram.campaigns.map((campaign) => <article key={campaign.name + campaign.startsOn}><strong>{campaign.name}</strong><span>Seu mimo: {campaign.customerGift}</span><span>Para uma amiga: {campaign.friendGift}</span><small>Válida de {new Date(campaign.startsOn + "T12:00:00").toLocaleDateString("pt-BR")} até {new Date(campaign.endsOn + "T12:00:00").toLocaleDateString("pt-BR")}</small></article>)}</div>
-      {contactUrl && <a href={contactUrl} target="_blank" rel="noreferrer">Quero conhecer o Laço Digital <ArrowRight size={15}/></a>}
+      
     </section>}
 
     <PublicBookingFlow token={token} services={context.services} professionals={context.professionals} timezone={business.timezone} loyaltyProgram={context.loyaltyProgram} initialServiceId={selectedServiceId}/>
