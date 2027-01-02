@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Plus, CalendarDays, History, Gift, RotateCcw, House, Bell, CreditCard, Settings, Menu, ChevronLeft, Send } from "lucide-react";
+import { ArrowRight, Check, Eye, EyeOff, LoaderCircle, LogOut, ShieldCheck, Sparkles, Users, UserPlus, Search, Scissors, Plus, CalendarDays, History, Gift, RotateCcw, House, Bell, CreditCard, Settings, Menu, ChevronLeft } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseClient, isSupabaseConfigured } from "./lib/supabase";
 import LandingPage from "./LandingPage";
@@ -20,6 +20,7 @@ import ReminderPreparationPanel from "./ReminderPreparationPanel";
 import BillingPanel from "./BillingPanel";
 import PwaInstallPrompt from "./PwaInstallPrompt";
 import DashboardHome from "./DashboardHome";
+import ProgramsPanel from "./ProgramsPanel";
 
 type AuthMode = "login" | "signup" | "forgot" | "update-password";
 type Business = { id: string; name: string; slug: string; segment: string | null; onboarding_step?: number };
@@ -336,7 +337,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [activeSection, setActiveSection] = useState<"home" | "agenda" | "customers" | "loyalty" | "more">("home");
-  const [moreSection, setMoreSection] = useState<"menu" | "digital" | "notifications" | "billing" | "settings">("menu");
+  const [moreSection, setMoreSection] = useState<"menu" | "programs" | "digital" | "notifications" | "billing" | "settings">("menu");
   const [, setCompletionStamp] = useState(0);
   const [businessMenuOpen, setBusinessMenuOpen] = useState(false);
 
@@ -589,7 +590,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
               onOpenQueue={() => document.getElementById("walk-in-queue")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
               onOpenNotifications={() => { setActiveSection("more"); setMoreSection("notifications"); }}
               onOpenShowcase={() => { setActiveSection("more"); setMoreSection("settings"); }}
-              onOpenDigital={() => { setActiveSection("more"); setMoreSection("digital"); }}
+              onOpenDigital={() => { setActiveSection("more"); setMoreSection("programs"); }}
             />
             {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
             <div id="walk-in-queue"><WalkInQueuePanel businessId={business.id} userId={session.user.id} /></div>
@@ -619,13 +620,14 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
             {moreSection === "menu" ? <>
               <div className="dashboard-view-heading"><div><div className="auth-kicker">GESTÃO DO NEGÓCIO</div><h1>Mais</h1><p>Acesse ferramentas e configurações do estabelecimento.</p></div></div>
               <div className="more-grid">
-                <button type="button" className="more-card" onClick={() => setMoreSection("digital")}><span className="more-card-icon"><Send size={20}/></span><strong>Laço Digital</strong><small>Campanhas, presentes e QR Codes</small><ArrowRight size={17}/></button>
+                <button type="button" className="more-card" onClick={() => setMoreSection("programs")}><span className="more-card-icon"><Gift size={20}/></span><strong>Programas</strong><small>Fidelidade, Laço Digital e próximos recursos</small><ArrowRight size={17}/></button>
                 <button type="button" className="more-card" onClick={() => setMoreSection("notifications")}><span className="more-card-icon"><Bell size={20}/></span><strong>Notificações</strong><small>Atualizações da operação</small><ArrowRight size={17}/></button>
                 <button type="button" className="more-card" onClick={() => setMoreSection("billing")}><span className="more-card-icon"><CreditCard size={20}/></span><strong>Assinatura</strong><small>Plano, pagamentos e cobrança</small><ArrowRight size={17}/></button>
                 <button type="button" className="more-card" onClick={() => setMoreSection("settings")}><span className="more-card-icon"><Settings size={20}/></span><strong>Configurações</strong><small>Conta e estabelecimento</small><ArrowRight size={17}/></button>
               </div>
             </> : <>
               <button type="button" className="more-back" onClick={() => setMoreSection("menu")}><ChevronLeft size={17}/> Voltar para Mais</button>
+              {moreSection === "programs" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">RELACIONAMENTO CONTÍNUO</div><h1>Programas</h1><p>Gerencie os programas disponíveis para este estabelecimento.</p></div></div><ProgramsPanel businessId={business.id} onOpenLoyalty={() => setActiveSection("loyalty")} onOpenDigital={() => setMoreSection("digital")} onOpenBilling={() => setMoreSection("billing")} /></>}
               {moreSection === "digital" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">AQUISIÇÃO E RELACIONAMENTO</div><h1>Laço Digital</h1><p>Crie experiências compartilháveis para aproximar novas clientes.</p></div></div><BusinessEntryQrPanel businessId={business.id} /><DigitalEnvelopePanel businessId={business.id} /></>}
               {moreSection === "notifications" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">ACOMPANHAMENTO</div><h1>Notificações</h1><p>Atualizações de agendamentos, chegadas e assinatura.</p></div></div><NotificationsPanel businessId={business.id} /></>}
               {moreSection === "billing" && <><div className="dashboard-view-heading"><div><div className="auth-kicker">CONTA ZORVIA</div><h1>Assinatura</h1><p>Gerencie seu plano e acompanhe os pagamentos.</p></div></div><BillingPanel businessId={business.id} businessName={business.name} userId={session.user.id} /></>}

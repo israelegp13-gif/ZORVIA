@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles, MapPin, ShieldCheck, Star, CalendarDays, Phone } from "lucide-react";
+import { LoaderCircle, Scissors, UserRound, Clock3, Sparkles, MapPin, ShieldCheck, Star, CalendarDays, Heart, Send, ArrowRight } from "lucide-react";
 import { callPublicEntryAccess } from "./lib/public-entry-api";
 import PublicBookingFlow from "./PublicBookingFlow";
 import PublicQueueFlow from "./PublicQueueFlow";
@@ -7,12 +7,13 @@ import "./public-entry.css";
 
 type Service = { id: string; name: string; description: string | null; durationMinutes: number; price: number; photoUrl: string | null };
 type Context = {
-  business: { name: string; logoUrl: string | null; coverUrl: string | null; timezone: string; specialty: string; bio: string; isVerified: boolean; address: string | null; phone: string | null; whatsapp: string | null };
+  business: { name: string; logoUrl: string | null; coverUrl: string | null; timezone: string; specialty: string; bio: string; isVerified: boolean; address: string | null };
   services: Service[];
   professionals: { id: string; name: string }[];
   portfolio: { id: string; imageUrl: string; caption: string }[];
   reviews: { items: { rating: number; body: string; createdAt: string }[]; count: number; average: number | null };
   loyaltyProgram: { active: boolean; name: string; description: string | null } | null;
+  digitalProgram?: { active: boolean; campaigns: { name: string; startsOn: string; endsOn: string; customerGift: string; friendGift: string }[] } | null;
 };
 type Tab = "services" | "portfolio" | "reviews" | "about";
 const money = (value: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(value);
@@ -61,6 +62,12 @@ export default function PublicEntryPage({ token }: { token: string }) {
       {business.address && <p className="showcase-location"><MapPin size={15}/>{business.address}</p>}
     </section>
 
+    <nav className="entry-program-shortcuts" aria-label="Ações rápidas">
+      <a className="entry-program-shortcut primary" href="#agendar"><CalendarDays size={17}/> Agendar <ArrowRight size={15}/></a>
+      {context.loyaltyProgram?.active && <a className="entry-program-shortcut" href="#fidelidade"><Heart size={17}/> Meu cartão fidelidade <ArrowRight size={15}/></a>}
+      {context.digitalProgram?.active && <a className="entry-program-shortcut" href="#laco-digital"><Send size={17}/> Laço Digital <ArrowRight size={15}/></a>}
+    </nav>
+
     <nav className="showcase-tabs" aria-label="Informações do estabelecimento">
       {tabs.map((item) => <button type="button" key={item.id} className={tab === item.id ? "active" : ""} aria-pressed={tab === item.id} onClick={() => setTab(item.id)}>{item.label}{item.id === "reviews" && context.reviews.count > 0 ? <small>{context.reviews.count}</small> : null}</button>)}
     </nav>
@@ -87,8 +94,21 @@ export default function PublicEntryPage({ token }: { token: string }) {
 
     {tab === "about" && <section className="entry-section showcase-tab-panel"><div className="entry-section-head"><span>04 / SOBRE</span><h2>Um espaço para você</h2></div>
       {business.bio ? <p className="showcase-about-bio">{business.bio}</p> : <p className="showcase-about-bio">Conheça nossos serviços e profissionais. Será um prazer receber você.</p>}
-      <div className="showcase-about-details">{business.address && <div><MapPin size={18}/><span><strong>Localização</strong>{business.address}</span></div>}{(business.phone || business.whatsapp) && <div><Phone size={18}/><span><strong>Contato</strong>{business.whatsapp || business.phone}</span></div>}{business.isVerified && <div><ShieldCheck size={18}/><span><strong>Confiança</strong>Estabelecimento verificado pela ZORVIA</span></div>}</div>
+      <div className="showcase-about-details">{business.address && <div><MapPin size={18}/><span><strong>Localização</strong>{business.address}</span></div>}{business.isVerified && <div><ShieldCheck size={18}/><span><strong>Confiança</strong>Estabelecimento verificado pela ZORVIA</span></div>}</div>
       {business.address && <a className="showcase-map-link" href={"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(business.address)} target="_blank" rel="noreferrer">Ver localização no mapa <MapPin size={15}/></a>}
+    </section>}
+
+    {context.loyaltyProgram?.active && <section className="entry-program-card" id="fidelidade">
+      <div className="entry-program-icon"><Heart size={20}/></div>
+      <div className="entry-program-copy"><span>FIDELIDADE</span><h2>Meu cartão fidelidade</h2><p>{context.loyaltyProgram.name}. Consulte seu progresso e suas conquistas pelo link pessoal compartilhado pelo estabelecimento.</p></div>
+      <small>Peça seu link pessoal diretamente à equipe do estabelecimento.</small>
+    </section>}
+
+    {context.digitalProgram?.active && <section className="entry-program-card entry-program-digital" id="laco-digital">
+      <div className="entry-program-icon"><Send size={20}/></div>
+      <div className="entry-program-copy"><span>LAÇO DIGITAL</span><h2>Experiências especiais</h2><p>Campanhas ativas deste estabelecimento. Consulte a equipe para receber seu envelope digital e conhecer as condições.</p></div>
+      <div className="entry-program-campaigns">{context.digitalProgram.campaigns.map((campaign) => <article key={campaign.name + campaign.startsOn}><strong>{campaign.name}</strong><span>Seu mimo: {campaign.customerGift}</span><span>Para uma amiga: {campaign.friendGift}</span><small>Válida de {new Date(campaign.startsOn + "T12:00:00").toLocaleDateString("pt-BR")} até {new Date(campaign.endsOn + "T12:00:00").toLocaleDateString("pt-BR")}</small></article>)}</div>
+      
     </section>}
 
     <PublicBookingFlow token={token} services={context.services} professionals={context.professionals} timezone={business.timezone} loyaltyProgram={context.loyaltyProgram} initialServiceId={selectedServiceId}/>
