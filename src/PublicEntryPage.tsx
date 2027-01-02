@@ -43,7 +43,7 @@ export default function PublicEntryPage({ token }: { token: string }) {
   if (error || !context) return <main className="entry-state"><div className="entry-error"><Sparkles size={28}/><h1>Link indisponível</h1><p>{error}</p><a href="/">Conheça a ZORVIA</a></div></main>;
 
   const business = context.business;
-  const contactDigits = (business.whatsapp || business.phone || "").replace(/\D/g, "");
+  const contactDigits = (business.whatsapp || "").replace(/\D/g, "");
   const contactUrl = contactDigits.length >= 10 ? `https://wa.me/${contactDigits.startsWith("55") ? contactDigits : "55" + contactDigits}?text=${encodeURIComponent("Olá! Gostaria de saber mais sobre os programas de relacionamento do estabelecimento.")}` : "";
   const tabs: { id: Tab; label: string }[] = [
     { id: "services", label: "Serviços" },
