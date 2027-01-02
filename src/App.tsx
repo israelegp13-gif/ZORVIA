@@ -590,7 +590,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
               onOpenQueue={() => document.getElementById("walk-in-queue")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" })}
               onOpenNotifications={() => { setActiveSection("more"); setMoreSection("notifications"); }}
               onOpenShowcase={() => { setActiveSection("more"); setMoreSection("settings"); }}
-              onOpenDigital={() => { setActiveSection("more"); setMoreSection("digital"); }}
+              onOpenDigital={() => { setActiveSection("more"); setMoreSection("programs"); }}
             />
             {error && <div className="form-alert error" role="alert">{error}</div>}{notice && <div className="form-alert success" role="status">{notice}</div>}
             <div id="walk-in-queue"><WalkInQueuePanel businessId={business.id} userId={session.user.id} /></div>
@@ -621,7 +621,6 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
               <div className="dashboard-view-heading"><div><div className="auth-kicker">GESTÃO DO NEGÓCIO</div><h1>Mais</h1><p>Acesse ferramentas e configurações do estabelecimento.</p></div></div>
               <div className="more-grid">
                 <button type="button" className="more-card" onClick={() => setMoreSection("programs")}><span className="more-card-icon"><Gift size={20}/></span><strong>Programas</strong><small>Fidelidade, Laço Digital e próximos recursos</small><ArrowRight size={17}/></button>
-                <button type="button" className="more-card" onClick={() => setMoreSection("digital")}><span className="more-card-icon"><Send size={20}/></span><strong>Laço Digital</strong><small>Campanhas, presentes e QR Codes</small><ArrowRight size={17}/></button>
                 <button type="button" className="more-card" onClick={() => setMoreSection("notifications")}><span className="more-card-icon"><Bell size={20}/></span><strong>Notificações</strong><small>Atualizações da operação</small><ArrowRight size={17}/></button>
                 <button type="button" className="more-card" onClick={() => setMoreSection("billing")}><span className="more-card-icon"><CreditCard size={20}/></span><strong>Assinatura</strong><small>Plano, pagamentos e cobrança</small><ArrowRight size={17}/></button>
                 <button type="button" className="more-card" onClick={() => setMoreSection("settings")}><span className="more-card-icon"><Settings size={20}/></span><strong>Configurações</strong><small>Conta e estabelecimento</small><ArrowRight size={17}/></button>
