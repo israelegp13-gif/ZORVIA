@@ -48,6 +48,7 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
   const [visits, setVisits] = useState<Visit[]>([]);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [notifications, setNotifications] = useState<Notice[]>([]);
+  const [stampsThisWeek, setStampsThisWeek] = useState(0);
   const [customerNames, setCustomerNames] = useState<Record<string, string>>({});
   const [timezone, setTimezone] = useState("America/Sao_Paulo");
   const [activeProfessionals, setActiveProfessionals] = useState(0);
@@ -79,18 +80,18 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
       const weekStartAt = startOfDay(localWeekStart, tz);
       const weekEndAt = startOfDay(localWeekEnd, tz);
       const weekday = new Date(localToday + "T12:00:00Z").getUTCDay();
-      const [todayAppointments, weekAppointments, todayVisits, weekVisits, queueResult, notificationResult, professionalResult, hoursResult, customerResult] = await Promise.all([
+      const [todayAppointments, weekAppointments, weekVisits, queueResult, notificationResult, professionalResult, hoursResult, customerResult, stampsResult] = await Promise.all([
         db.from("appointments").select("id,customer_id,starts_at,ends_at,status,service_name_snapshot,professional_name_snapshot").eq("business_id", businessId).gte("starts_at", start).lt("starts_at", end).neq("status", "cancelled").order("starts_at"),
         db.from("appointments").select("id,customer_id,starts_at,ends_at,status,service_name_snapshot,professional_name_snapshot").eq("business_id", businessId).gte("starts_at", weekStartAt).lt("starts_at", weekEndAt).neq("status", "cancelled").order("starts_at"),
-        db.from("customer_visits").select("occurred_at,paid_at,amount,payment_status,reversed_at").eq("business_id", businessId).eq("payment_status", "paid").is("reversed_at", null).gte("paid_at", start).lt("paid_at", end),
         db.from("customer_visits").select("occurred_at,paid_at,amount,payment_status,reversed_at").eq("business_id", businessId).eq("payment_status", "paid").is("reversed_at", null).gte("paid_at", weekStartAt).lt("paid_at", weekEndAt),
         db.from("walk_in_queue").select("id,customer_id,status,position,checked_in_at").eq("business_id", businessId).eq("queue_date", localToday).eq("status", "waiting_validation").order("position"),
         db.from("internal_notifications").select("id,title,body,created_at").eq("business_id", businessId).is("read_at", null).order("created_at", { ascending: false }).limit(4),
         db.from("professionals").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("is_active", true),
         db.from("business_hours").select("opens_at,closes_at,is_closed").eq("business_id", businessId).eq("day_of_week", weekday).maybeSingle(),
         db.from("customers").select("id,full_name").eq("business_id", businessId),
+        db.from("loyalty_ledger").select("id", { count: "exact", head: true }).eq("business_id", businessId).eq("event_type", "stamp").gte("created_at", weekStartAt).lt("created_at", weekEndAt),
       ]);
-      const results = [todayAppointments, weekAppointments, todayVisits, weekVisits, queueResult, notificationResult, professionalResult, hoursResult, customerResult];
+      const results = [todayAppointments, weekAppointments, weekVisits, queueResult, notificationResult, professionalResult, hoursResult, customerResult, stampsResult];
       const failed = results.find((result) => result.error);
       if (!active) return;
       if (failed?.error) { setLoadError("Alguns indicadores não puderam ser carregados. Atualize o painel para tentar novamente."); setLoading(false); return; }
@@ -100,6 +101,7 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
       setVisits(weekVisits.data ?? []);
       setQueue(queueResult.data ?? []);
       setNotifications(notificationResult.data ?? []);
+      setStampsThisWeek(stampsResult.count ?? 0);
       setActiveProfessionals(professionalResult.count ?? 0);
       setHours(hoursResult.data ?? null);
       setCustomerNames(Object.fromEntries((customerResult.data ?? []).map((customer) => [customer.id, customer.full_name])));
@@ -131,9 +133,9 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
     <section className="day-hero">
       <div className="day-hero-top"><div><span className="day-eyebrow"><Sparkles size={13}/> {formatDay(new Date(),timezone)}</span><h1>{greeting}, {firstName(userName)}.</h1><p>Veja o que está acontecendo em <strong>{businessName}</strong> hoje.</p></div><div className="day-live-mark"><span className="live-pulse"/><span>Operação de hoje</span></div></div>
       <div className="day-metrics">
-        <article className="day-revenue"><span><Wallet size={16}/> Receita recebida</span><strong>{loading ? "—" : money(todayRevenue)}</strong><small>{loading ? "Atualizando…" : todayVisits.length+" pagamentos confirmados hoje"}</small></article>
-        <article><span><CalendarDays size={16}/> Atendimentos</span><strong>{loading ? "—" : todayCount}</strong><small>Agendamentos de hoje</small></article>
-        <article><span><Activity size={16}/> Ocupação</span><strong>{loading ? "—" : occupancy === null ? "—" : occupancy+"%"}</strong><small>{occupancy === null ? "Configure os horários" : "Da capacidade configurada"}</small></article>
+        <article className="day-revenue"><span><Wallet size={16}/> Receita recebida</span><strong>{loading || loadError ? "—" : money(todayRevenue)}</strong><small>{loading ? "Atualizando…" : loadError ? "Dados indisponíveis" : todayVisits.length+" pagamentos confirmados hoje"}</small></article>
+        <article><span><CalendarDays size={16}/> Atendimentos</span><strong>{loading || loadError ? "—" : todayCount}</strong><small>Agendamentos de hoje</small></article>
+        <article><span><Activity size={16}/> Ocupação</span><strong>{loading || loadError ? "—" : occupancy === null ? "—" : occupancy+"%"}</strong><small>{occupancy === null ? "Configure os horários" : "Da capacidade configurada"}</small></article>
       </div>
       {loadError && <p className="day-load-error" role="status">{loadError}</p>}
     </section>
@@ -151,8 +153,8 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
     <section className="dashboard-attention">
       <div className="section-title-row"><div><span className="section-kicker">Central de ação</span><h2>Precisa de você</h2></div><button type="button" className="text-link" onClick={onOpenNotifications}>Todas as notificações <ArrowRight size={15}/></button></div>
       <div className="attention-grid">
-        <button type="button" className="attention-card queue" onClick={onOpenQueue}><span className="attention-icon"><Users size={18}/></span><strong>{loading?"—":queue.length}</strong><span>Check-ins para validar</span><small>{queue.length ? "Revise e atribua uma profissional" : "Fila em dia"}</small></button>
-        <button type="button" className="attention-card notifications" onClick={onOpenNotifications}><span className="attention-icon"><Bell size={18}/></span><strong>{loading?"—":notifications.length}</strong><span>Notificações não lidas</span><small>{notifications.length ? notifications[0].title : "Sem alertas pendentes"}</small></button>
+        <button type="button" className="attention-card queue" onClick={onOpenQueue}><span className="attention-icon"><Users size={18}/></span><strong>{loading || loadError?"—":queue.length}</strong><span>Check-ins para validar</span><small>{queue.length ? "Revise e atribua uma profissional" : "Fila em dia"}</small></button>
+        <button type="button" className="attention-card notifications" onClick={onOpenNotifications}><span className="attention-icon"><Bell size={18}/></span><strong>{loading || loadError?"—":notifications.length}</strong><span>Notificações não lidas</span><small>{notifications.length ? notifications[0].title : "Sem alertas pendentes"}</small></button>
       </div>
     </section>
 
@@ -162,6 +164,7 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
         <div className="pulse-chart"><div className="pulse-heading"><strong>Atendimentos</strong><small>Agendamentos por dia</small></div><div className="pulse-bars" role="img" aria-label="Atendimentos agendados por dia da semana">{pulse.map((item)=> <div className="pulse-bar-col" key={item.key}><span>{item.appointments}</span><i><b style={{height:Math.max(4,item.appointments/maxAppointments*100)+"%"}}/></i><small>{item.label}</small></div>)}</div></div>
         <div className="pulse-chart revenue-chart"><div className="pulse-heading"><strong>Receita</strong><small>Pagamentos confirmados</small></div><div className="pulse-bars" role="img" aria-label="Receita recebida por dia da semana">{pulse.map((item)=> <div className="pulse-bar-col" key={item.key}><span>{item.revenue?money(item.revenue):"—"}</span><i><b style={{height:Math.max(4,item.revenue/maxRevenue*100)+"%"}}/></i><small>{item.label}</small></div>)}</div></div>
       </div>
+      <div className="pulse-stamps"><span className="stamps-icon"><Gift size={16}/></span><div><strong>{loading || loadError ? "—" : stampsThisWeek}</strong><small>Carimbos registrados nesta semana</small></div><span className="stamps-caption">Fidelidade</span></div>
       <p className="pulse-note"><CheckCircle2 size={14}/> Apenas dados registrados neste estabelecimento entram no resumo.</p>
     </section>
 
