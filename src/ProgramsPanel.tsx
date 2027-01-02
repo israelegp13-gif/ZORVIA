@@ -16,8 +16,8 @@ function statusLabel(status: string | null) {
   return status;
 }
 
-export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital }: {
-  businessId: string; onOpenLoyalty: () => void; onOpenDigital: () => void;
+export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital, onOpenBilling }: {
+  businessId: string; onOpenLoyalty: () => void; onOpenDigital: () => void; onOpenBilling: () => void;
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
