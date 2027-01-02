@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, Clock3, Gift, LoaderCircle, Loc
 import { getSupabaseClient } from "./lib/supabase";
 import "./programs.css";
 
-type Subscription = { id: string; plan_code: string; status: string; trial_ends_at: string | null; current_period_ends_at: string | null };
+type Entitlements = { hasSubscription: boolean; planCode: string | null; loyalty: boolean; digital_envelopes: boolean };
 type ProgramState = { name: string; status: string } | null;
 
 function statusLabel(status: string | null) {
@@ -21,7 +21,7 @@ export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital
 }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [entitlements, setEntitlements] = useState<Entitlements | null>(null);
   const [loyaltyAllowed, setLoyaltyAllowed] = useState(true);
   const [digitalAllowed, setDigitalAllowed] = useState(true);
   const [loyalty, setLoyalty] = useState<ProgramState>(null);
@@ -33,26 +33,23 @@ export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital
       setLoading(true);
       setError("");
       const supabase = getSupabaseClient();
-      const [subscriptionResult, loyaltyFeature, digitalFeature, loyaltyResult, campaignsResult] = await Promise.all([
-        supabase.from("business_subscriptions").select("id,plan_code,status,trial_ends_at,current_period_ends_at")
-          .eq("business_id", businessId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
-        supabase.rpc("business_feature_enabled", { target_business_id: businessId, target_feature: "loyalty" }),
-        supabase.rpc("business_feature_enabled", { target_business_id: businessId, target_feature: "digital_envelopes" }),
+      const [entitlementsResult, loyaltyResult, campaignsResult] = await Promise.all([
+        supabase.rpc("business_program_entitlements", { target_business_id: businessId }),
         supabase.from("loyalty_programs").select("name,status").eq("business_id", businessId)
           .in("status", ["draft", "active", "paused"]).order("created_at", { ascending: false }).limit(1).maybeSingle(),
         supabase.from("digital_envelope_campaigns").select("name,status").eq("business_id", businessId)
           .in("status", ["draft", "scheduled", "active", "paused"]).order("created_at", { ascending: false }).limit(5),
       ]);
       if (!active) return;
-      if (subscriptionResult.error || loyaltyFeature.error || digitalFeature.error || loyaltyResult.error || campaignsResult.error) {
+      if (entitlementsResult.error || loyaltyResult.error || campaignsResult.error) {
         setError("Não foi possível consultar os programas e os recursos do plano. Tente novamente.");
       } else {
-        const currentSubscription = subscriptionResult.data as Subscription | null;
-        setSubscription(currentSubscription);
-        // A tenant without a subscription is not locked out of setup. Once a subscription exists,
-        // access follows the server-side entitlement predicate.
-        setLoyaltyAllowed(!currentSubscription || loyaltyFeature.data === true);
-        setDigitalAllowed(!currentSubscription || digitalFeature.data === true);
+        const snapshot = entitlementsResult.data as Entitlements;
+        setEntitlements(snapshot);
+        // A tenant without a current subscription is not locked out of setup.
+        // When a subscription exists, the server-side entitlement snapshot is authoritative.
+        setLoyaltyAllowed(!snapshot.hasSubscription || snapshot.loyalty === true);
+        setDigitalAllowed(!snapshot.hasSubscription || snapshot.digital_envelopes === true);
         setLoyalty((loyaltyResult.data as ProgramState) ?? null);
         setCampaigns(campaignsResult.data ?? []);
       }
@@ -62,10 +59,8 @@ export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital
     return () => { active = false; };
   }, [businessId]);
 
-  const subscriptionLabel = !subscription ? "Configuração disponível" :
-    subscription.status === "trial" ? "Período de avaliação" :
-    subscription.status === "active" ? "Assinatura ativa" :
-    subscription.status === "past_due" ? "Assinatura pendente" : "Assinatura encerrada";
+  const subscriptionLabel = !entitlements?.hasSubscription ? "Sem assinatura ativa" :
+    entitlements.planCode ? `Plano ${entitlements.planCode}` : "Assinatura ativa";
 
   if (loading) return <section className="programs-panel"><div className="programs-loading"><LoaderCircle className="spin" size={20}/> Carregando programas...</div></section>;
 
