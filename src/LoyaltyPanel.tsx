@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { ArrowUpRight, CalendarClock, Check, CheckCircle2, Clock3, Gift, Heart, LoaderCircle, MessageCircle, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Ticket, TrendingUp, Users } from "lucide-react";
+import { ArrowUpRight, CalendarClock, Check, CheckCircle2, Clock3, Gift, Heart, LoaderCircle, MessageCircle, Pause, Play, Plus, RefreshCw, ShieldCheck, Sparkles, Ticket, TrendingUp } from "lucide-react";
 import { getSupabaseClient } from "./lib/supabase";
 import "./loyalty.css";
 
@@ -23,7 +23,7 @@ const emptyPulse: LoyaltyPulse = { participants: 0, available: 0, redeemed: 0, s
 const DAY = 24 * 60 * 60 * 1000;
 const STALE_AFTER_DAYS = 14;
 
-async function fetchAllPages<T>(fetchPage: (from: number, to: number) => Promise<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+async function fetchAllPages<T>(fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
   const rows: T[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await fetchPage(from, from + 999);

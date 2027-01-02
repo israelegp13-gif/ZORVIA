@@ -58,27 +58,27 @@ export interface Database {
         Relationships: [];
       };
       loyalty_programs: {
-        Row: { id: string; business_id: string; name: string; status: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string; activated_at: string | null };
-        Insert: { id?: string; business_id: string; name: string; status?: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string; activated_at?: string | null };
-        Update: { id?: string; business_id?: string; name?: string; status?: "draft" | "active" | "paused" | "ended"; stamps_required?: number; reward_title?: string; activated_at?: string | null };
+        Row: { id: string; business_id: string; name: string; description: string | null; status: "draft" | "active" | "paused" | "ended"; stamps_required: number; reward_title: string; reward_description: string | null; validity_days: number | null; created_by: string; activated_at: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; name: string; description?: string | null; status?: "draft" | "active" | "paused" | "ended"; stamps_required?: number; reward_title: string; reward_description?: string | null; validity_days?: number | null; created_by: string; activated_at?: string | null; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; name?: string; description?: string | null; status?: "draft" | "active" | "paused" | "ended"; stamps_required?: number; reward_title?: string; reward_description?: string | null; validity_days?: number | null; created_by?: string; activated_at?: string | null; created_at?: string; updated_at?: string };
         Relationships: [];
       };
       loyalty_memberships: {
-        Row: { id: string; business_id: string; program_id: string; customer_id: string; status: "active" | "withdrawn"; joined_at: string; consent_method: string };
-        Insert: { id?: string; business_id: string; program_id: string; customer_id: string; status?: "active" | "withdrawn"; joined_at?: string; consent_method: string };
-        Update: { id?: string; business_id?: string; program_id?: string; customer_id?: string; status?: "active" | "withdrawn"; joined_at?: string; consent_method?: string };
+        Row: { id: string; business_id: string; program_id: string; customer_id: string; status: "active" | "withdrawn"; joined_at: string; consented_at: string; consent_method: string; withdrawn_at: string | null; created_at: string; updated_at: string };
+        Insert: { id?: string; business_id: string; program_id: string; customer_id: string; status?: "active" | "withdrawn"; joined_at?: string; consented_at?: string; consent_method: string; withdrawn_at?: string | null; created_at?: string; updated_at?: string };
+        Update: { id?: string; business_id?: string; program_id?: string; customer_id?: string; status?: "active" | "withdrawn"; joined_at?: string; consented_at?: string; consent_method?: string; withdrawn_at?: string | null; created_at?: string; updated_at?: string };
         Relationships: [];
       };
       loyalty_rewards: {
-        Row: { id: string; business_id: string; membership_id: string; title_snapshot: string; description_snapshot: string | null; status: "available" | "redeemed" | "expired" | "revoked"; issued_at: string; expires_at: string | null };
-        Insert: { id?: string; business_id: string; membership_id: string; title_snapshot: string; description_snapshot?: string | null; status?: "available" | "redeemed" | "expired" | "revoked"; issued_at?: string; expires_at?: string | null };
-        Update: { id?: string; business_id?: string; membership_id?: string; title_snapshot?: string; description_snapshot?: string | null; status?: "available" | "redeemed" | "expired" | "revoked"; issued_at?: string; expires_at?: string | null };
+        Row: { id: string; business_id: string; program_id: string; membership_id: string; cycle_number: number; title_snapshot: string; description_snapshot: string | null; status: "available" | "redeemed" | "expired" | "revoked"; issued_at: string; expires_at: string | null; created_at: string };
+        Insert: { id?: string; business_id: string; program_id: string; membership_id: string; cycle_number: number; title_snapshot: string; description_snapshot?: string | null; status?: "available" | "redeemed" | "expired" | "revoked"; issued_at?: string; expires_at?: string | null; created_at?: string };
+        Update: { id?: string; business_id?: string; program_id?: string; membership_id?: string; cycle_number?: number; title_snapshot?: string; description_snapshot?: string | null; status?: "available" | "redeemed" | "expired" | "revoked"; issued_at?: string; expires_at?: string | null; created_at?: string };
         Relationships: [];
       };
       loyalty_ledger: {
-        Row: { id: string; business_id: string; membership_id: string; event_type: string; quantity: number; created_at: string; metadata: Record<string, unknown> };
-        Insert: { id?: string; business_id: string; membership_id: string; event_type: string; quantity?: number; created_at?: string; metadata?: Record<string, unknown> };
-        Update: { id?: string; business_id?: string; membership_id?: string; event_type?: string; quantity?: number; created_at?: string; metadata?: Record<string, unknown> };
+        Row: { id: string; business_id: string; program_id: string; membership_id: string; customer_id: string; event_type: string; quantity: number; source_visit_id: string | null; reverses_entry_id: string | null; reward_id: string | null; idempotency_key: string | null; metadata: Record<string, unknown>; created_by: string; created_at: string };
+        Insert: { id?: string; business_id: string; program_id: string; membership_id: string; customer_id: string; event_type: string; quantity?: number; source_visit_id?: string | null; reverses_entry_id?: string | null; reward_id?: string | null; idempotency_key?: string | null; metadata?: Record<string, unknown>; created_by: string; created_at?: string };
+        Update: { id?: string; business_id?: string; program_id?: string; membership_id?: string; customer_id?: string; event_type?: string; quantity?: number; source_visit_id?: string | null; reverses_entry_id?: string | null; reward_id?: string | null; idempotency_key?: string | null; metadata?: Record<string, unknown>; created_by?: string; created_at?: string };
         Relationships: [];
       };
       customer_visits: {
