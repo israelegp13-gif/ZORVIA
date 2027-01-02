@@ -51,6 +51,8 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [couponExpiresAt, setCouponExpiresAt] = useState<string | null>(null);
 
   async function refresh() {
     setLoading(true);
@@ -137,6 +139,26 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
     } finally { setBusy(false); }
   }
 
+  async function redeemCoupon() {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) { setError("Informe o código do cupom."); return; }
+    setBusy(true); setError(""); setNotice(""); setCouponExpiresAt(null);
+    try {
+      const { data, error: redeemError } = await getSupabaseClient().rpc("redeem_full_access_coupon", { target_business_id: businessId, target_code: code });
+      if (redeemError) {
+        const message = redeemError.message || "";
+        if (/business_owner_or_admin_required|42501/.test(message)) throw new Error("Somente a pessoa proprietária ou administradora do estabelecimento pode resgatar o cupom.");
+        if (/business_already_has_full_access|23505/.test(message)) throw new Error("Este estabelecimento já possui acesso completo temporário ativo.");
+        throw new Error("Cupom inválido, expirado, desativado ou sem resgates disponíveis.");
+      }
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!row?.expires_at) throw new Error("O cupom foi processado, mas não recebemos a confirmação da validade. Atualize a página antes de tentar novamente.");
+      setCouponExpiresAt(String(row.expires_at)); setCouponCode("");
+      setNotice("Acesso completo ativado por 30 dias. Todos os recursos premium estão liberados; seu plano e suas cobranças não foram alterados.");
+    } catch (redeemFailure) {
+      setError(redeemFailure instanceof Error ? redeemFailure.message : "Não foi possível resgatar o cupom.");
+    } finally { setBusy(false); }
+  }
   const cancellationEnd = subscription?.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription?.current_period_ends_at;
   const cancellationComplete = !!subscription?.cancel_at_period_end && !!cancellationEnd && new Date(cancellationEnd).getTime() <= Date.now();
   const activeSubscription = !!subscription && subscription.status !== "canceled" && !cancellationComplete;
@@ -151,6 +173,17 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
         <span className="billing-secure"><ShieldCheck size={14} /> Pagamento protegido pelo Asaas</span>
       </div>
       {loading ? <div className="billing-loading"><LoaderCircle className="spin" size={18} /> Carregando planos...</div> : <>
+        <div className="billing-management-box billing-coupon-box">
+          <strong>Tem um cupom de acesso completo?</strong>
+          <p>Resgate um código para liberar todos os recursos da ZORVIA por 30 dias, sem alterar seu plano ou suas cobranças.</p>
+          <div className="billing-actions">
+            <input aria-label="Código do cupom" autoComplete="off" maxLength={64} value={couponCode} onChange={(event) => setCouponCode(event.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} placeholder="Digite seu cupom" />
+            <button type="button" className="billing-checkout-button" disabled={busy || !couponCode.trim()} onClick={() => void redeemCoupon()}>
+              {busy ? <LoaderCircle className="spin" size={16} /> : <>Ativar acesso <ArrowRight size={16} /></>}
+            </button>
+          </div>
+          {couponExpiresAt && <small role="status">Acesso completo até {new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium", timeStyle: "short" }).format(new Date(couponExpiresAt))}.</small>}
+        </div>
         {activeSubscription && <div className="billing-current">
           <div><span className="billing-current-label">SUA ASSINATURA</span><strong>{currentPlan?.name ?? subscription.plan_code}</strong><small>{subscription.cancel_at_period_end ? (cancellationComplete ? statusLabels.canceled : "Cancelamento agendado") : statusLabels[subscription.status]} · {money(subscription.amount_cents)}/mês</small></div>
           <div className="billing-trial-date"><small>{subscription.status === "trial" ? "Avaliação até" : subscription.cancel_at_period_end ? "Acesso até" : "Próxima cobrança"}</small><strong>{new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(subscription.status === "trial" && subscription.trial_ends_at ? subscription.trial_ends_at : subscription.current_period_ends_at))}</strong></div>
