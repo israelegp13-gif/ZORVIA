@@ -7,6 +7,7 @@ type Plan = { code: PlanCode; name: string; amount_cents: number; trial_days: nu
 type Subscription = { id: string; plan_code: PlanCode; status: "trial" | "active" | "past_due" | "canceled"; amount_cents: number; trial_ends_at: string | null; current_period_ends_at: string; past_due_since: string | null; grace_period_days: number; cancel_at_period_end: boolean; cancellation_scheduled_at: string | null; pending_plan_code: PlanCode | null; pending_plan_effective_at: string | null; provider: "asaas" | "mercadopago" | "stripe" | null };
 type BillingPayment = { id: string; status: string; amountCents: number; dueDate: string | null; paidAt: string | null; invoiceUrl: string | null; description: string };
 type PaymentMethod = "credit_card" | "boleto_pix";
+type AdminCoupon = { id: string; label: string; is_active: boolean; expires_at: string | null; max_redemptions: number | null; redemption_count: number; created_at: string };
 const featureLabels: Record<string, string> = { loyalty: "Fidelidade e relacionamento", appointments: "Agenda inteligente", public_qr: "Entrada pública por QR", whatsapp_reminders: "Lembretes por WhatsApp", reactivation: "Campanhas de reativação" };
 const money = (cents: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
 const statusLabels = { trial: "Período de avaliação", active: "Assinatura ativa", past_due: "Pagamento pendente", canceled: "Assinatura encerrada" };
@@ -53,6 +54,11 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   const [notice, setNotice] = useState("");
   const [couponCode, setCouponCode] = useState("");
   const [couponExpiresAt, setCouponExpiresAt] = useState<string | null>(null);
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+  const [adminCoupons, setAdminCoupons] = useState<AdminCoupon[]>([]);
+  const [adminCouponLabel, setAdminCouponLabel] = useState("Acesso completo por 30 dias");
+  const [adminCouponLimit, setAdminCouponLimit] = useState("");
+  const [newAdminCouponCode, setNewAdminCouponCode] = useState("");
 
   async function refresh() {
     setLoading(true);
@@ -80,6 +86,57 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
   }
 
   useEffect(() => { void refresh(); }, [businessId, userId]);
+
+  useEffect(() => {
+    let mounted = true;
+    async function checkPlatformAdmin() {
+      const { data } = await getSupabaseClient().auth.getUser();
+      const allowed = data.user?.app_metadata?.zorvia_admin === true;
+      if (!mounted) return;
+      setIsPlatformAdmin(allowed);
+      if (allowed) {
+        const { data: result } = await getSupabaseClient().functions.invoke("manage-full-access-coupons", { body: { action: "list" } });
+        if (mounted && Array.isArray(result?.coupons)) setAdminCoupons(result.coupons as AdminCoupon[]);
+      }
+    }
+    void checkPlatformAdmin();
+    return () => { mounted = false; };
+  }, [userId]);
+
+  async function createAdminCoupon() {
+    const max = adminCouponLimit.trim() ? Number(adminCouponLimit) : null;
+    if (max !== null && (!Number.isInteger(max) || max < 1 || max > 10000)) {
+      setError("O limite de resgates deve ser um número entre 1 e 10.000.");
+      return;
+    }
+    setBusy(true); setError(""); setNotice(""); setNewAdminCouponCode("");
+    try {
+      const { data, error: createError } = await getSupabaseClient().functions.invoke("manage-full-access-coupons", {
+        body: { action: "create", label: adminCouponLabel, maxRedemptions: max },
+      });
+      if (createError) throw createError;
+      if (!data?.code) throw new Error("A administração não retornou o código gerado.");
+      setNewAdminCouponCode(String(data.code));
+      setNotice("Cupom criado. Copie o código agora; ele não será exibido novamente.");
+      const { data: refreshed } = await getSupabaseClient().functions.invoke("manage-full-access-coupons", { body: { action: "list" } });
+      if (Array.isArray(refreshed?.coupons)) setAdminCoupons(refreshed.coupons as AdminCoupon[]);
+    } catch {
+      setError("Não foi possível criar o cupom. Verifique se sua conta tem permissão de administração da plataforma.");
+    } finally { setBusy(false); }
+  }
+
+  async function toggleAdminCoupon(coupon: AdminCoupon) {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const { error: updateError } = await getSupabaseClient().functions.invoke("manage-full-access-coupons", {
+        body: { action: "set_active", couponId: coupon.id, isActive: !coupon.is_active },
+      });
+      if (updateError) throw updateError;
+      setAdminCoupons((current) => current.map((item) => item.id === coupon.id ? { ...item, is_active: !item.is_active } : item));
+    } catch {
+      setError("Não foi possível alterar o status deste cupom.");
+    } finally { setBusy(false); }
+  }
 
   async function startTrial() {
     setBusy(true); setError(""); setNotice("");
@@ -173,6 +230,30 @@ export default function BillingPanel({ businessId, businessName, userId }: { bus
         <span className="billing-secure"><ShieldCheck size={14} /> Pagamento protegido pelo Asaas</span>
       </div>
       {loading ? <div className="billing-loading"><LoaderCircle className="spin" size={18} /> Carregando planos...</div> : <>
+
+        {isPlatformAdmin && <div className="billing-management-box billing-coupon-admin">
+          <strong>Administração de cupons</strong>
+          <p>Crie códigos de acesso completo, acompanhe os resgates e pause códigos quando necessário.</p>
+          <div className="billing-taxid-field">
+            <label htmlFor="coupon-admin-label">Identificação do cupom</label>
+            <input id="coupon-admin-label" value={adminCouponLabel} maxLength={100} onChange={(event) => setAdminCouponLabel(event.target.value)} />
+          </div>
+          <div className="billing-taxid-field">
+            <label htmlFor="coupon-admin-limit">Limite de resgates (opcional)</label>
+            <input id="coupon-admin-limit" type="number" min="1" max="10000" inputMode="numeric" value={adminCouponLimit} onChange={(event) => setAdminCouponLimit(event.target.value)} placeholder="Sem limite" />
+          </div>
+          <div className="billing-actions">
+            <button type="button" className="billing-checkout-button" disabled={busy} onClick={() => void createAdminCoupon()}>
+              {busy ? <LoaderCircle className="spin" size={16} /> : <>Gerar cupom <Sparkles size={16} /></>}
+            </button>
+          </div>
+          {newAdminCouponCode && <div className="billing-coupon-code"><strong>Copie agora — exibido uma única vez</strong><code>{newAdminCouponCode}</code><button type="button" className="text-action" onClick={() => { void navigator.clipboard.writeText(newAdminCouponCode); }}>Copiar código</button></div>}
+          {adminCoupons.map((coupon) => <div className="billing-payment-row" key={coupon.id}>
+            <div><strong>{coupon.label}</strong><small>{coupon.redemption_count} / {coupon.max_redemptions ?? "∞"} resgates · {coupon.expires_at ? "Expira em " + new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(new Date(coupon.expires_at)) : "Sem vencimento do código"}</small></div>
+            <span className={"billing-payment-status " + (coupon.is_active ? "paid" : "")}>{coupon.is_active ? "Ativo" : "Pausado"}</span>
+            <button type="button" className="text-action" disabled={busy} onClick={() => void toggleAdminCoupon(coupon)}>{coupon.is_active ? "Pausar" : "Ativar"}</button>
+          </div>)}
+        </div>}
         <div className="billing-management-box billing-coupon-box">
           <strong>Tem um cupom de acesso completo?</strong>
           <p>Resgate um código para liberar todos os recursos da ZORVIA por 30 dias, sem alterar seu plano ou suas cobranças.</p>
