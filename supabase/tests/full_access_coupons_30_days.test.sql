@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(12);
 
 select has_table('private','full_access_coupons','cupons ficam no schema privado');
 select has_table('private','business_full_access_grants','concessões ficam no schema privado');
