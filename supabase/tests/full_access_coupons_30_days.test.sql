@@ -30,7 +30,9 @@ select lives_ok(
   $$select * from public.redeem_full_access_coupon('c3000000-0000-4000-8000-000000000010','zorvia-test-30d')$$,
   'owner resgata cupom'
 );
+reset role;
 select ok((select expires_at - starts_at = interval '30 days' from private.business_full_access_grants where business_id='c3000000-0000-4000-8000-000000000010'),'concessão dura exatamente 30 dias');
+set local role authenticated;
 select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','whatsapp_reminders'),'cupom libera lembretes Premium');
 select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','reactivation'),'cupom libera reativação Premium');
 
