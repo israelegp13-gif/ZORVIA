@@ -63,7 +63,7 @@ begin
 
   select * into coupon_row
   from private.full_access_coupons
-  where code_hash = encode(extensions.digest(normalized_code, 'sha256'), 'hex')
+  where code_hash = encode(public.digest(normalized_code, 'sha256'), 'hex')
   for update;
 
   if not found or not coupon_row.is_active
