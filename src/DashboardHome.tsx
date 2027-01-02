@@ -44,6 +44,7 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
   onOpenAgenda: () => void; onOpenQueue: () => void; onOpenNotifications: () => void; onOpenShowcase: () => void; onOpenDigital: () => void;
 }) {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
+  const [weekAppointments, setWeekAppointments] = useState<Appointment[]>([]);
   const [visits, setVisits] = useState<Visit[]>([]);
   const [queue, setQueue] = useState<QueueItem[]>([]);
   const [notifications, setNotifications] = useState<Notice[]>([]);
@@ -95,7 +96,8 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
       if (failed?.error) { setLoadError("Alguns indicadores não puderam ser carregados. Atualize o painel para tentar novamente."); setLoading(false); return; }
       setTimezone(tz);
       setAppointments(todayAppointments.data ?? []);
-      setVisits([...todayVisits.data ?? [], ...weekVisits.data ?? []].filter((visit, index, all) => all.findIndex((item) => item.paid_at === visit.paid_at && item.amount === visit.amount) === index));
+      setWeekAppointments(weekAppointments.data ?? []);
+      setVisits(weekVisits.data ?? []);
       setQueue(queueResult.data ?? []);
       setNotifications(notificationResult.data ?? []);
       setActiveProfessionals(professionalResult.count ?? 0);
@@ -117,10 +119,10 @@ export default function DashboardHome({ businessId, businessName, userName, onOp
   const occupancy = capacityMinutes > 0 ? Math.min(100, Math.round(bookedMinutes/capacityMinutes*100)) : null;
   const pulse = useMemo<DayPulse[]>(() => Array.from({length:7},(_,index)=>{
     const key=shiftDay(weekStart,index);
-    const items=appointments.filter(item=>dayKey(new Date(item.starts_at),timezone)===key);
+    const items=weekAppointments.filter(item=>dayKey(new Date(item.starts_at),timezone)===key);
     const paid=visits.filter(visit=>visit.paid_at && visit.paid_at>=weekStartIso && visit.paid_at<weekEndIso && dayKey(new Date(visit.paid_at),timezone)===key);
     return {key,label:new Intl.DateTimeFormat("pt-BR",{weekday:"short",timeZone:timezone}).format(new Date(key+"T12:00:00Z")).replace(".",""),appointments:items.length,revenue:paid.reduce((sum,visit)=>sum+Number(visit.amount??0),0)};
-  }),[appointments,visits,weekStart,timezone,weekStartIso,weekEndIso]);
+  }),[weekAppointments,visits,weekStart,timezone,weekStartIso,weekEndIso]);
   const maxRevenue = Math.max(1,...pulse.map(item=>item.revenue));
   const maxAppointments = Math.max(1,...pulse.map(item=>item.appointments));
   const greeting = new Date().getHours() < 12 ? "Bom dia" : new Date().getHours() < 18 ? "Boa tarde" : "Boa noite";
