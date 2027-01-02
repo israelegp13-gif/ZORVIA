@@ -76,7 +76,7 @@ export default function ProgramsPanel({ businessId, onOpenLoyalty, onOpenDigital
     {error && <p className="programs-error" role="alert">{error}</p>}
     <article className="programs-item">
       <div className="programs-item-icon loyalty"><Gift size={20}/></div>
-      <div className="programs-item-copy"><div className="programs-item-title"><h3>Fidelidade</h3><span className={loyalty?.status === "active" ? "is-active" : ""}>{statusLabel(loyalty?.status ?? null)}</span></div><p>{loyalty ? `Programa “${loyalty.name}”. Acompanhe participantes, carimbos e recompensas.` : "Crie um programa de visitas e recompensas para reconhecer quem volta."}</p><small>Incluído em todos os planos · {loyaltySummary.participants} participantes · {loyaltySummary.redeemed} recompensas resgatadas</small></div>
+      <div className="programs-item-copy"><div className="programs-item-title"><h3>Fidelidade</h3><span className={loyalty?.status === "active" ? "is-active" : ""}>{statusLabel(loyalty?.status ?? null)}</span></div><p>{loyalty ? `Programa “${loyalty.name}”. Acompanhe participantes, carimbos e recompensas.` : "Crie um programa de visitas e recompensas para reconhecer quem volta."}</p><small>Incluído em todos os planos · {loyaltySummary.participants} participantes ativos · {loyaltySummary.redeemed} resgates registrados</small></div>
       <button type="button" onClick={onOpenLoyalty} disabled={!loyaltyAllowed || Boolean(error)}>{loyalty ? "Configurar" : "Começar"} <ArrowRight size={16}/></button>
       {!loyaltyAllowed && <div className="programs-locked"><LockKeyhole size={15}/> Recurso não incluído no plano atual <button type="button" onClick={onOpenBilling}>Ver planos</button></div>}
     </article>
