@@ -63,11 +63,10 @@ export default function PublicBookingFlow({ token, services, professionals, time
   const selectedTime = selectedSlot ? timeLabel(selectedSlot, timezone) : "";
 
   useEffect(() => {
-    if (!serviceId || step < 2 || confirmation) { setSlots([]); setSelectedSlot(""); return; }
+    if (!serviceId || step !== 2 || confirmation) return;
     let active = true;
     setLoadingSlots(true);
     setError("");
-    setSelectedSlot("");
     callPublicEntryAccess<{ slots: { startsAt: string }[] }>({
       action: friendMode ? "friend-availability" : envelopeMode ? "envelope-availability" : "availability",
       token, serviceId, professionalId: professionalId || null, day,
@@ -178,7 +177,7 @@ export default function PublicBookingFlow({ token, services, professionals, time
       {step === 1 && <div className="booking-step-panel" aria-labelledby="booking-step-title">
         <div className="booking-step-heading"><span>PASSO 1 DE 3</span><h3 id="booking-step-title">O que você gostaria de fazer?</h3><p>Escolha um serviço para ver os horários disponíveis.</p></div>
         <div className="booking-service-options">
-          {services.map((service) => <button type="button" key={service.id} className={serviceId === service.id ? "booking-service-option selected" : "booking-service-option"} aria-pressed={serviceId === service.id} onClick={() => { setServiceId(service.id); setSelectedSlot(""); setError(""); }}>
+          {services.map((service) => <button type="button" key={service.id} className={serviceId === service.id ? "booking-service-option selected" : "booking-service-option"} aria-pressed={serviceId === service.id} onClick={() => { setServiceId(service.id); setSlots([]); setSelectedSlot(""); setError(""); }}>
             <span className="booking-service-option-mark"><Sparkles size={17}/></span>
             <span className="booking-service-option-copy"><strong>{service.name}</strong>{service.description && <small>{service.description}</small>}<small>{service.durationMinutes} min</small></span>
             <strong className="booking-service-price">{money(Number(service.price))}</strong>
@@ -190,12 +189,12 @@ export default function PublicBookingFlow({ token, services, professionals, time
       {step === 2 && <div className="booking-step-panel" aria-labelledby="booking-step-title">
         <div className="booking-step-heading"><span>PASSO 2 DE 3</span><h3 id="booking-step-title">Quando você prefere vir?</h3><p>Escolha uma profissional ou deixe que a agenda encontre uma opção disponível.</p></div>
         <div className="booking-field"><label htmlFor="booking-professional">Profissional</label>
-          <select id="booking-professional" value={professionalId} onChange={(event) => { setProfessionalId(event.target.value); setSelectedSlot(""); }}>
+          <select id="booking-professional" value={professionalId} onChange={(event) => { setProfessionalId(event.target.value); setSlots([]); setSelectedSlot(""); }}>
             <option value="">Sem preferência</option>
             {professionals.map((professional) => <option key={professional.id} value={professional.id}>{professional.name}</option>)}
           </select>
         </div>
-        <div className="booking-field"><label htmlFor="booking-day">Data</label><div className="booking-date-input"><CalendarDays size={17}/><input id="booking-day" type="date" min={today} max={dateAfter(today, 60)} value={day} onChange={(event) => { setDay(event.target.value); setSelectedSlot(""); }} required/></div></div>
+        <div className="booking-field"><label htmlFor="booking-day">Data</label><div className="booking-date-input"><CalendarDays size={17}/><input id="booking-day" type="date" min={today} max={dateAfter(today, 60)} value={day} onChange={(event) => { setDay(event.target.value); setSlots([]); setSelectedSlot(""); }} required/></div></div>
         <div className="booking-slots-block">
           <div className="booking-slots-heading"><label>Horários disponíveis</label><span>{loadingSlots ? "Consultando agenda..." : serviceId ? `${slots.length} opções` : ""}</span></div>
           {!serviceId ? <p className="booking-helper">Volte e escolha um serviço para consultar a agenda.</p> :
