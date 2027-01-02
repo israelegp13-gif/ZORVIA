@@ -140,6 +140,7 @@ export interface Database {
     Functions: {
       start_business_trial: { Args: { target_business_id: string; target_plan_code: "essencial" | "profissional" | "premium" }; Returns: string };
       business_feature_enabled: { Args: { target_business_id: string; target_feature: string }; Returns: boolean };
+      business_program_entitlements: { Args: { target_business_id: string }; Returns: { hasSubscription: boolean; planCode: string | null; loyalty: boolean; digital_envelopes: boolean } };
       create_business_with_owner: {
         Args: { p_name: string; p_slug: string; p_segment?: string | null };
         Returns: string;
