@@ -1,5 +1,5 @@
 begin;
-select plan(14);
+select plan(18);
 
 select has_table('private','full_access_coupons','cupons ficam no schema privado');
 select has_table('private','business_full_access_grants','concessões ficam no schema privado');
@@ -37,6 +37,12 @@ select ok((select expires_at - starts_at = interval '30 days' from private.busin
 set local role authenticated;
 select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','whatsapp_reminders'),'cupom libera lembretes Premium');
 select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','reactivation'),'cupom libera reativação Premium');
+select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','loyalty'),'cupom libera fidelidade');
+select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','appointments'),'cupom libera agenda');
+select ok(public.business_feature_enabled('c3000000-0000-4000-8000-000000000010','public_qr'),'cupom libera QR público');
+reset role;
+select ok(not private.business_billing_write_blocked('c3000000-0000-4000-8000-000000000010'),'cupom neutraliza bloqueio de escrita por inadimplência');
+set local role authenticated;
 
 select set_config('request.jwt.claim.sub','c3000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"c3000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
