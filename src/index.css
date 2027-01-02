@@ -516,3 +516,34 @@ h2 { font: 650 clamp(30px, 4vw, 48px)/1.2 "Manrope"; letter-spacing: -.055em; }
 .pwa-install-help p{margin:8px 0 12px;color:var(--silver);font-size:10px;line-height:1.65}
 .pwa-install-help button{padding:7px 11px;border:1px solid rgba(184,168,245,.22);border-radius:6px;background:rgba(128,101,232,.14);color:#D8D0FF;font:600 10px Inter,sans-serif;cursor:pointer}
 @media(max-width:650px){.pwa-install-button{min-height:30px;padding:0 8px;font-size:9px}.pwa-install-help{right:-42px}}
+
+/* Business account switcher — header on mobile, sidebar on desktop */
+.business-account-trigger{display:flex;align-items:center;gap:10px;min-width:0;padding:7px 10px;border:1px solid rgba(184,168,245,.18);border-radius:10px;background:rgba(41,36,58,.65);color:#F4F2F8;text-align:left;cursor:pointer;transition:border-color 150ms ease,background 150ms ease}
+.business-account-trigger:hover{border-color:rgba(184,168,245,.45);background:rgba(41,36,58,.95)}
+.business-account-avatar{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:linear-gradient(145deg,#B8A8F5,#8065E8);color:#171321;font:800 14px Manrope,sans-serif}
+.business-account-name{overflow:hidden;color:#F4F2F8;font:650 11px Inter,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.business-account-chevron{flex:0 0 auto;transform:rotate(-90deg);color:#B8A8F5}
+.sidebar-business-trigger{width:100%;margin:0 0 24px;padding:11px}
+.business-account-copy{display:grid;gap:4px;flex:1;min-width:0}
+.business-account-copy strong{overflow:hidden;color:#F4F2F8;font:700 11px Manrope,sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.business-account-copy small{color:#898397;font-size:9px}
+.mobile-business-trigger{display:none}
+.business-sheet-backdrop{position:fixed;z-index:100;inset:0;display:flex;align-items:flex-start;justify-content:flex-end;padding:76px 22px 22px;background:rgba(9,7,14,.62);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.business-sheet{width:min(390px,100%);padding:21px;border:1px solid rgba(184,168,245,.22);border-radius:15px;background:#211b30;box-shadow:0 24px 70px rgba(0,0,0,.45);color:#F4F2F8;animation:business-sheet-in 190ms cubic-bezier(.23,1,.32,1) both}
+.business-sheet-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.business-sheet-heading h2{margin:6px 0 0;font:700 20px Manrope,sans-serif;letter-spacing:-.04em}
+.business-sheet-current{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid rgba(184,168,245,.14);border-radius:10px;background:rgba(128,101,232,.08)}
+.business-sheet-current>div{display:grid;gap:4px;min-width:0}
+.business-sheet-current strong{font:700 12px Manrope,sans-serif}
+.business-sheet-current small{overflow:hidden;color:#9B96A8;font-size:9px;text-overflow:ellipsis}
+.business-sheet .business-switcher{display:grid;gap:7px;margin-top:14px}
+.business-sheet .business-switcher span{color:#9B96A8;font-size:10px}
+.business-sheet .business-switcher select{width:100%;min-height:42px;padding:8px 10px;border:1px solid rgba(184,168,245,.22);border-radius:8px;background:#171321;color:#F4F2F8;font:11px Inter,sans-serif}
+.business-sheet-action{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;margin-top:12px;padding:0 11px;border:1px solid rgba(184,168,245,.15);border-radius:8px;background:rgba(128,101,232,.1);color:#E8E2FA;font:600 10px Inter,sans-serif;text-align:left;cursor:pointer}
+.business-sheet-action svg:last-child{margin-left:auto;color:#B8A8F5}
+.business-sheet-action.signout{background:transparent;color:#D9A99B}
+@keyframes business-sheet-in{from{opacity:0;transform:translateY(-6px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.business-account-trigger:focus-visible,.business-sheet-action:focus-visible{outline:2px solid #B8A8F5;outline-offset:3px}
+@media(min-width:651px){.dashboard-account .mobile-business-trigger{display:none}.sidebar-business-trigger{display:flex}}
+@media(max-width:650px){.dashboard-topbar .dashboard-account{flex:1;justify-content:flex-end}.dashboard-account .mobile-business-trigger{display:flex;max-width:min(48vw,190px);padding:5px 7px;gap:7px}.dashboard-account .business-account-avatar{width:29px;height:29px;flex-basis:29px;font-size:12px}.dashboard-account .business-account-name{font-size:10px}.dashboard-account .business-account-chevron{width:13px}.dashboard-account .account-email{display:none}.sidebar-business-trigger{display:none}.business-sheet-backdrop{align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}.business-sheet{width:100%;border-radius:16px 16px 12px 12px}}
+@media(prefers-reduced-motion:reduce){.business-sheet{animation:none}.business-account-trigger,.business-sheet-action{transition:none}}
