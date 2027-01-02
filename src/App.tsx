@@ -296,27 +296,6 @@ function BusinessSwitcher({ businesses, business, onChange }: { businesses: Busi
   );
 }
 
-function CountUp({ value }: { value: number }) {
-  const [display, setDisplay] = useState(0);
-  useEffect(() => {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduceMotion || value <= 0) { setDisplay(value); return; }
-    let frame = 0;
-    let start = 0;
-    const duration = 720;
-    const tick = (now: number) => {
-      if (!start) start = now;
-      const progress = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(value * eased));
-      if (progress < 1) frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [value]);
-  return <>{new Intl.NumberFormat("pt-BR").format(display)}</>;
-}
-
 function CustomerDashboard({ session, business, businesses, onBusinessChange, onSignOut }: { session: Session; business: Business; businesses: Business[]; onBusinessChange: (business: Business) => void; onSignOut: () => void }) {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
   const [serviceCount, setServiceCount] = useState(0);
@@ -358,7 +337,7 @@ function CustomerDashboard({ session, business, businesses, onBusinessChange, on
   const [notice, setNotice] = useState("");
   const [activeSection, setActiveSection] = useState<"home" | "agenda" | "customers" | "loyalty" | "more">("home");
   const [moreSection, setMoreSection] = useState<"menu" | "digital" | "notifications" | "billing" | "settings">("menu");
-  const [completionStamp, setCompletionStamp] = useState(0);
+  const [, setCompletionStamp] = useState(0);
   const [businessMenuOpen, setBusinessMenuOpen] = useState(false);
 
   useEffect(() => {
